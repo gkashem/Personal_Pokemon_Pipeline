@@ -4018,8 +4018,11 @@ const ART = (() => {
   const range = n => Array.from({length: n}, (_, k) => k);
   const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   const bay = (x, y) => BAYER4[(y & 3) * 4 + (x & 3)];
-  function dsky(c, y0, y1, stops){ const s = stops.map(hex), n = s.length - 1; for(let y = y0; y < y1; y++){ const f = (y - y0) / Math.max(1, y1 - y0 - 1) * n, i = Math.min(n - 1, Math.floor(f)), fr = Math.max(0, Math.min(1, (f - i - .5) * 2.4 + .5));
-    c.fillStyle = rgb(s[i]); c.fillRect(0, y, W, 1); c.fillStyle = rgb(s[i + 1]); for(let x = 0; x < W; x++) if(fr * 16 > bay(x, y) + .5) c.fillRect(x, y, 1, 1); } }
+  // a smooth sky, as skyGrad makes for the other scenes: six shades between each pair of
+  // stops, each row dithered (Bayer 4 x 4) into the next shade, so there are no bands
+  function dsky(c, y0, y1, stops){ const s = stops.map(hex), sh = []; for(let i = 0; i < s.length - 1; i++) for(let k = 0; k < 6; k++) sh.push(s[i].map((v, j) => v + (s[i + 1][j] - v) * k / 6)); sh.push(s[s.length - 1]);
+    for(let y = y0; y < y1; y++){ const p = (y - y0) / Math.max(1, y1 - y0 - 1) * (sh.length - 1), i = Math.min(sh.length - 2, Math.floor(p)), k = Math.round((p - i) * 16);
+      c.fillStyle = rgb(sh[i]); c.fillRect(0, y, W, 1); if(k > 0){ c.fillStyle = rgb(sh[i + 1]); for(let x = 0; x < W; x++) if(bay(x, y) < k) c.fillRect(x, y, 1, 1); } } }
   function dband(c, x0, x1, y0, y1, col, a0, a1 = a0){ c.fillStyle = col; for(let y = y0; y < y1; y++){ const a = a0 + (a1 - a0) * (y - y0) / Math.max(1, y1 - y0 - 1); for(let x = x0; x < x1; x++) if(a * 16 > bay(x, y) + .5) c.fillRect(x, y, 1, 1); } }
   const ridgeY = (x, base, amp, f, seed) => Math.round(base - amp * (.55 * Math.sin(x / f + seed) + .3 * Math.sin(x / (f * .37) + seed * 2.1) + .15 * Math.sin(x / (f * .13) + seed * 3.7)));
   function ridgeFill(c, base, amp, f, seed, col, rim, bottom = H){ for(let x = 0; x < W; x++){ const t = ridgeY(x, base, amp, f, seed); c.fillStyle = col; c.fillRect(x, t, 1, bottom - t); if(rim && ridgeY(x - 1, base, amp, f, seed) >= t){ c.fillStyle = rim; c.fillRect(x, t, 1, 1); } } }
