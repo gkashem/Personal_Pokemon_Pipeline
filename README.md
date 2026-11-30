@@ -496,7 +496,8 @@ random team and scene; changing one keeps the other.
   - **Beach:** a Normal type draws a heart, star or spiral in the sand; an
     Ice type carves an ice sculpture that melts away.
   - **Hills:** a Rock type stacks a cairn (three at most).
-  - **Camp:** Bug types glow, with fireflies swirling round them.
+  - **Camp:** Bug types always glow; now and then the fireflies gather
+    round one of them in a swirling cloud that follows it for a few seconds.
   - **Cave:** an Electric type charges a crystal and bolts leap between them
     all, lighting up the cave; a Poison type stomps up clouds of glowing
     spores; a Dragon type carries shards to a hoard and naps on it.
