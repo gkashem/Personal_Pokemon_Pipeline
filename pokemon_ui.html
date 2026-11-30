@@ -3878,13 +3878,14 @@ function segDist(x, y, ax, ay, bx, by){ const dx = bx - ax, dy = by - ay, t = Ma
 // ----- volcano kit (the Volcano scene) -----
 // Lava pools are [cx, cy, rx, ry] in units. Fire types swim in them; a ring of
 // cooled crust (LAVA_CRUST units wider) round each pool also takes Ground and
-// Rock types; everyone else keeps to the open ground. Ice types keep well clear
-// of the pools (ICE_GAP units past the crust).
+// Rock types; everyone else keeps to the open ground. Ice, Bug and Grass types
+// (unless they're also Fire types) keep well clear of the pools (ICE_GAP units
+// past the crust).
 const LAVA_CRUST = [4, 2.5], ICE_GAP = [12, 6];
 const LAVA_COLS = ['#86200f', '#e4451b', '#ff941f', '#ffdc62'], LAVA_RIM = '#ffbd52';
 const inPool = (pools, x, y, gx = 0, gy = 0) => pools.some(([cx, cy, rx, ry]) => inE(x, y, cx, cy, rx + gx, ry + gy));
 function lavaOk(pools, x, y, m){
-  if(m.ice && !m.fire && inPool(pools, x, y, LAVA_CRUST[0] + ICE_GAP[0], LAVA_CRUST[1] + ICE_GAP[1])) return false;
+  if((m.ice || m.bug || m.grass) && !m.fire && inPool(pools, x, y, LAVA_CRUST[0] + ICE_GAP[0], LAVA_CRUST[1] + ICE_GAP[1])) return false;
   if(inPool(pools, x, y)) return !!m.fire;
   if(inPool(pools, x, y, ...LAVA_CRUST)) return !!(m.fire || m.crust);
   return true;
@@ -4880,7 +4881,8 @@ const SCENERY = {
   // Volcano: a black night sky lit red from below, a volcano and three vents
   // throwing up fountains of lava bombs, and two lava pools among clusters of
   // basalt columns. Fire types swim in the pools, Ground and Rock types also
-  // stand on their crust, Ice types keep well away from them, and everyone walks
+  // stand on their crust, Ice, Bug and Grass types keep well away from them (unless
+  // they're also Fire types), and everyone walks
   // round the columns and vents.
   volcano: {
     sky: '#050307', top: 46, bot: 114, sleep: .08, night: .3,

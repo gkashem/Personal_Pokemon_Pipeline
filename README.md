@@ -480,8 +480,8 @@ random team and scene; changing one keeps the other.
   like Gyarados, stay in the water at the Beach and Port (or the sky); they're
   listed in `SEA_ONLY` in the template's Scene section.
 - **Fire types** can swim in the lava pools in the Volcano. **Ground and
-  Rock types** can also stand on the cooled crust round each pool. **Ice
-  types** keep well away from the pools. Everyone else keeps to open ground. The rules are in the `----- volcano kit -----`
+  Rock types** can also stand on the cooled crust round each pool. **Ice, Bug and
+  Grass types** keep well away from the pools, unless they're also Fire types. Everyone else keeps to open ground. The rules are in the `----- volcano kit -----`
   block of the template's script.
 - **Type activities in the first eleven scenes** take turns: at most one runs
   in a scene at a time, and the scenes' own activities carry on as before. They
