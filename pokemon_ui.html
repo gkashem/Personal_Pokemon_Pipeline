@@ -4065,19 +4065,197 @@ const ART = (() => {
   const inPools = (pools, x, y, a = 8, b = 7) => pools.some(([px, py, rx, ry]) => inE(x, y, px, py, rx + a, ry + b));
   const polyD = (x, y, pts) => { let d = 1e9; for(let i = 1; i < pts.length; i++) d = Math.min(d, segD(x, y, pts[i - 1], pts[i])); return d; };
   const glowOff = fn => { glowOn = false; fn(); glowOn = true; };
+
+  // ----- the Peak: a stormy old battlefield on a smooth summit, under four carved rock spires -----
+  // (ported from the Peak mockups: everything still is drawn into the plan once; mist, wind,
+  // flames and glows are drawn each frame; a Dragon type's roar makes the blue flames burst up)
+  const R6 = (c, x, y, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+  const nz = (x, y, s = 0) => Math.sin(x * .31 + y * .17 + s) + Math.sin(x * .13 - y * .29 + s * 1.7) * .7 + Math.sin((x + y) * .07 + s * 2.3) * .5;
+  function blob(c, cx, cy, rx, ry, [hi, base, sh, dk], seed = 0, rough = .18, flatBottom){
+    for(let y = Math.floor(cy - ry * 1.3); y <= cy + ry * 1.3; y++) for(let x = Math.floor(cx - rx * 1.3); x <= cx + rx * 1.3; x++){
+      const nx = (x - cx) / rx, ny = (y - cy) / ry; if(flatBottom && ny > flatBottom) continue;
+      const e = nx * nx + ny * ny - rough * nz(x * 1.3, y * 1.3, seed); if(e > 1) continue;
+      const l = -(nx * .62 + ny * .78) + .22 * nz(x * 1.4, y * 1.4, seed + 5) + (bay(x, y) / 16 - .5) * .18;
+      c.fillStyle = e > .82 ? dk : l > .55 ? hi : l > -.15 ? base : l > -.7 ? sh : dk; c.fillRect(x, y, 1, 1); } }
+  const CRAGS = [[40, 30, 60], [110, 50, 40], [300, 20, 70], [370, 46, 40]];
+  const STEPS = range(4).map(k => [60, 172 - 6 * k, 34 - 3 * k]);
+  const openGround = (x, y) => !inE(x, y, 200, 136, 106, 26) && !(x > 20 && x < 100 && y > 146) && !(x > 190 && x < 210 && y < 116);
+  const groundTop = x => Math.round(104 - Math.sin(x / 40) * 4 - Math.sin(x / 13) * 2);
+  const MOSS = ['#7a9a76', '#5e7a62'];
+  function colDetail(c, x, y, h, i){ R6(c, x, y - h + 2, 1, h - 6, '#5a5274'); c.fillStyle = '#4a4262'; line(c, x + 2, y - h + 3, x - 1, y - h + 8); R6(c, x + 4, y - 4, 2, 1, '#3a3450'); R6(c, x - 6, y - 4, 2, 1, '#9a90b4');
+    R6(c, x - 6, y - 5, 4, 1, MOSS[1]); if(i % 2) R6(c, x - 5, y - 6, 2, 1, MOSS[0]); R6(c, x - 3, y - h + 5 + i % 4, 1, 1, '#a8b890'); }
+  const TUFTS = [[64, 140], [120, 162], [296, 162], [334, 141], [210, 171], [104, 120], [282, 120], [30, 114], [372, 118], [150, 112], [252, 113], [160, 166], [346, 150], [24, 140]];
+  function tuft(c, x, y, sway = 0){ [[-2, 3], [0, 5], [2, 4], [3, 2]].forEach(([dx, h], j) => { c.fillStyle = j % 2 ? '#6a8a5a' : '#8aa870'; line(c, x + dx, y, x + dx + Math.round(sway * h / 5), y - h); }); }
+  function drum(c, x, y){ c.fillStyle = 'rgba(0,0,0,.25)'; disc(c, x, y, 11, 2); R6(c, x - 8, y - 6, 14, 6, '#6e6484'); R6(c, x - 8, y - 6, 14, 1, '#8a80a4'); R6(c, x - 8, y - 1, 14, 1, '#4a4262'); for(let k = x - 6; k < x + 5; k += 3) R6(c, k, y - 5, 1, 4, '#5e5474');
+    c.fillStyle = '#8a80a4'; disc(c, x + 6, y - 3, 2, 3); c.fillStyle = '#7a7094'; disc(c, x + 6, y - 3, 1, 1); R6(c, x - 8, y - 6, 1, 6, '#9a90b4'); }
+  function cairn(c, x, y){ c.fillStyle = 'rgba(0,0,0,.25)'; disc(c, x + 1, y, 7, 2); [[5, 3, '#5a5274'], [4, 3, '#6e6484'], [3, 2, '#7a7094'], [2, 2, '#8a80a4']].reduce((yy, [hw, h, col], k) => { const dx = k % 2 ? 1 : 0; R6(c, x - hw + dx, yy - h, 2 * hw, h, col); R6(c, x - hw + dx, yy - h, 2 * hw - 1, 1, '#9a90b4'); R6(c, x + hw + dx - 1, yy - h, 1, h, '#4a4262'); return yy - h; }, y); }
+  function stoneBowl(c, x, y){ c.fillStyle = 'rgba(0,0,0,.25)'; disc(c, x, y, 7, 2); R6(c, x - 1, y - 6, 3, 6, '#4a4262'); R6(c, x - 3, y - 1, 7, 1, '#4a4262'); R6(c, x - 5, y - 9, 11, 3, '#5a5274'); R6(c, x - 5, y - 9, 11, 1, '#7a7094'); R6(c, x - 3, y - 10, 7, 1, '#3a3450'); R6(c, x + 4, y - 9, 1, 3, '#3a3450'); }
+  function halfSkull(c, x, y){ const B = ['#e8e0d0', '#c8bea8', '#988e7a', '#5a5246']; c.fillStyle = 'rgba(0,0,0,.3)'; disc(c, x + 2, y + 1, 24, 3);
+    for(let k = 0; k < 14; k++) R6(c, x + 8 + k * 1.1, y - 7 - k * .9 + k * k * .03, 2, 1, k < 7 ? B[1] : B[0]);   // the horn sweeping back
+    blob(c, x + 2, y - 4, 13, 7, B, 3, .06); blob(c, x - 12, y - 1, 9, 4, B, 5, .06); R6(c, x - 2, y - 7, 5, 3, '#1e1a2e'); R6(c, x - 1, y - 7, 2, 1, '#3a3450'); R6(c, x - 18, y - 2, 2, 1, '#1e1a2e');
+    R6(c, x - 16, y + 1, 1, 2, B[0]); R6(c, x - 12, y + 1, 1, 3, B[0]); R6(c, x - 8, y + 1, 1, 2, B[0]); c.fillStyle = B[3]; line(c, x + 4, y - 9, x + 7, y - 5);
+    for(let k = -21; k < 24; k++){ const h = 1 + Math.round(hash(k, 77) * 2 + Math.sin(k * .4) * .8); R6(c, x + k, y + 3 - h, 1, h + 1, '#685e7e'); if(hash(77, k) > .55) R6(c, x + k, y + 3 - h, 1, 1, '#7a7094'); } }   // the ground creeping back over its jaw
+  const roarK = (t, S, d = 1.6) => S.roar ? Math.max(0, 1 - (t - S.roar) / d) : 0;
+  function runeRing(c, x, y, k){ for(let i = 0; i < 16; i++){ const a = i / 16 * Math.PI * 2, px = x + Math.cos(a) * 15, py = y + Math.sin(a) * 3.6; R6(c, px, py, 2, 1, `rgba(150,200,255,${(.35 + .65 * k).toFixed(2)})`); } }
+  const PV_WIND = {calm: .25, base: 1, windy: 2.6, misty: .6, storm: 2.2};
+  const PV_PLACES = {
+    A: {skull: [360, 158], mark: [34, 124], drums: [[318, 170], [42, 121]], stump: [150, 170], cairns: [[372, 128], [244, 170]], bowl: [360, 112]},
+    B: {skull: [150, 171], mark: [372, 126], drums: [[360, 162], [252, 171]], stump: [42, 121], cairns: [[28, 140], [318, 170]], bowl: [40, 112]},
+    C: {skull: [252, 172], mark: [360, 124], drums: [[36, 124], [150, 171]], stump: [372, 148], cairns: [[322, 170], [28, 141]], bowl: [374, 110]},
+    D: {skull: [46, 122], mark: [322, 168], drums: [[250, 171], [362, 160]], stump: [24, 141], cairns: [[372, 126], [150, 171]], bowl: [360, 112]}};
+  const pvSpots = P => [P.skull, P.mark, ...P.drums, P.stump, ...P.cairns, P.bowl];
+  const pvFree = (P, x, y, d = 18) => openGround(x, y) && pvSpots(P).every(([a, b]) => Math.hypot(a - x, b - y) > d);
+  function pvBanner(c, x, y, t, wind, cols = ['#a8322a', '#d8b84a'], ragged = false){ R6(c, x, y - 2, 1, 2, '#2e2846');
+    for(let k = 0; k < 14; k++){ if(ragged && k > 8 && hash(k, x) > .45) continue; const sw = Math.sin(t * (2 + wind) + k * .5 + x) * (k / 14) * (1.2 + wind * 1.3) + (wind > 2 ? k * .45 : 0); R6(c, x + sw, y + k, ragged && k > 10 ? 2 + (k % 2) : 4, 1, k % 5 ? cols[0] : cols[1]); } }
+  function pvSteam(c, t, x, y, wind, calm){ for(let i = 0; i < 5; i++){ const p = (t * .15 + i / 5) % 1; c.fillStyle = `rgba(220,210,240,${(.25 * (1 - p)).toFixed(2)})`;
+    disc(c, x - 30 + i * 14 + Math.sin(p * 6 + i) * (calm ? 1 : 4) + (wind > 2 ? p * p * 46 : 0), y - p * (calm ? 56 : wind > 2 ? 26 : 40), 4 + p * 8, 2 + p * 3); } }
+  function pvSpear(c, x, y, lean, short){ const L = short ? 9 : 15; c.fillStyle = 'rgba(0,0,0,.2)'; R6(c, x - 1, y, 4, 1, 'rgba(0,0,0,.2)'); c.fillStyle = '#5a4030'; line(c, x, y, x + lean * L * .5, y - L);
+    if(!short){ R6(c, x + lean * L * .5 - 1, y - L - 3, 2, 3, '#b8c0d0'); R6(c, x + lean * L * .5 - 1, y - L - 3, 1, 1, '#e8f0ff'); } else R6(c, x + lean * L * .5, y - L - 1, 1, 1, '#8a6a4a'); }
+  function pvScorch(c, x, y, rx){ for(let dy = -3; dy <= 3; dy++) for(let dx = -rx; dx <= rx; dx++){ const k = (dx / rx) ** 2 + (dy / 3) ** 2; if(k < 1 && bay(Math.round(x + dx) & 255, Math.round(y + dy) & 255) < 14 * (1 - k)) R6(c, x + dx, y + dy, 1, 1, k < .35 ? '#2e2846' : '#4a4262'); } }
+  function pvGouge(c, x, y){ for(let k = 0; k < 3; k++){ c.fillStyle = '#2e2846'; line(c, x + k * 3, y + k, x + k * 3 + 8, y + k - 4); c.fillStyle = '#8a80a4'; line(c, x + k * 3, y + k - 1, x + k * 3 + 7, y + k - 5); } }
+  function pvShield(c, x, y){ c.fillStyle = 'rgba(0,0,0,.2)'; disc(c, x + 1, y + 1, 5, 2); c.fillStyle = '#7a6a50'; disc(c, x, y, 5, 2); c.fillStyle = '#5a4a38'; disc(c, x, y, 3, 1); R6(c, x - 1, y - 1, 2, 1, '#b8a888'); c.fillStyle = '#3a2e24'; line(c, x + 1, y - 2, x + 3, y + 2); }
+  function pvStandard(c, x, y, t, wind, cols = ['#5a2a2a', '#7a3a2a'], vine){ c.fillStyle = 'rgba(0,0,0,.25)'; disc(c, x + 2, y, 7, 2); R6(c, x, y - 32, 2, 32, '#3a2a20'); R6(c, x, y - 32, 1, 32, '#5a4030'); R6(c, x - 7, y - 30, 16, 2, '#3a2a20'); R6(c, x - 9, y - 31, 3, 3, '#b8c0d0');
+    for(let k = 0; k < 16; k++){ const sw = Math.sin(t * (2 + wind) + k * .45) * (k / 16) * (1 + wind) + (wind > 2 ? k * .4 : 0); for(let j = 0; j < 12; j++){ if(k > 9 && hash(j, k) > .5) continue; R6(c, x - 6 + j + sw, y - 28 + k, 1, 1, (j + k) % 9 === 0 ? '#2e1a1a' : j < 2 ? cols[1] : cols[0]); } } if(vine) for(let k = 0; k < 20; k++) R6(c, x + (k % 4 < 2 ? -1 : 2), y - k, 1, 1, MOSS[k % 2]); }
+  function pvLife(c, t, w, tufts){ const fog = w === 'misty' || w === 'storm', windy = w === 'windy' || w === 'storm', wind = PV_WIND[w], gust = windy ? .6 + .4 * Math.sin(t * .7) ** 2 : w === 'calm' ? 0 : Math.max(0, Math.sin(t * .4)) ** 3;
+    const nMist = fog ? Math.ceil(9 * SPW / 400) : w === 'base' ? 5 : 0;
+    for(let i = 0; i < nMist; i++){ const x = ((t * (w === 'storm' ? 18 + i % 4 * 4 : 4 + i % 4) + i * 97) % (SPW + 120)) - 60 + SP0, y = 114 + (i % 9) * (fog ? 6.5 : 10); c.fillStyle = `rgba(230,224,250,${(fog ? .15 : .08 + .05 * gust).toFixed(2)})`; disc(c, x, y, fog ? 34 : 24, fog ? 3 : 2); disc(c, x + 14, y - 1, 16, 1.5); }
+    if(fog) for(let i = 0, n = Math.ceil((SPW + 120) / 80); i < n; i++){ const x = ((t * 3 + i * 80) % (SPW + 120)) - 60 + SP0; c.fillStyle = 'rgba(214,206,236,.13)'; disc(c, x, 102 + (i % 2) * 3, 40, 4); }   // fog round the crag feet
+    const nStreak = windy ? 9 : w === 'base' ? 4 : 0;
+    for(let i = 0; i < nStreak; i++){ const x = ((t * (windy ? 150 : 70) + i * 150) % (SPW + 140)) - 70 + SP0, y = 30 + i * (windy ? 9 : 17); if(w === 'base' && Math.sin(t * .9 + i * 2) < 0) continue; R6(c, x, y, windy ? 22 : 16, 1, 'rgba(240,232,255,.22)'); R6(c, x + 7, y + 1, 9, 1, 'rgba(240,232,255,.14)'); }
+    if(windy) for(let i = 0, n = Math.ceil(22 * SPW / 400); i < n; i++){ const x = ((t * (110 + hash(i, 3) * 60) + hash(3, i) * SPW) % (SPW + 20)) - 10 + SP0, y = 112 + hash(i, 8) * 62 + Math.sin(t * 6 + i) * 2; R6(c, x, y, 2, 1, i % 3 ? 'rgba(200,190,220,.7)' : 'rgba(150,180,110,.8)'); }   // grit and grass bits
+    if(w === 'calm') for(let i = 0; i < 10; i++){ const x = 30 + hash(i, 71) * 340 + Math.sin(t * .3 + i) * 6, y = 70 + hash(71, i) * 60 - ((t * 3 + i * 9) % 30); if(Math.sin(t * 1.7 + i * 2) < -.3) continue; R6(c, x, y, 1, 1, 'rgba(255,240,208,.7)'); }   // slow golden motes
+    tufts.forEach(([x, y]) => tuft(c, x, y, w === 'calm' ? Math.sin(t * 1.2 + x * .07) * .25 : Math.sin(t * 2.2 + x * .07) * .8 + gust * (windy ? 3 : 2.2)));
+    [180, 220].forEach(bx => { for(let i = 0; i < 5; i++){ const p = (t * .55 + i / 5 + bx) % 1; R6(c, bx + (w === 'calm' ? 0 : Math.sin(t * 3 + i * 2) * 4 * p) + (windy ? p * 22 : 0), 88 - p * (windy ? 16 : 26), 1, 1, `rgba(200,225,255,${(1 - p).toFixed(2)})`); } }); }
+  function pvFrontFog(c, t){ for(let i = 0, n = Math.ceil((SPW + 140) / 120); i < n; i++){ const x = ((t * 6 + i * 120) % (SPW + 140)) - 70 + SP0; c.fillStyle = 'rgba(226,220,246,.09)'; disc(c, x, 156 + (i % 2) * 10, 46, 4); } }
+  const pvSTop = x => Math.round(104 - Math.sin(x / 40) * 4 - 2);
+  const pvRamp = (R, idx, x, y) => { const v = Math.max(0, Math.min(R.length - 1, idx)), i0 = Math.floor(v); return R[Math.min(R.length - 1, i0 + (bay(x, y) < (v - i0) * 16 ? 1 : 0))]; };
+  function pvSmoothGround(c){
+    for(let x = 0; x < W; x++){ const st = pvSTop(x), gt = groundTop(x); for(let y = st; y < gt; y++) R6(c, x, y, 1, 1, '#5a5070');
+      c.fillStyle = 'rgba(90,80,112,.45)'; c.fillRect(x, st - 1, 1, 1); R6(c, x, st, 1, 1, '#6e6488'); if(bay(x, st + 1) < 8) R6(c, x, st + 1, 1, 1, '#645a7e'); }
+    for(let y = 103; y < 108; y++) for(let x = 0; x < W; x++) if(y > pvSTop(x) + 1 && bay(x, y) < (y - 102) * 2.6) R6(c, x, y, 1, 1, '#5e5474');   // blend into the ground's gradient
+    for(let y = 104; y < 180; y++) for(let x = 0; x < W; x++){ if(y < pvSTop(x) + 3 || inE(x, y, 200, 136, 100, 24) || (x > 20 && x < 100 && y > 146)) continue; const n = nz(x * .09, y * .3, 7);
+      if(n > 1 && bay(x, y) < (n - 1) * 22) R6(c, x, y, 1, 1, '#72688a'); else if(n < -1.1 && bay(x, y) < (-1.1 - n) * 22) R6(c, x, y, 1, 1, '#5c5276'); } }
+  function pvCraterSmooth(c){ const R = ['#8a80a4', '#7a7094', '#6a6086', '#5a5274', '#4a4262', '#3a3450', '#2e2846', '#241e38'];
+    for(let y = 115; y < 158; y++) for(let x = 102; x < 299; x++){ const kk = ((x - 200) / 96) ** 2 + ((y - 136) / 20) ** 2; if(kk > 1) continue;
+      const u = ((x - 200) / 88) ** 2 + ((y - 140.5) / 15.5) ** 2, v = Math.min(1, Math.max(0, (kk - .5) / .5)); let idx;
+      if(u >= 1) idx = y < 139 ? 3.2 - v * 2.4 : 2.2 + (1 - v) * 1.4;   // the lit far wall, and the near lip
+      else idx = 3.4 + (1 - u) * 4;   // the pit, deepening to its centre
+      R6(c, x, y, 1, 1, pvRamp(R, idx, x, y)); }
+    for(let k = 0; k <= 160; k++){ const an = Math.PI + k / 160 * Math.PI; R6(c, 200 + Math.cos(an) * 95.5, 136 + Math.sin(an) * 19.6, 1, 1, '#9a90b4'); }   // a soft lit edge along the back
+    for(let k = 0; k <= 160; k += 2){ const an = k / 160 * Math.PI; R6(c, 200 + Math.cos(an) * 92, 136 + Math.sin(an) * 18, 1, 1, '#4a4262'); }
+    for(let y = 111; y <= 134; y++){ const f = (y - 111) / 23; for(let x = 194; x <= 206; x++) R6(c, x, y, 1, 1, x === 194 ? '#8a80a4' : x >= 205 ? (x === 206 ? '#4a4262' : '#5a5274') : bay(x, y) < f * 9 ? '#6a6086' : '#74698e'); }
+    c.fillStyle = 'rgba(20,16,36,.3)'; c.fillRect(207, 114, 2, 21);   // the causeway's shadow on the pit
+    const I = ['#7a7094', '#6e6484', '#5e5474', '#544a6a'], SD = ['#5a5274', '#4a4262', '#3a3450', '#2e2846'];
+    for(let y = 129; y <= 150; y++) for(let x = 170; x <= 230; x++){ const kt = ((x - 200) / 26) ** 2 + ((y - 138) / 8) ** 2, ks = ((x - 200) / 28) ** 2 + ((y - 141) / 8.5) ** 2;
+      if(kt <= 1) R6(c, x, y, 1, 1, kt > .84 && y < 138 ? '#8a80a4' : pvRamp(I, 1.2 + ((x - 200) / 26) * .7 + ((y - 138) / 8) * .6, x, y));
+      else if(ks <= 1) R6(c, x, y, 1, 1, pvRamp(SD, .8 + ((x - 200) / 28) * .8 + ((y - 141) / 8.5) * .9, x, y)); } }
+  function pvDaisSmooth(c){ c.fillStyle = 'rgba(0,0,0,.22)'; disc(c, 202, 141, 22, 5); const T = ['#a8a0c4', '#9a90b4', '#8a80a4', '#7a7094', '#6a6086'], SD = ['#5e5474', '#4a4262', '#3a3450'];
+    for(let y = 132; y <= 145; y++) for(let x = 178; x <= 222; x++){ const kt = ((x - 200) / 19) ** 2 + ((y - 137.5) / 4) ** 2, ks = ((x - 200) / 20) ** 2 + ((y - 139.6) / 4.6) ** 2;
+      if(kt <= 1) R6(c, x, y, 1, 1, kt > .8 && y < 137.5 ? T[0] : pvRamp(T, 1.8 + ((x - 200) / 19) * 1.2 + ((y - 137.5) / 4) * .7, x, y));
+      else if(ks <= 1) R6(c, x, y, 1, 1, pvRamp(SD, .7 + ((x - 200) / 20) * .9 + ((y - 139.6) / 4.6) * .5, x, y)); } }
+  const PV_SKY = ['#1e2a5a', '#3a4a8a', '#6a70b0', '#a8a0d0', '#e0c8e0'].map(hex);
+  const pvSkyAt = y => { const f = Math.max(0, Math.min(1, y / 109)) * 4, i = Math.min(3, Math.floor(f)); return PV_SKY[i].map((v, j) => v + (PV_SKY[i + 1][j] - v) * (f - i)); };
+  const pvMix = (a, b, k) => a.map((v, j) => v + (b[j] - v) * k);
+  function pvSpireRows(i, better){ const [x, top, w] = CRAGS[i], rows = [];
+    if(!better){ const n = 110 - top; for(let k = 0; k < n; k++){ const ww = Math.round(w * .2 + w * (k / n) * .8), xl = Math.round(x - ww / 2 + Math.round(Math.sin(k * .3 + i) * 2)); rows.push({y: top + k, segs: [[xl, xl + ww - 1]]}); } return rows; }
+    const rough = (y, s2) => nz(y * .5, s2, i) * .7;
+    for(let y = [26, 46, 14, 54][i]; y < 110; y++){ let segs = [];
+      if(i === 0){ const p = (y - 26) / 84, c = x - 3 + 6 * p, hw = y < 32 ? 3 + (y - 26) * .8 : y < 58 ? 7.8 + (y - 32) * .12 : y < 62 ? 11 + (y - 58) * 1.6 : 17.4 + (y - 62) * .27; segs = [[c - hw + rough(y, 1), c + hw + rough(y, 9)]]; }
+      else if(i === 1){ if(y < 68){ if(y >= 46){ const hw = (y - 46) * .24 + 1, c = x - 7 + (y - 46) * .12; segs.push([c - hw + rough(y, 2), c + hw]); } if(y >= 52){ const hw = (y - 52) * .27 + 1, c = x + 6 - (y - 52) * .1; segs.push([c - hw, c + hw + rough(y, 4)]); }
+          if(segs.length === 2 && segs[0][1] >= segs[1][0] - 1) segs = [[segs[0][0], segs[1][1]]]; } else { const hw = 8 + (y - 68) * .29; segs = [[x - hw + rough(y, 2), x + hw + rough(y, 4)]]; } }
+      else if(i === 2){ const p = (y - 14) / 96, c = x - 12 * Math.pow(1 - p, 1.5), hw = 3 + 32 * Math.pow(p, 1.25); let r = c + hw + rough(y, 6); if(y > 39 && y < 48) r -= 3.5 * (1 - Math.abs(y - 43.5) / 4.5); segs = [[c - hw + rough(y, 3), r]]; }
+      else { if(y < 60){ const hw = Math.sqrt(Math.max(0, 9 - (y - 57) ** 2)) * 1.25; segs = [[x + 2 - hw, x + 2 + hw]]; } else if(y < 62) segs = [[x, x + 4]]; else { const hw = 9 + (y - 62) * .22; segs = [[x - hw + rough(y, 5), x + hw + rough(y, 7) + (y < 65 ? -1 : 0)]]; } }
+      rows.push({y, segs: segs.map(([l, r]) => [Math.round(l), Math.round(r)])}); }
+    return rows; }
+  const pvRowAt = (rows, y) => { const r = rows.find(q => q.y === Math.round(y)) || rows[rows.length - 1]; return [r.segs[0][0], r.segs[r.segs.length - 1][1]]; };
+  function pvSpires(c, SP){ const L = ['#625686', '#3e3660', '#30294c', '#252040', '#1a1630'].map(hex);
+    CRAGS.forEach(([x, top], i) => { const rows = pvSpireRows(i, SP.shape), far = i % 2 === 1, body = i % 2 ? '#3a3450' : '#2e2a44', lit = i % 2 ? '#4a4262' : '#3e3858';
+      rows.forEach(({y, segs}, k) => { const ledge = (k + i * 5) % 14 === 7, under = (k + i * 5) % 14 === 8;
+        segs.forEach(([l, r]) => { for(let px = l; px <= r; px++){ const u = (px - l) / Math.max(1, r - l);
+          if(SP.light){ let idx = u < .1 ? 0 : .9 + u * 3.1; if(ledge && u < .6) idx = .7; else if(under && u < .6) idx = 3.6; if(hash(px, y * 3 + i) > .97) idx = 4;
+            const i0 = Math.min(4, Math.floor(idx)), col = L[Math.min(4, i0 + (bay(px, y) < (idx - i0) * 16 ? 1 : 0))];
+            const hz = (far ? .24 : .04) + (y > 88 ? (y - 88) / 22 * .22 : 0); R6(c, px, y, 1, 1, rgb(pvMix(col, pvSkyAt(y), Math.min(.8, hz)))); }
+          else R6(c, px, y, 1, 1, px - l < Math.max(1, Math.round((r - l) * .18)) ? lit : r - px < 2 ? '#221e34' : ledge && u < .55 ? lit : under && u < .55 ? '#221e34' : hash(px, y * 3 + i) > .985 ? '#221e34' : body); } }); });
+      if(!SP.shape) R6(c, x - 2, top, 4, 6, '#5a5274'); }); }
+  function pvSpireAnchors(better){ const R = [0, 1, 2, 3].map(i => pvSpireRows(i, better)), A = {};
+    { const r = R[0], y0 = r[0].y, [l, rr] = pvRowAt(r, y0 + 3); A.tower = [Math.round((l + rr) / 2), y0 + 1]; }
+    { const r = R[2], y = r[0].y + 26, [l] = pvRowAt(r, y); A.head = [l, y]; }
+    A.stairs = R[1].filter(q => q.y >= 72 && q.y <= 100).map(q => [q.segs[0][0], q.segs[q.segs.length - 1][1], q.y]);
+    { const r = R[3], [l, rr] = pvRowAt(r, 80); A.claw = [Math.round((l + rr) / 2), 74]; }
+    A.tops = R.map(r => { const [l, rr] = pvRowAt(r, r[0].y); return [(l + rr) / 2, r[0].y]; }); A.feet = CRAGS.map(([x]) => x); return A; }
+  function pvSpireStory(c, A){ const ST = ['#6e6484', '#4e4670', '#3a3458', '#2a2440'];
+    { const [cx, y0] = A.tower; R6(c, cx - 5, y0 - 10, 11, 11, ST[1]); R6(c, cx - 5, y0 - 10, 2, 11, ST[0]); R6(c, cx + 4, y0 - 10, 2, 11, ST[3]);
+      [[-5, 2], [-1, 2], [4, 2]].forEach(([dx, w], k) => { if(k === 1) return; R6(c, cx + dx, y0 - 12, w, 2, ST[1]); R6(c, cx + dx, y0 - 12, w, 1, ST[0]); }); R6(c, cx - 1, y0 - 11, 2, 1, ST[2]);
+      R6(c, cx - 1, y0 - 7, 2, 3, '#14101f'); R6(c, cx - 5, y0 - 3, 11, 1, ST[3]); R6(c, cx + 6, y0 - 2, 2, 1, ST[2]); R6(c, cx + 7, y0 - 1, 1, 1, ST[1]); }   // a ruined watchtower
+    { const [l, y] = A.head; R6(c, l - 9, y, 10, 3, ST[1]); R6(c, l - 9, y, 10, 1, ST[0]); R6(c, l - 6, y + 3, 7, 2, ST[2]); R6(c, l - 6, y - 2, 7, 2, ST[0]); c.fillStyle = ST[1]; line(c, l - 1, y - 2, l + 5, y - 10); line(c, l, y - 2, l + 6, y - 10);
+      R6(c, l - 9, y + 3, 1, 1, '#a8a0c4'); R6(c, l - 7, y + 3, 1, 1, '#a8a0c4'); R6(c, l - 4, y + 3, 1, 1, '#a8a0c4'); R6(c, l - 10, y + 1, 1, 1, '#14101f'); R6(c, l - 4, y, 2, 1, '#14101f'); }   // a carved dragon head
+    A.stairs.forEach(([l, r, y], k) => { const ph = Math.floor((y - 72) / 6) % 2, q = ((y - 72) % 6) / 6, w = r - l, px = Math.round(l + 3 + (ph ? 1 - q : q) * (w - 8)); if(y % 2 === 0){ R6(c, px, y, 4, 1, '#6e6484'); R6(c, px, y + 1, 4, 1, '#1e1a2e'); } });   // a stairway cut into the rock
+    { const [cx, y] = A.claw; for(let k = 0; k < 3; k++){ c.fillStyle = '#14101f'; line(c, cx - 7 + k * 5, y, cx - 3 + k * 5, y + 15); c.fillStyle = '#5e5482'; line(c, cx - 8 + k * 5, y, cx - 4 + k * 5, y + 15); } } }   // claw marks
+  function pvSpireAnim(c, t, S, SP, A, wind){
+    if(SP.story){ const k = .3 + .12 * Math.sin(t * 2) + (S && S.roar ? Math.max(0, 1 - (t - S.roar) / 1.6) * .7 : 0); const [l, y] = A.head; R6(c, l - 4, y, 2, 1, `rgba(150,200,255,${Math.min(1, .5 + k).toFixed(2)})`); glow(c, l - 3, y, 7, '120,170,255', k);
+      const [cx, y0] = A.tower; R6(c, cx - 1, y0 - 6, 2, 2, `rgba(110,160,255,${(.5 + .2 * Math.sin(t * 3)).toFixed(2)})`); glow(c, cx, y0 - 5, 5, '110,160,255', .2); }
+    if(SP.storm){ A.tops.forEach(([tx, ty], i) => { for(let j = 0; j < 3; j++){ const p = (t * .45 + j / 3 + i * .27) % 1; c.fillStyle = `rgba(226,220,246,${(.34 * (1 - p) * Math.min(1, p * 6)).toFixed(2)})`; disc(c, tx + 2 + p * (18 + wind * 12), ty + 1 + p * 5 + Math.sin(t * 3 + j) * 1.5, 3 + p * 8, 1 + p); } });
+      A.feet.forEach((fx, i) => { for(let j = 0; j < 3; j++){ const ph = t * (.6 + j * .2) + i * 2 + j; c.fillStyle = 'rgba(214,206,238,.16)'; disc(c, fx + Math.sin(ph) * 14 + (j - 1) * 10, 99 + j * 2 + Math.cos(ph * 1.3) * 1.5, 14, 2.5); } }); } }
+  function pvPebbles(c, a, P){ for(let i = 0; i < Math.round(50 * a); i++){ const x = Math.round(hash(i, 411) * W), y = Math.round(110 + hash(411, i) * 64); if(!pvFree(P, x, y, 9)) continue; const s = hash(i, 412) > .7 ? 2 : 1; R6(c, x, y, s + 1, s, '#4e4664'); R6(c, x, y, s, 1, '#8a80a4'); } }
+  let SP0 = 0, SPW = W;   // the part of the scene on screen, in canvas px
+  const PK_P = PV_PLACES.A, PK_SP = {shape: 1, light: 1, story: 1, storm: 1}, PK_SPA = pvSpireAnchors(true), PK_WIND = PV_WIND.storm;
+  const PK_SCORCH = []; for(let i = 0; i < 30 && PK_SCORCH.length < 7; i++){ const x = Math.round(hash(i, 701) * W), y = Math.round(116 + hash(701, i) * 52); if(pvFree(PK_P, x, y, 16)) PK_SCORCH.push([x, y, 8 + (i % 3) * 3]); }
+  const PK_SPEARS = [[96, 128, -.6, 0], [132, 168, .5, 1], [284, 168, -.4, 0], [330, 146, .7, 1], [300, 128, .3, 0], [150, 122, -.5, 1]].filter(([x, y]) => pvSpots(PK_P).every(([p, q]) => Math.hypot(p - x, q - y) > 22));
+  const PK_BLOCKS = [...colBlocks(RING), ...PK_P.drums.map(([x, y]) => [x, y, 11, 3]), ...PK_P.cairns.map(([x, y]) => [x, y, 6, 3]), [...PK_P.stump, 6, 3], [...PK_P.bowl, 6, 3], [PK_P.skull[0] - 4, PK_P.skull[1] - 2, 22, 6], [...PK_P.mark, 8, 3]];
+  function peakPlan(c){ peakSky(c, false); pvSpires(c, PK_SP); peakGround(c); islandBg([200, 136, 96, 20], [200, 138, 22, 6], [194, 112, 206, 134])(c); stairs(c, STEPS); pvSmoothGround(c);
+    STEPS.forEach(([x, y, hw], k) => { const x0 = Math.round(x - hw); R6(c, x0, y - 6, 1, 7, '#a8a0c4'); R6(c, x0 + 2 * hw - 1, y - 6, 1, 7, '#3a3450');   // worn stair steps
+      for(let j = 0; j < 5; j++){ const px = x0 + 3 + Math.round(hash(k, j) * (2 * hw - 8)); R6(c, px, y - 2, 2, 1, '#3a3450'); if(j % 2 === 0) R6(c, px + 1, y - 4, 3, 1, '#7a7094'); } });
+    for(let i = 0; i < 6; i++){ const x = Math.round(hash(i, 520) * W), y = Math.round(114 + hash(520, i) * 56); if(!pvFree(PK_P, x, y, 12)) continue; for(let j = 0; j < 7; j++) R6(c, x + Math.round((hash(i, j + 3) - .5) * 8), y + Math.round((hash(j + 3, i) - .5) * 3), 2, 1, MOSS[j % 2]); }   // moss
+    pvSpireStory(c, PK_SPA); pvCraterSmooth(c); pvPebbles(c, .4, PK_P); PK_SCORCH.forEach(([x, y, rx]) => pvScorch(c, x, y, rx));
+    [[70, 126], [236, 172], [342, 138], [140, 116]].forEach(([x, y]) => { if(pvFree(PK_P, x, y, 14)) pvShield(c, x, y); }); [[100, 150], [262, 118], [352, 150]].forEach(([x, y]) => { if(pvFree(PK_P, x, y, 16)) pvGouge(c, x, y); });
+    pvDaisSmooth(c); }
+  // how far the flames have burst up after a roar: 0 .. 1, up fast, then settling over about 2 s
+  const pkSurge = (t, roar) => { const a = t - roar; return a < 0 || a > 2.2 ? 0 : a < .25 ? a / .25 : Math.pow(1 - (a - .25) / 1.95, 1.5); };
+  const pkFlick = (t, x) => Math.sin(t * 9.1 + x) * .5 + Math.sin(t * 13.7 + x * 2) * .3 + Math.sin(t * 5.3) * .2;
+  // a layered blue flame: white core, light blue middle, deep blue tips, two side tongues; it leans in the wind
+  function pkFlame(c, x, yb, t, s){ const n = pkFlick(t, x), lean = (PK_WIND - 1) * 1.1 * (1 - s * .6) + Math.sin(t * 2.3 + x) * .8, H = (18 + n * 3.2) * (1 + 2 * s), wk = 1 + .45 * s;
+    [[-3, .58, 1.7], [3, .52, 3.1], [0, 1, 0]].forEach(([dx, sc, ph]) => { const h = Math.round(H * sc * (1 + .16 * Math.sin(t * 12 + ph))), w0 = (sc === 1 ? 7 : 4) * wk;
+      for(let i = 0; i < h; i++){ const p = i / h, ww = w0 * Math.pow(1 - p, .7) * (p < .15 ? .78 + p * 1.4 : 1), off = dx * wk * (1 - p * .4) + lean * p * p + Math.sin(t * 10 + ph + i * .5) * p * 1.7;
+        R6(c, x + off - ww / 2, yb - i, Math.max(1, ww), 1, p > .72 ? '#2e50e0' : '#4a7cff'); if(p < .86 && ww > 2) R6(c, x + off - ww * .32, yb - i, Math.max(1, ww * .64), 1, '#8cc6ff'); if(p < .55 && ww > 3) R6(c, x + off - ww * .16, yb - i, Math.max(1, ww * .32), 1, '#f2fbff'); } });
+    R6(c, x - 4, yb, 9, 1, '#c8e4ff'); }
+  // an iron brazier on three legs, coals glowing, sparks blowing off (a burst of them after a roar)
+  function pkBrazier(c, x, y, t, roar){ const s = pkSurge(t, roar), yb = y - 16; c.fillStyle = 'rgba(0,0,0,.25)'; disc(c, x + 1, y, 9, 2);
+    c.fillStyle = '#2e2846'; line(c, x - 7, y, x - 3, y - 9); line(c, x + 7, y, x + 3, y - 9); c.fillStyle = '#5a5274'; line(c, x - 6, y, x - 2, y - 9); R6(c, x, y - 9, 1, 9, '#3a3450'); R6(c, x - 8, y, 3, 1, '#2e2846'); R6(c, x + 6, y, 3, 1, '#2e2846'); R6(c, x - 4, y - 5, 9, 1, '#4a4262');
+    [[16, '#5a5274'], [14, '#5a5274'], [12, '#4e4668'], [10, '#4a4262']].forEach(([w, col], k) => { const yy = y - 13 + k; R6(c, x - w / 2, yy, w, 1, col); R6(c, x - w / 2, yy, 2, 1, '#8a80a4'); R6(c, x + w / 2 - 2, yy, 2, 1, '#3a3450'); });
+    R6(c, x - 6, y - 11, 13, 1, '#6e6484'); [-4, 0, 4].forEach(dx => R6(c, x + dx, y - 11, 1, 1, '#a8a0c4')); R6(c, x - 8, y - 14, 17, 1, '#9a90b4'); R6(c, x - 7, y - 15, 15, 1, '#1e1a30');
+    for(let k = 0; k < 6; k++) R6(c, x - 6 + k * 2 + (k % 2), y - 15, 1, 1, Math.sin(t * 5 + k * 1.7) > 0 || s > .3 ? '#cfe6ff' : '#6a9aff');
+    pkFlame(c, x, yb, t, s);
+    for(let i = 0, n = 8 + Math.round(16 * s); i < n; i++){ const p = (t * (.7 + s * .8) + i / n + x * .013) % 1, sx = x + Math.sin(i * 2.3 + t * 2) * (3 + 6 * s) * p + (PK_WIND - 1) * p * 20 * (1 - s * .5), sy = yb - 8 - p * (30 + 50 * s);
+      R6(c, sx, sy, 1, 1, `rgba(232,244,255,${(1 - p).toFixed(2)})`); R6(c, sx - (PK_WIND - 1) * .8, sy + 1, 1, 1, `rgba(140,190,255,${(.5 * (1 - p)).toFixed(2)})`); } }
+  // each frame, under everyone: the spires' mist and glows, steam, the storm, the dais runes, and the braziers' light on the ground
+  function pkAnim(c, t, roar, ox){ SP0 = -ox; SPW = W + 2 * ox; const S = {roar};
+    pvSpireAnim(c, t, S, PK_SP, PK_SPA, PK_WIND); pvSteam(c, t, 160, 144, PK_WIND, false); pvSteam(c, t + 2.5, 240, 142, PK_WIND, false); pvLife(c, t, 'storm', TUFTS); runeRing(c, 200, 138, roarK(t, S));
+    const s = pkSurge(t, roar); [180, 220].forEach(x => { const fk = .5 + .25 * Math.sin(t * 9.1 + x) + .15 * Math.sin(t * 13.7); c.save(); c.translate(x, 106); c.scale(1, .28); glow(c, 0, 0, 30 + 16 * s, '120,170,255', .2 + .08 * fk + .3 * s); c.restore(); }); }
+  // the props, sorted by y: the dragon pillar, braziers, columns (some flying torn banners), the fallen drums,
+  // cairns, stump and bowl, the half-buried skull with a spear in it, the war standard and the broken spears
+  function pkItems(t, roar){ const P = PK_P, [sx, sy] = P.skull, [mx, my] = P.mark;
+    return [[100, c => dragonPillar(c, 200, 100, t)], [104, c => pkBrazier(c, 180, 104, t, roar)], [104, c => pkBrazier(c, 220, 104, t, roar)],
+      ...RING.map(([x, y, h], i) => [y, c => { brokenColumn(c, x, y, h); colDetail(c, x, y, h, i); if(i % 3 === 0) pvBanner(c, x - 2, y - h + 2, t, PK_WIND, ['#5a2a2a', '#8a6a3a'], true); }]),
+      ...P.drums.map(([x, y]) => [y, c => drum(c, x, y)]), ...P.cairns.map(([x, y]) => [y, c => cairn(c, x, y)]), [P.stump[1], c => brokenColumn(c, P.stump[0], P.stump[1], 7)], [P.bowl[1], c => stoneBowl(c, P.bowl[0], P.bowl[1])],
+      [sy, c => { halfSkull(c, sx, sy); pvSpear(c, sx + 1, sy - 5, .7, false); }], [my, c => pvStandard(c, mx, my, t, PK_WIND)], ...PK_SPEARS.map(([x, y, l, s]) => [y, c => pvSpear(c, x, y, l, !!s)])]; }
+  // the lights: each brazier's flickering glow (much bigger in a burst) and the pillar's eye
+  function pkLights(t, roar){ const s = pkSurge(t, roar);
+    return [...[180, 220].map(x => { const fk = .5 + .25 * Math.sin(t * 9.1 + x) + .15 * Math.sin(t * 13.7); return [x, 80 - s * 14, 26 + 22 * s, '140,180,255', .22 + .1 * fk + .4 * s]; }), [204, 48, 8, '255,170,80', .4 + .1 * Math.sin(t * 2)]]; }
+  // in front of everyone: thin fog drifting past
+  function pkFront(c, t, ox){ SP0 = -ox; SPW = W + 2 * ox; pvFrontFog(c, t); }
   // the plans: everything that never moves
   const SWAMP_SEGS = [[[30, 94], [150, 124]], [[150, 124], [262, 124]], [[328, 128], [380, 166]]], SWAMP_DECK = [[260, 114, 330, 132]];
   const plans = {
     graveyard(c){ graveSky(c, -99, -99); graveHill(c); graveGround(c); graveFence(c, 296, 326); c.fillStyle = '#0c0a10'; c.fillRect(293, 74, 3, 22); c.fillRect(326, 74, 3, 22); line(c, 296, 84, 306, 90); line(c, 296, 92, 306, 96); line(c, 306, 90, 306, 96);
       for(let y = 96; y < H; y++){ const [cx, hw] = willowPath(y); c.fillStyle = '#2a2622'; c.fillRect(Math.round(cx - hw - 1), y, Math.round(2 * hw + 2), 1); c.fillStyle = y % 3 ? '#3a3630' : '#423e36'; c.fillRect(Math.round(cx - hw), y, Math.round(2 * hw), 1); } },
-    peak(c){ peakSky(c); peakGround(c); islandBg([200, 136, 96, 20], [200, 138, 22, 6], [194, 112, 206, 134])(c); stairs(c, range(4).map(k => [60, 172 - 6 * k, 34 - 3 * k])); dais(c, 200, 138); },
+    peak: peakPlan,
     swamp(c){ swampBase(c, [[60, 70, 30], [200, 72, 24]]); bogPool(c, 200, 128, 190, 30); lilies(c, [[100, 140], [200, 150], [230, 106]]); [[16, 100], [120, 168], [240, 166], [386, 110]].forEach(([x, y]) => cattails(c, x, y)); drawBoards(c, SWAMP_SEGS, SWAMP_DECK); },
     shrine: shrineGroveBg, quarry: quarryMineBg,
   };
   // moons are drawn each frame rather than in the plan, so the mirrored sides don't repeat them
   const moon = {graveyard(c){ c.fillStyle = 'rgba(240,236,210,.15)'; disc(c, 330, 26, 20); c.fillStyle = '#f0ecd2'; disc(c, 330, 26, 13); c.fillStyle = '#d8d2b6'; disc(c, 326, 22, 3); }};
   return {W, H, moon, hash, disc, ring, line, glow, glowOff, plans, SWAMP_SEGS, SWAMP_DECK, willowPath, inPools, onBoards, islandWalk, RING, colBlocks,
-    graveStone, graveLantern, willow, well, dragonPillar, brazier, brokenColumn, steam, hut, hokora, stoneLantern, bellFrame, mineCart, boulder, shrineGroveAnim};
+    graveStone, graveLantern, willow, well, dragonPillar, brazier, brokenColumn, steam, pkAnim, pkItems, pkLights, pkFront, PK_BLOCKS, hut, hokora, stoneLantern, bellFrame, mineCart, boulder, shrineGroveAnim};
 })();
 // the still background for a canvas this size: the plan in the middle, mirrored
 // copies out to either side, and its top row stretched up into any extra sky.
@@ -5267,17 +5445,17 @@ const SCENERY = {
   // an island dais (a bridge joins it to the back rim, under the dragon pillar and
   // two blue braziers); a Dragon type climbs onto the dais and roars.
   peak: planScene({key: 'peak', sky: '#1e2a5a', yMin: 108, yMax: 168, sleep: .08,
-    crag: [200, 138], via: [200, 108], ways: [[60, 112], [340, 112]], blocks: ART.colBlocks(ART.RING), walk: ART.islandWalk([200, 136, 96, 20], [200, 138, 22, 6], [194, 106, 206, 136]),
+    crag: [200, 138], via: [200, 108], ways: [[60, 112], [340, 112]], blocks: ART.PK_BLOCKS, walk: ART.islandWalk([200, 136, 96, 20], [200, 138, 22, 6], [194, 106, 206, 136]),
     activities: [ACT.roar], roar: -99,
     okPx(x, y, m, side){ return x > 20 && this.walk(x, y) && (side || !this.blocks.some(([bx, by, rx, ry]) => inE(x, y, bx, by, rx, ry))); },
     clear(){ this.roar = -99; },
     anim(c, t){ const push = Math.max(0, 1 - (t - this.roar) / 2), cx = this.crag[0], w = 400 + 2 * OX;   // the sea of clouds below the edge, pushed back by a roar
       c.fillStyle = 'rgba(240,236,255,.92)'; c.fillRect(-OX, 175, w, 5);
       for(let i = 0, n = Math.ceil((w + 80) / 40); i < n; i++){ const x0 = ((i * 40 + t * 4) % (w + 80)) - 40 - OX, x = x0 + (x0 < cx ? -1 : 1) * push * 30; c.fillStyle = 'rgba(240,236,255,.92)'; ART.disc(c, x, 176, 26, 6); c.fillStyle = '#ffffff'; ART.disc(c, x - 6, 173, 12, 3); }
-      ART.steam(c, t, 160, 144); ART.steam(c, t + 2.5, 240, 142); },
-    items(t){ return [[100, c => ART.dragonPillar(c, 200, 100, t)], [104, c => ART.brazier(c, 180, 104, t)], [104, c => ART.brazier(c, 220, 104, t)], ...ART.RING.map(([x, y, h]) => [y, c => ART.brokenColumn(c, x, y, h)])]; },
-    lights(t){ return [[180, 88, 22, '140,180,255', .4], [220, 88, 22, '140,180,255', .4], [204, 48, 8, '255,170,80', .4 + .1 * Math.sin(t * 2)]]; },
-    front(c, t){ if(t - this.roar < 1.6) px(() => { const a = t - this.roar; for(let k = 0; k < 3; k++){ const p = a - k * .3; if(p > 0 && p < 1.2){ c.fillStyle = `rgba(255,240,220,${(.7 * (1 - p / 1.2)).toFixed(2)})`; ART.ring(c, this.crag[0], this.crag[1] - 14, 10 + p * 120, 4 + p * 40, 60); } }
+      ART.pkAnim(c, t, this.roar, OX); },
+    items(t){ return ART.pkItems(t, this.roar); },   // a roar makes the braziers' blue flames burst up
+    lights(t){ return ART.pkLights(t, this.roar); },
+    front(c, t){ px(() => ART.pkFront(c, t, OX)); if(t - this.roar < 1.6) px(() => { const a = t - this.roar; for(let k = 0; k < 3; k++){ const p = a - k * .3; if(p > 0 && p < 1.2){ c.fillStyle = `rgba(255,240,220,${(.7 * (1 - p / 1.2)).toFixed(2)})`; ART.ring(c, this.crag[0], this.crag[1] - 14, 10 + p * 120, 4 + p * 40, 60); } }
       if(Math.random() < .4) SCENE.fx.push({col: '#5a5274', x: rand(20 - OX, 380 + OX), y: rand(30, 70), vx: 0, vy: 40, g: 150, at: t, life: .9, size: 2}); }); }}),
   // Swamp: murky bog water under a hazy sky, crossed by a boardwalk that runs out to
   // a hut on stilts; Water types wade in, Ghost types hover over it (and call up

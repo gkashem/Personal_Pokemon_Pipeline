@@ -412,7 +412,7 @@ random team and scene; changing one keeps the other.
 | Rain | A woodland pond in the rain, with puddles and rain rings on the water |
 | Arena | An indoor dojo with a raised tatami ring, a crowd in silhouette on two balconies, camera flashes and paper lanterns |
 | Graveyard | A moonlit churchyard: a dirt path winds in through the gate past a weeping willow and an old well, between gravestones and lanterns |
-| Peak | A summit above a sea of clouds, with broken columns round a steaming crater, an island dais, a dragon pillar and two blue braziers |
+| Peak | A stormy old battlefield on a summit above a sea of clouds: broken columns round a smooth steaming crater, an island dais, a dragon pillar and two blue flames in iron braziers, under four carved rock spires (a ruined watchtower, a stairway, a dragon head and claw marks), with a half-buried dragon skull, spears, shields, a war standard, mist and wind |
 | Swamp | Murky bog water under a hazy sky, a boardwalk out to a hut on stilts, cattails and drifting mist |
 | Shrine | A clearing at the roots of a giant roped tree, with a moss-roofed stone shrine, stone lanterns, a bell, and shafts of light |
 | Quarry | A timber-framed mine tunnel in a grassy hillside, with a hanging lamp, a spoil heap, a loaded cart and three boulders |
@@ -517,8 +517,9 @@ random team and scene; changing one keeps the other.
   somewhere else. A Dark type creeps up to a lantern: it goes out and darkness
   pools round it until only its red eyes show, then the lantern relights.
 - **Peak:** a Dragon type climbs the bridge onto the island dais and roars.
-  Shockwaves ring out, pebbles fall, the clouds below are pushed back and
-  everyone else jumps.
+  Shockwaves ring out, pebbles fall, the clouds below are pushed back,
+  the braziers' blue flames burst up to three times their height, the
+  runes on the dais and the carved dragon's eye flare, and everyone else jumps.
 - **Swamp:** Water types wade in the bog and Ghost types hover over it. A
   Ghost type drifts out over the water and pale marsh lights blink on round
   it while up to three others watch from the bank. A Poison type oozes a pool
