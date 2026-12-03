@@ -622,6 +622,8 @@ MAKE_STYLE = """<style>
   .mk-drop:hover, .mk-drop:focus-visible, .mk-drop.hot{border-color:var(--accent); background:color-mix(in srgb, var(--accent) 7%, transparent); outline:none;}
   .mk-drop b{font-size:18px;} .mk-drop span{color:var(--muted); font-size:13px;}
   .mk-drop.busy{pointer-events:none; opacity:.6;}
+  .mk-tip{border-left:3px solid var(--accent); padding-left:10px;}
+  .mk-tip b{color:var(--text);}
   .mk-err{border:1px solid #6b2a2a; background:#220f0f; color:#ffb4b4; border-radius:10px; padding:12px 14px; margin-bottom:12px; font-size:14px;}
   .mk-priv{display:flex; gap:10px; align-items:flex-start; color:var(--muted); font-size:13px; margin:4px 2px;}
   .mk-priv svg{flex:none; margin-top:2px;}
@@ -656,16 +658,17 @@ MAKE_SCREEN = """<section id="mk" hidden>
         <img class="mk-gif" src="fill_teams.gif" width="520" height="152" alt="Three Pokémon typed into the Teams sheet, one cell at a time: Region, Team, Pokemon, two Types, four Moves, Generation and Rating">
         <p>One row per Pokémon on the Teams sheet, under the headers in row 1. A team is a run of rows with the same Region and Team. Type and Move can be left blank where a Pokémon has fewer. Generation is a number such as 1 or 9. Rating is MVP, HM or blank.</p>
         <p>Preference only breaks ties when Pokémon are ranked. Add any new move to the Moves sheet, with its type and split, to get its STAB and Moves tab counts.</p>
+        <p class="mk-tip"><b>Save it as .xlsx.</b> Excel (free on phones) saves it as it is. Google Sheets: if you made a new sheet, use Share &amp; export, then Save as Excel. Apple Numbers: use Share, Export, then Excel.</p>
       </div>
     </div>
     <div>
       <div class="mk-box">
-        <h2><b>3</b>Drop your file here</h2>
+        <h2><b>3</b><span id="mkStep3">Drop your file here</span></h2>
         <div class="mk-err" id="mkErr" role="alert" hidden></div>
         <label class="mk-drop" id="mkDrop" tabindex="0">
           <input type="file" id="mkFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
           <svg width="54" height="54" viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="25" fill="#fff" stroke="#111" stroke-width="3"/><path d="M2 27a25 25 0 0 1 50 0z" fill="#e3350d" stroke="#111" stroke-width="3"/><path d="M2 27h50" stroke="#111" stroke-width="4"/><circle cx="27" cy="27" r="7" fill="#fff" stroke="#111" stroke-width="3"/></svg>
-          <b id="mkDropTitle">Drop your .xlsx file</b><span>or click to choose one</span>
+          <b id="mkDropTitle">Drop your .xlsx file</b><span id="mkDropSub">or click to choose one</span>
         </label>
       </div>
       <p class="mk-priv"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5fd08a" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>

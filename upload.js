@@ -92,6 +92,15 @@ function startDashboard(res){
   document.body.appendChild(s);   // an inline script runs as soon as it's added
 }
 
+// phones and tablets can't drag files: tap to open the file picker instead
+const TOUCH = matchMedia('(pointer: coarse)').matches;
+const DROP_TITLE = TOUCH ? 'Tap to choose your .xlsx file' : 'Drop your .xlsx file';
+if(TOUCH){
+  $('mkStep3').textContent = 'Choose your file';
+  $('mkDropSub').textContent = 'from Files, Downloads, iCloud Drive or Google Drive';
+}
+$('mkDropTitle').textContent = DROP_TITLE;
+
 // a file from the picker or a drop
 async function take(file){
   if(!file) return;
@@ -102,7 +111,7 @@ async function take(file){
   const buf = await file.arrayBuffer();
   const res = build(buf);
   drop.classList.remove('busy');
-  $('mkDropTitle').textContent = 'Drop your .xlsx file';
+  $('mkDropTitle').textContent = DROP_TITLE;
   if(!res.data){ showUpload(res.problems.fatal); return; }
   if(save(buf)){ location.reload(); return; }
   // this browser won't keep the file (private mode, storage full): show it for this visit only
