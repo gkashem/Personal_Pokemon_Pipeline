@@ -240,7 +240,10 @@ top right.
   | Soft Tint | Faint type-coloured fill with a coloured name |
   | Two-Part Tag | Solid icon block joined to a dark tinted name block |
 
-- **Phone / desktop view.** In desktop view this button stays in the top-right
+- **Phone / desktop view.** The page opens in desktop view on a wide screen
+  (900px or more) with a mouse or trackpad, and in phone view everywhere else.
+  Switching with this button is remembered on that device for later visits.
+  In desktop view this button stays in the top-right
   corner, even on a narrow screen such as an upright phone, so you can always
   switch back.
 

@@ -1823,7 +1823,12 @@ function fadeTableRows(){
 // PHONE_VIEW drives CSS (body.phone-view) and anything drawn differently on
 // phone; every chart's draw function goes in chartDrawFns so the toggle (and
 // tab switches, resizes, sprite changes) can redraw them all.
-let PHONE_VIEW = true;
+// The page opens in the view last picked with the toggle on this device;
+// before any pick, desktop view on a wide screen with a mouse or trackpad
+// (900px+, fine pointer), phone view everywhere else.
+const VIEW_KEY = 'pokeTracker.view';
+const savedView = (() => { try { return localStorage.getItem(VIEW_KEY); } catch(e){ return null; } })();
+let PHONE_VIEW = savedView ? savedView === 'phone' : !matchMedia('(min-width: 900px) and (pointer: fine)').matches;
 const chartDrawFns = [];
 const viewModeToggle = document.getElementById('viewModeToggle');
 document.body.classList.toggle('phone-view', PHONE_VIEW);
@@ -1835,6 +1840,7 @@ function labelViewToggle(){
 labelViewToggle();
 viewModeToggle.addEventListener('click', ()=>{
   PHONE_VIEW = !PHONE_VIEW;
+  try { localStorage.setItem(VIEW_KEY, PHONE_VIEW ? 'phone' : 'desktop'); } catch(e){}
   document.body.classList.toggle('phone-view', PHONE_VIEW);
   labelViewToggle();
   chartDrawFns.forEach(fn=>fn());
