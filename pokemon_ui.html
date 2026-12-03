@@ -3814,7 +3814,7 @@ const SCENE_LOOK = {
   peak:      {hz: 104, haze: '#a8a0d0',                 grade: '170,150,255', glow: .04},
   swamp:     {hz: 70, haze: '#7a866a',                  grade: '150,200,120', glow: .03},
   shrine:    {hz: 96, haze: '#b8dc8c', sun: [150, 0],   grade: '255,240,170', glow: .04, sunA: .05},
-  quarry:    {hz: 100, haze: '#c4cad2', sun: [300, 10], grade: '230,220,200', glow: .03, sunA: .03},
+  quarry:    {hz: 100, haze: '#c08a58', sun: [332, 46],  grade: '255,170,100', glow: .03, sunA: .05},
 };
 // shared strengths: haze alpha, sunlight
 // [radius, RGB, alpha], grade alpha, glow alpha, vignette alpha; slowMs = average
@@ -4051,17 +4051,6 @@ const ART = (() => {
     roofCurve(c, x, y - 18, 30, 7, ['#7f8f64', '#5f6f48', '#3a4630']); c.fillStyle = '#9cc86a'; c.fillRect(x - 8, y - 24, 6, 1); c.fillStyle = '#d8402e'; c.fillRect(x + 12, y - 4, 3, 3); }
   function shrineGroveAnim(c, t){ for(let b = 0; b < 4; b++){ const x0 = 40 + b * 90 + Math.sin(t * .3 + b) * 4, a = .1 + .04 * Math.sin(t * .8 + b * 2); c.fillStyle = `rgba(255,246,200,${a.toFixed(3)})`; for(let y = 0; y < 170; y += 2){ const xx = x0 + y * .45, w = 12 + y * .08; c.fillRect(Math.round(xx), y, Math.round(w), 2); } }
     for(let i = 0; i < 14; i++){ const p = (t * .05 + i / 14) % 1, x = 60 + i * 23 + Math.sin(t + i) * 6, y = 160 - p * 140; c.fillStyle = `rgba(255,250,210,${(.8 * Math.sin(p * Math.PI)).toFixed(2)})`; c.fillRect(Math.round(x), Math.round(y), 1, 1); } }
-  function mineCart(c, x, y){ c.fillStyle = 'rgba(0,0,0,.25)'; disc(c, x, y + 1, 12, 2); c.fillStyle = '#2a2a32'; disc(c, x - 6, y, 2); disc(c, x + 6, y, 2); c.fillStyle = '#5a5a66'; c.fillRect(x - 10, y - 10, 20, 9); c.fillStyle = '#8a8a96'; c.fillRect(x - 10, y - 10, 20, 2); c.fillStyle = '#3a3a44'; c.fillRect(x + 8, y - 10, 2, 9);
-    c.fillStyle = '#6a6460'; disc(c, x - 4, y - 11, 5, 2); disc(c, x + 3, y - 12, 4, 3); c.fillStyle = '#d8b040'; c.fillRect(x, y - 14, 2, 1); }
-  function quarryMineBg(c){ dsky(c, 0, 70, ['#8c96a6', '#a8b0bc', '#c4cad2']); for(let i = 0; i < 6; i++){ c.fillStyle = 'rgba(240,242,246,.5)'; disc(c, 40 + i * 70, 18 + (i % 2) * 10, 30, 6); }
-    ridgeFill(c, 52, 10, 50, 2, '#7c8a78', '#95a28e', 100); for(let x = 0; x < W; x++){ const t = Math.round(66 - Math.sin(x / 70 + .5) * 18); c.fillStyle = '#5d7a4a'; c.fillRect(x, t, 1, 104 - t); c.fillStyle = '#7a9a5e'; c.fillRect(x, t, 1, 2); }
-    rockWall(c, 60, 200, x => Math.round(70 - Math.sin((x - 60) / 140 * Math.PI) * 18), 104, ['#a8a090', '#8a8272', '#6e6758', '#4e483e'], 21);
-    c.fillStyle = '#100c0a'; c.fillRect(104, 68, 34, 36); disc(c, 121, 68, 17, 9); dband(c, 104, 138, 70, 104, '#2a201a', .3, 0);
-    c.fillStyle = '#6a4428'; c.fillRect(100, 60, 6, 44); c.fillRect(136, 60, 6, 44); c.fillStyle = '#8a6038'; c.fillRect(100, 60, 2, 44); c.fillRect(136, 60, 2, 44); c.fillStyle = '#5a3820'; c.fillRect(96, 56, 50, 6); c.fillStyle = '#946240'; c.fillRect(96, 56, 50, 2);
-    c.fillStyle = '#3a2a1a'; c.fillRect(120, 62, 1, 6); c.fillStyle = '#ffd37a'; c.fillRect(118, 68, 5, 5); c.fillStyle = '#8a6a3a'; c.fillRect(117, 67, 7, 1);
-    for(let k = 0; k < 40; k++){ const h = 36 - Math.abs(k - 20) * 1.6; c.fillStyle = k < 20 ? '#9a9286' : '#7a7266'; c.fillRect(300 + k * 2, Math.round(104 - h), 2, Math.round(h)); } for(let i = 0; i < 30; i++){ c.fillStyle = i % 2 ? '#b0a898' : '#5e584e'; c.fillRect(Math.round(304 + hash(i, 7) * 72), Math.round(80 + hash(i, 8) * 22), 2, 1); }
-    for(let y = 100; y < H; y++){ const k = (y - 100) / 80; c.fillStyle = rgb([138 + 14 * k, 112 + 10 * k, 82 + 8 * k]); c.fillRect(0, y, W, 1); } [-6, 6].forEach(o => { for(let k = 0; k < 140; k++){ const p = k / 139, x = 121 + o * (1 + p * 2) + p * 190, y = 104 + p * 70 + Math.sin(p * 3) * 6; c.fillStyle = '#6e5238'; c.fillRect(Math.round(x), Math.round(y), 3, 1); c.fillStyle = '#a88866'; c.fillRect(Math.round(x), Math.round(y) - 1, 3, 1); } }); for(let i = 0; i < 60; i++){ const x = Math.round(hash(i, 17) * W), y = Math.round(106 + hash(i, 18) * 70); c.fillStyle = '#6e6456'; c.fillRect(x, y, 2, 1); c.fillStyle = '#b0a490'; c.fillRect(x, y - 1, 1, 1); }
-    [[40, 150, 14, 3], [230, 166, 18, 3], [360, 128, 12, 2]].forEach(([x, y, rx, ry]) => { c.fillStyle = '#5a5e6a'; disc(c, x, y, rx, ry); c.fillStyle = '#9aa6b4'; disc(c, x - 3, y - 1, rx * .4, 1); }); }
   const inPools = (pools, x, y, a = 8, b = 7) => pools.some(([px, py, rx, ry]) => inE(x, y, px, py, rx + a, ry + b));
   const polyD = (x, y, pts) => { let d = 1e9; for(let i = 1; i < pts.length; i++) d = Math.min(d, segD(x, y, pts[i - 1], pts[i])); return d; };
   const glowOff = fn => { glowOn = false; fn(); glowOn = true; };
@@ -4243,6 +4232,129 @@ const ART = (() => {
     return [...[180, 220].map(x => { const fk = .5 + .25 * Math.sin(t * 9.1 + x) + .15 * Math.sin(t * 13.7); return [x, 80 - s * 14, 26 + 22 * s, '140,180,255', .22 + .1 * fk + .4 * s]; }), [204, 48, 8, '255,170,80', .4 + .1 * Math.sin(t * 2)]]; }
   // in front of everyone: thin fog drifting past
   function pkFront(c, t, ox){ SP0 = -ox; SPW = W + 2 * ox; pvFrontFog(c, t); }
+  // ----- the Quarry: a busy working quarry in a golden dust storm, with a tall derrick -----
+  // (ported from the Quarry mockups' Golden storm card: the still scenery is drawn into the plan
+  // once, colour-graded apart from the sky; the derrick, saw, dust and life are drawn each frame,
+  // in the same grade. The derrick lowers a block into the ore cart when the track is finished,
+  // and dust bursts where a boulder shatters or a Ground type dives in or bursts out.)
+  const QK = {sky: ['#7a4a34', '#b06e44', '#d8955a'], grade: [1.06, .8, .58], haze: '206,140,84', cloud: 'rgba(200,130,80,.5)', dk: 2.6};
+  const QH = x => Math.round(66 - Math.sin(x / 70 + .5) * 18);                     // the hillside's top edge
+  const QWT = x => Math.round(70 - Math.sin((x - 60) / 140 * Math.PI) * 18);       // the rock face's top edge
+  const qHeapH = dx => Math.max(0, 36 * (1 - (dx / 42) ** 2));                      // the spoil heap's height
+  const QGC = new Map(), qc = col => { if(col[0] !== '#') return col; let v = QGC.get(col); if(!v){ v = rgb(hex(col).map((x, i) => Math.min(255, Math.round(x * QK.grade[i])))); QGC.set(col, v); } return v; };
+  const QR = (c, x, y, w, h, col) => R6(c, x, y, w, h, qc(col));
+  const qHaze = (c, x0, w, y0, y1, col, a0, a1) => { const g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, `rgba(${col},${a0})`); g.addColorStop(1, `rgba(${col},${a1})`); c.fillStyle = g; c.fillRect(x0, y0, w, y1 - y0); };
+  const qRing = (c, x, y, r, col) => { c.fillStyle = col; for(let k = 0; k < 14; k++){ const a = k / 14 * Math.PI * 2; c.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * .32), 1, 1); } };
+  const qEase = x => x <= 0 ? 0 : x >= 1 ? 1 : .5 - .5 * Math.cos(Math.PI * x);
+  const Q_WALL = ['#a8a090', '#8a8272', '#6e6758', '#4e483e'], Q_WALL7 = ['#a8a090', '#999181', '#8a8272', '#7c7465', '#6e6758', '#5e584b', '#4e483e'];
+  const Q_PUD = [[40, 150, 14, 3], [230, 166, 18, 3], [360, 128, 12, 2], [146, 109, 6, 2]];
+  const Q_GLINT = [[72, 83], [88, 82], [158, 71], [184, 77], [194, 92], [67, 97], [122, 60]];
+  const Q_TUFTS = [[10, 107], [34, 104], [150, 105], [204, 105], [272, 106], [292, 105], [392, 110], [16, 168], [388, 166], [196, 177], [70, 176], [330, 177]];
+  // the plan
+  function qWall(c){
+    for(let x = 60; x < 200; x++){ const t = QWT(x); for(let y = t; y < 104; y++){ const k = (y - t) / Math.max(1, 104 - t), sb = [80, 92].some(s => Math.abs(y - s - Math.round(Math.sin(x / 23 + 21) * 2) - 1) < 1.5) ? .7 : 0;
+        c.fillStyle = pvRamp(Q_WALL7, 2 * (.5 + (x - 60) / 140 * .7 + k * .8 + sb + .4 * nz(x * .16, y * .2, 3) + .08 * nz(x * .5, y * .5, 7)), x, y); c.fillRect(x, y, 1, 1); } R6(c, x, t, 1, 1, '#c4bcac'); }
+    dband(c, 60, 200, 96, 104, '#4e483e', 0, .5);
+    [[[70, 80], [74, 86], [72, 94], [75, 99]], [[176, 66], [172, 74], [177, 84]], [[150, 62], [153, 69]]].forEach(p => { for(let i = 1; i < p.length; i++){ c.fillStyle = '#5a5448'; line(c, ...p[i - 1], ...p[i]); c.fillStyle = '#9e9686'; line(c, p[i - 1][0] + 1, p[i - 1][1], p[i][0] + 1, p[i][1]); } });
+    [[84, 72], [160, 78], [186, 92], [64, 86]].forEach(([x, y]) => { for(let i = 0; i < 3; i++){ c.fillStyle = '#7a7262'; line(c, x + i * 3, y, x + i * 3 + 1, y + 2); } });
+    for(let y = 62; y < 82; y += 2){ R6(c, 92, y, 1, 1, '#4e483e'); R6(c, 93, y, 1, 1, '#b0a898'); } for(let y = 70; y < 86; y += 2){ R6(c, 168, y, 1, 1, '#4e483e'); R6(c, 169, y, 1, 1, '#b0a898'); }
+    [[64, 92, 12, 8], [77, 95, 9, 5], [184, 94, 10, 6]].forEach(([x, y, w, h]) => { R6(c, x, y, w, h, '#b4ac9c'); R6(c, x, y, w, 1, '#d0c8b8'); R6(c, x + w - 2, y + 1, 2, h - 1, '#8a8272'); R6(c, x, y + h, w, 1, '#4e483e'); });
+    [[[64, 84], [76, 80], [86, 85], [100, 83]], [[60, 97], [70, 95], [82, 99]], [[146, 67], [158, 72], [170, 70], [190, 78], [198, 76]]].forEach((p, i) => { for(let j = 1; j < p.length; j++){ const [ax, ay] = p[j - 1], [bx, by] = p[j], n = Math.ceil(Math.abs(bx - ax));   // ore veins
+      for(let k = 0; k <= n; k++){ const x = Math.round(ax + (bx - ax) * k / n), y = Math.round(ay + (by - ay) * k / n); if(hash(x, y + i) < .25) continue; R6(c, x, y, 1, 1, hash(y, x) < .3 ? (i < 2 ? '#f0d070' : '#e89868') : (i < 2 ? '#c8962e' : '#b0603c')); if(hash(x + 1, y) < .3) R6(c, x, y + 1, 1, 1, '#5e5040'); } } });
+    Q_GLINT.forEach(([x, y]) => R6(c, x, y, 1, 1, '#f0dc90'));
+    R6(c, 64, 88, 32, 16, '#bab2a2'); R6(c, 64, 88, 32, 1, '#dcd4c4'); R6(c, 80, 80, 16, 8, '#c0b8a8'); R6(c, 80, 80, 16, 1, '#dcd4c4'); R6(c, 64, 89, 1, 15, '#8a8272'); R6(c, 80, 81, 1, 7, '#8a8272');   // fresh-cut steps
+    [160, 188].forEach(x => { R6(c, x, 64, 2, 40, '#8a6038'); R6(c, x, 64, 1, 40, '#a87848'); }); [78, 92].forEach(y => { R6(c, 156, y, 38, 2, '#a87848'); R6(c, 156, y + 2, 38, 1, '#5a3820'); });   // scaffold and ladder
+    R6(c, 170, 80, 1, 24, '#6a4428'); R6(c, 175, 80, 1, 24, '#6a4428'); for(let y = 82; y < 104; y += 3) R6(c, 170, y, 6, 1, '#8a6038'); }
+  function qTunnel(c){ c.fillStyle = '#100c0a'; c.fillRect(104, 68, 34, 36); disc(c, 121, 68, 17, 9); dband(c, 104, 138, 70, 104, '#2a201a', .3, 0);
+    R6(c, 110, 76, 2, 28, '#3a2818'); R6(c, 130, 76, 2, 28, '#3a2818'); R6(c, 108, 74, 26, 3, '#3a2818'); R6(c, 108, 74, 26, 1, '#4e3622');
+    R6(c, 100, 60, 6, 44, '#6a4428'); R6(c, 136, 60, 6, 44, '#6a4428'); R6(c, 100, 60, 2, 44, '#8a6038'); R6(c, 136, 60, 2, 44, '#8a6038'); R6(c, 96, 56, 50, 6, '#5a3820'); R6(c, 96, 56, 50, 2, '#946240');
+    c.fillStyle = '#6a4428'; line(c, 105, 74, 112, 62); line(c, 106, 74, 113, 62); line(c, 137, 74, 130, 62); line(c, 136, 74, 129, 62);
+    R6(c, 120, 62, 1, 6, '#3a2a1a'); R6(c, 118, 68, 5, 5, '#ffd37a'); R6(c, 117, 67, 7, 1, '#8a6a3a'); }
+  function qHeap(c){ for(let x = 298; x < 383; x++){ const dx = x - 340, h = qHeapH(dx); if(h < .5) continue; const top = Math.round(104 - h);
+      for(let y = top; y < 104; y++){ c.fillStyle = pvRamp(['#b4ac9e', '#9a9286', '#857d71', '#6e675c'], .9 + dx / 42 * 1.2 + (y - top) / Math.max(1, 104 - top) * .5 + .15 * nz(x, y, 5), x, y); c.fillRect(x, y, 1, 1); } R6(c, x, top, 1, 1, dx < 0 ? '#c8c0b2' : '#9a9286'); }
+    for(let i = 0; i < 18; i++){ const x = Math.round(306 + hash(i, 31) * 68), y = Math.round(104 - qHeapH(x - 340) * (.15 + hash(i, 32) * .7)); R6(c, x, y, 3, 2, '#6e675c'); R6(c, x, y, 2, 1, '#bab2a2'); R6(c, x + 2, y + 1, 1, 1, '#4e483e'); }
+    R6(c, 340, 56, 1, 13, '#5a3820'); for(let j = 0; j < 5; j++) R6(c, 341, 57 + j, 7 - j, 1, j % 2 ? '#b8322a' : '#d8402e'); }
+  function qGround(c){ for(let y = 100; y < H; y++) for(let x = 0; x < W; x++){ c.fillStyle = pvRamp(['#8a7052', '#92785a', '#9a7f60', '#a28666', '#a88c6a'], (y - 100) / 80 * 4 + .3 * Math.sin(x / 41 + y / 13) + .2 * Math.sin(x / 17 - y / 9), x, y); c.fillRect(x, y, 1, 1); }
+    [-6, 6].forEach(o => { for(let k = 0; k < 400; k++){ const p = k / 399, x = 121 + o * (1 + p * 2) + p * 190, y = 104 + p * 70 + Math.sin(p * 3) * 6; R6(c, x, y, 2, 1, '#74583c'); R6(c, x, y - 1, 2, 1, '#a88866'); if(bay(Math.round(x), Math.round(y) + 1) < 8) R6(c, x, y + 1, 1, 1, '#84684a'); } });   // cart ruts
+    for(let i = 0; i < 34; i++){ const x = Math.round(hash(i, 17) * W), y = Math.round(106 + hash(i, 18) * 70); R6(c, x, y, 2, 1, '#6e6456'); R6(c, x, y - 1, 1, 1, '#b0a490'); }
+    for(let i = 0; i < 150; i++) R6(c, Math.round(hash(i, 41) * W), Math.round(104 + hash(i, 42) * 74), 1, 1, ['#6e6456', '#b0a490', '#857868'][i % 3]);
+    [[18, 140], [182, 126], [276, 132], [390, 152], [126, 160], [212, 174]].forEach(([x, y], i) => blob(c, x, y, 3, 2, Q_WALL, i, .2, true));
+    Q_PUD.forEach(([x, y, rx, ry]) => { c.fillStyle = '#7a644c'; disc(c, x, y, rx + 2, ry + 1); c.fillStyle = '#7a7468'; disc(c, x, y, rx, ry); c.fillStyle = '#c8b896'; disc(c, x - 3, y - 1, rx * .4, 1); }); }
+  function qOnGround(c){ R6(c, 22, 95, 36, 2, '#6a4428'); R6(c, 22, 100, 36, 2, '#6a4428'); R6(c, 22, 95, 36, 1, '#8a6038'); R6(c, 22, 100, 36, 1, '#8a6038'); [24, 39, 54].forEach(x => { R6(c, x, 91, 2, 13, '#5a3820'); R6(c, x, 91, 1, 13, '#7a5434'); });   // planks holding back the hill
+    for(let k = 0; k <= 24; k += 3){ const p = k / 24; R6(c, 121 - p * 15 - 7, 92 + p * 32, 14, 1, '#5a3a22'); }   // the rail spur out to the cart
+    for(let k = 0; k <= 80; k++){ const p = k / 80, x = 121 - p * 15, y = 92 + p * 32, w = 4 + p * 2; R6(c, x - w, y, 1, 1, '#9a9aa6'); R6(c, x + w, y, 1, 1, '#c8c8d8'); }
+    c.fillStyle = '#8a6038'; line(c, 146, 104, 152, 86); line(c, 147, 104, 153, 86); c.fillStyle = '#9aa0a8'; line(c, 148, 85, 157, 89); c.fillStyle = '#c8ccd4'; line(c, 148, 84, 154, 86);   // pickaxe and shovel
+    c.fillStyle = '#7a5434'; line(c, 158, 86, 155, 100); R6(c, 157, 84, 3, 2, '#7a5434'); R6(c, 153, 99, 5, 6, '#8a9098'); R6(c, 153, 99, 1, 6, '#b8bec6'); }
+  function qDerrickBg(c){ c.fillStyle = '#5a3820'; line(c, 245, 38, 212, 104); line(c, 246, 38, 282, 102); R6(c, 244, 34, 3, 70, '#6a4428'); R6(c, 244, 34, 1, 70, '#8a6038'); R6(c, 239, 99, 12, 5, '#5a5a66'); R6(c, 239, 99, 12, 1, '#7a7a88'); c.fillStyle = '#3a3a44'; disc(c, 254, 98, 2); }
+  function quarryPlan(c){ dsky(c, 0, 70, QK.sky); c.fillStyle = '#ffe0a0'; disc(c, 332, 46, 9); c.fillStyle = '#ffffff'; disc(c, 330, 44, 4);
+    for(let i = 0; i < 6; i++){ c.fillStyle = QK.cloud; disc(c, 40 + i * 70, 18 + (i % 2) * 10, 30, 6); }
+    const L = document.createElement('canvas'); L.width = W; L.height = H; const s = L.getContext('2d');
+    for(let x = 0; x < W; x++){ const t = Math.round(54 - 8 * Math.sin(x / 64 + 2) - 3 * Math.sin(x / 27 + 1)); R6(s, x, t, 1, 100 - t, '#7c8a78'); R6(s, x, t, 1, 1, '#95a28e'); }
+    for(let x = 0; x < W; x++){ const t = QH(x); for(let y = t; y < 104; y++){ s.fillStyle = pvRamp(['#7a9a5e', '#6a8a52', '#5d7a4a', '#526e42'], .35 + (y - t) / Math.max(1, 104 - t) * 2 + .25 * Math.sin(x / 19 + y / 7), x, y); s.fillRect(x, y, 1, 1); } R6(s, x, t, 1, 1, '#8eae6a'); }
+    [[28, 86, 7], [252, 92, 6], [386, 86, 5], [210, 96, 4]].forEach(([x, y, r], i) => blob(s, x, y, r, r * .6, Q_WALL, i + 3, .2, true));
+    qDerrickBg(s); qWall(s); qTunnel(s); qHeap(s); qGround(s); qOnGround(s);
+    const im = s.getImageData(0, 0, W, H), p = im.data, g = QK.grade; for(let i = 0; i < p.length; i += 4){ if(!p[i + 3]) continue; for(let j = 0; j < 3; j++) p[i + j] = Math.min(255, p[i + j] * g[j]); } s.putImageData(im, 0, 0);
+    c.drawImage(L, 0, 0);
+    qHaze(c, 0, W, 30, H, QK.haze, .7, .26); qHaze(c, 0, W, 30, 110, QK.haze, .35, .15); }
+  // props, sorted with the Pokémon
+  function qTimber(c, x, y){ QR(c, x - 13, y - 1, 26, 2, 'rgba(0,0,0,.25)'); [[0, 24, 3], [3, 20, 3], [6, 14, 2]].forEach(([dy, w, n]) => { const x0 = x - 12 + (24 - w) / 2; QR(c, x0, y - 4 - dy, w, 3, '#8a6038'); QR(c, x0, y - 4 - dy, w, 1, '#a87848');
+      for(let k = 0; k < n; k++){ QR(c, x0 + 1 + k * 3, y - 4 - dy, 2, 3, '#c89a68'); QR(c, x0 + 2 + k * 3, y - 3 - dy, 1, 1, '#8a6038'); } }); }
+  function qCrates(c, x, y){ QR(c, x - 9, y - 1, 18, 2, 'rgba(0,0,0,.25)'); [[-8, 0, 10, 9], [2, 0, 7, 6], [-6, -9, 8, 7]].forEach(([dx, dy, w, h]) => { QR(c, x + dx, y + dy - h, w, h, '#a87848'); QR(c, x + dx, y + dy - h, w, 1, '#c89a68');
+      QR(c, x + dx, y + dy - h, 1, h, '#6a4428'); QR(c, x + dx + w - 1, y + dy - h, 1, h, '#6a4428'); QR(c, x + dx, y + dy - Math.ceil(h / 2), w, 1, '#8a6038'); }); }
+  function qSacks(c, x, y){ QR(c, x - 7, y - 1, 14, 2, 'rgba(0,0,0,.25)'); [[-3, 0], [3, 0], [0, -5]].forEach(([dx, dy]) => { c.fillStyle = qc('#b8a07a'); disc(c, x + dx, y + dy - 3, 3.5, 3); c.fillStyle = qc('#d0bc94'); disc(c, x + dx - 1, y + dy - 4, 1.5, 1); QR(c, x + dx - 1, y + dy - 7, 2, 1, '#7a6040'); }); }
+  function qBucket(c, x, y){ QR(c, x - 3, y - 6, 7, 6, '#6e6a66'); QR(c, x - 3, y - 6, 7, 1, '#9a948e'); QR(c, x - 3, y - 3, 7, 1, '#4e4a46'); QR(c, x - 2, y - 7, 5, 1, '#3a3a40'); c.fillStyle = qc('#3a3a40'); line(c, x - 3, y - 6, x, y - 9); line(c, x, y - 9, x + 3, y - 6); }
+  function qLampPost(c, x, y){ QR(c, x - 2, y, 5, 1, 'rgba(0,0,0,.25)'); QR(c, x, y - 20, 2, 20, '#5a3820'); QR(c, x, y - 20, 1, 20, '#7a5434'); QR(c, x - 3, y - 21, 8, 1, '#3a3a40'); QR(c, x - 2, y - 26, 6, 5, '#3a3a40'); R6(c, x - 1, y - 25, 4, 3, '#ffd37a'); }
+  function qBarrow(c, x, y){ QR(c, x - 10, y - 1, 20, 2, 'rgba(0,0,0,.25)'); c.fillStyle = qc('#2a2a32'); disc(c, x + 7, y - 2, 2); QR(c, x - 8, y - 9, 15, 6, '#6a7a86'); QR(c, x - 8, y - 9, 15, 1, '#8a9aa6');
+    c.fillStyle = qc('#7a746a'); disc(c, x - 3, y - 10, 4, 2); disc(c, x + 2, y - 11, 3, 2); QR(c, x - 4, y - 12, 2, 1, '#b0a898'); c.fillStyle = qc('#5a3820'); line(c, x - 8, y - 5, x - 14, y - 2); line(c, x - 8, y - 4, x - 14, y - 1); QR(c, x - 6, y - 3, 1, 3, '#3a3a40'); }
+  function qCutStone(c, x, y){ QR(c, x - 12, y - 1, 24, 2, 'rgba(0,0,0,.25)'); [[-11, 0, 10, 6], [0, 0, 10, 6], [-6, -6, 10, 6]].forEach(([dx, dy, w, h]) => { QR(c, x + dx, y + dy - h, w, h, '#c4bcac'); QR(c, x + dx, y + dy - h, w, 1, '#e0d8c8'); QR(c, x + dx + w - 1, y + dy - h, 1, h, '#8a8272'); QR(c, x + dx + 2, y + dy - 3, 4, 1, '#a8a090'); }); }
+  function qSaw(c, x, y, t){ QR(c, x - 13, y - 1, 26, 2, 'rgba(0,0,0,.25)'); QR(c, x - 11, y - 6, 2, 6, '#5a3820'); QR(c, x + 9, y - 6, 2, 6, '#5a3820'); QR(c, x - 12, y - 7, 24, 2, '#8a6038'); QR(c, x - 12, y - 7, 24, 1, '#a87848');
+    QR(c, x - 8, y - 13, 16, 6, '#c4bcac'); QR(c, x - 8, y - 13, 16, 1, '#e0d8c8'); QR(c, x + 7, y - 12, 1, 5, '#8a8272'); QR(c, x, y - 13, 1, 4, '#6e6758');
+    const s = Math.round(Math.sin(t * 6) * 4); QR(c, x + s - 6, y - 19, 13, 1, '#6a4428'); QR(c, x + s - 6, y - 19, 1, 6, '#6a4428'); QR(c, x + s + 6, y - 19, 1, 6, '#6a4428'); QR(c, x + s - 5, y - 14, 11, 1, '#9aa0a8');
+    for(let i = 0; i < 3; i++){ const p = (t * 1.5 + i / 3) % 1; c.fillStyle = `rgba(226,190,140,${(.45 * (1 - p)).toFixed(2)})`; disc(c, x + p * 8, y - 14 - p * 9, 1 + p * 3); } }
+  // a mine cart; load: 'ore', 'block' (from the derrick) or nothing
+  function qkCart(c, x, y, load){ c.fillStyle = 'rgba(0,0,0,.25)'; disc(c, x, y + 1, 12, 2); c.fillStyle = qc('#2a2a32'); disc(c, x - 6, y, 2); disc(c, x + 6, y, 2); QR(c, x - 10, y - 10, 20, 9, '#5a5a66'); QR(c, x - 10, y - 10, 20, 2, '#8a8a96'); QR(c, x + 8, y - 10, 2, 9, '#3a3a44');
+    if(load === 'ore'){ c.fillStyle = qc('#6a6460'); disc(c, x - 4, y - 11, 5, 2); disc(c, x + 3, y - 12, 4, 3); QR(c, x, y - 14, 2, 1, '#d8b040'); }
+    if(load === 'block'){ QR(c, x - 6, y - 16, 12, 7, '#c4bcac'); QR(c, x - 6, y - 16, 12, 1, '#e0d8c8'); QR(c, x + 5, y - 15, 1, 6, '#8a8272'); } }
+  const QK_PROPS = [[112, c => qTimber(c, 80, 112), [80, 112, 13, 3]], [113, c => qCrates(c, 162, 113), [162, 113, 10, 3]], [114, c => qSacks(c, 200, 114), [200, 114, 7, 3]], [128, c => qBucket(c, 24, 128), [24, 128, 4, 2]],
+    [114, c => qBarrow(c, 290, 114), [290, 114, 11, 3]], [113, c => qCutStone(c, 40, 113), [40, 113, 13, 3]], [162, (c, t) => qSaw(c, 28, 162, t), [28, 162, 13, 3]], [114, c => qCutStone(c, 372, 114), [372, 114, 13, 3]],
+    [112, c => qLampPost(c, 214, 112), [215, 112, 3, 2]], [124, c => qkCart(c, 106, 124, 'ore'), [106, 124, 14, 4]]];
+  const QK_BLOCKS = QK_PROPS.map(p => p[2]);
+  const QK_ROCK = ['#7a746a', '#9a9488', '#3a3630', '#8a8478'].map(qc);
+  // the derrick: its boom rises and falls, swinging a cut block; del (seconds into a delivery, or -1)
+  // swings the boom over the waiting cart, lowers the block into it and swings back empty; held: no block left
+  const QK_CART = [185, 134], qkA0 = t => -.78 + .14 * Math.sin(t * .35), QK_AL = -(Math.PI - .31);
+  function qkDerrick(c, t, del, held){ let a = qkA0(t), L = 22 + 5 * Math.sin(t * .5), block = !held, sway = Math.sin(t * .9) * 2;
+    if(del >= 0){ sway = 0;
+      if(del < 1.2) a = a + (QK_AL - a) * qEase(del / 1.2);
+      else if(del < 2.6){ a = QK_AL; L = L + (40 - L) * qEase((del - 1.2) / 1.4); }
+      else { a = QK_AL + (a - QK_AL) * qEase((del - 2.6) / .9); L = 40 + (L - 40) * qEase((del - 2.6) / .9); block = false; } }
+    const tx = Math.round(246 + Math.cos(a) * 64), ty = Math.round(100 + Math.sin(a) * 64); c.fillStyle = qc('#3a2a1a'); line(c, 245, 34, tx, ty);
+    c.fillStyle = qc('#6a4428'); line(c, 246, 100, tx, ty); line(c, 247, 100, tx + 1, ty); c.fillStyle = qc('#8a6038'); line(c, 246, 99, tx, ty - 1);
+    const bx = Math.round(tx + sway), by = Math.round(ty + L); c.fillStyle = qc('#3a2a1a'); line(c, tx, ty, bx, by - 5);
+    if(block){ QR(c, bx - 6, by - 4, 12, 7, '#c4bcac'); QR(c, bx - 6, by - 4, 12, 1, '#e0d8c8'); QR(c, bx + 5, by - 3, 1, 6, '#8a8272'); c.fillStyle = qc('#3a2a1a'); line(c, bx, by - 5, bx - 5, by - 4); line(c, bx, by - 5, bx + 5, by - 4); }
+    else QR(c, bx - 1, by - 5, 3, 2, '#3a3a44'); }
+  // moving things under the Pokémon: swaying grass, trickling pebbles, the drip, dust motes, glints, the dust plume
+  function qkAnim(c, t, del, held){ const wind = 1.4 + .6 * QK.dk;
+    Q_TUFTS.forEach(([x, y]) => { for(let j = 0; j < 4; j++){ const h = 4 + (j + x) % 3, tip = Math.round(Math.sin(t * 2.2 + x * .3 + j) * 1.5 * wind + wind); c.fillStyle = qc(j % 2 ? '#7aa85a' : '#5e8a44'); line(c, x - 2 + j, y, x - 2 + j + tip, y - h); } });
+    for(let i = 0; i < 3; i++){ const T = (t + i * 1.6) % 5, side = i % 2 ? 1 : -1; if(T > 1.6) continue; const p = Math.min(1, T / 1.2), dx = side * p * 40; QR(c, 340 + dx, 104 - qHeapH(dx) - 1, 2, 2, '#5e584e');
+      if(T > 1.2){ c.fillStyle = `rgba(200,170,130,${(.5 * (1 - (T - 1.2) / .4)).toFixed(2)})`; disc(c, 340 + side * 42, 103, 3 + (T - 1.2) * 6, 1.5); } }
+    const D = (t % 2.4) / 2.4; if(D < .5) QR(c, 145, 63 + D / .5 * 44, 1, 2, '#c8dcf0'); else if(D < .9) qRing(c, 146, 109, 1 + (D - .5) * 14, qc('#c8d4e0'));
+    Q_PUD.slice(0, 3).forEach(([x, y, rx], i) => { const k = (t * .5 + i * .37) % 1; if(k < .5) qRing(c, x + (i - 1) * 3, y, 1 + k * rx, qc('#b8c4d0')); });
+    for(let i = 0; i < 30; i++){ const x = (hash(i, 3) * W + t * (5 + hash(i, 4) * 6) * wind) % W, y = 56 + hash(i, 5) * 110 + Math.sin(t * .8 + i) * 4; c.fillStyle = `rgba(255,236,205,${(.35 + .3 * Math.sin(t * 2 + i)).toFixed(2)})`; c.fillRect(Math.round(x), Math.round(y), 1, 1); }
+    for(let i = 0; i < 2; i++){ const a = t * (3 + i) + i * 3; R6(c, Math.round(120 + Math.cos(a) * (6 + i * 2)), Math.round(71 + Math.sin(a * 1.3) * 4), 1, 1, '#f0e8d0'); }
+    Q_GLINT.forEach(([x, y], i) => { if(Math.sin(t * 2.6 + i * 1.9) > .82){ R6(c, x - 1, y, 3, 1, '#fff4c0'); R6(c, x, y - 1, 1, 3, '#fff4c0'); } });
+    qkDerrick(c, t, del, held);
+    for(let i = 0; i < 4; i++){ const k = (t * .3 + i / 4) % 1; c.fillStyle = `rgba(214,170,120,${(.55 * (1 - k)).toFixed(2)})`; disc(c, 340 + k * 50, 72 - k * 26 + Math.sin(t + i) * 2, (6 + k * 18) * 1.64, (3 + k * 6) * 1.64); } }
+  // over everything: the storm's grit, dust clouds racing across, and the dust bursts (puffs: {x, y, at, s})
+  function qkFront(c, t, ox, puffs){ const x0 = -ox, w = W + 2 * ox, dk = QK.dk;
+    c.fillStyle = 'rgba(150,90,50,.06)'; c.fillRect(x0, 0, w, H);
+    puffs.forEach(o => { const a = t - o.at; if(a < 0 || a > 3) return; const f = 1 - a / 3; for(let j = 0; j < 5; j++){ const r = (4 + a * 7 + j * 2) * o.s, dx = a * 14 + (j - 2) * 5 * o.s + Math.sin(j * 2.3) * 3, dy = -a * 5 - j * 2 * o.s;
+        c.fillStyle = `rgba(${j % 2 ? '226,180,120' : '196,140,88'},${(.5 * f).toFixed(2)})`; disc(c, o.x + dx, o.y + dy, r, r * .6); } });
+    for(let i = 0, n = Math.round(70 * dk * w / W); i < n; i++){ const x = (hash(i, 11) * (w + 20) + t * (70 + hash(i, 12) * 60) * (.7 + .3 * dk)) % (w + 20) - 10 + x0, y = 70 + hash(i, 13) * 106 + Math.sin(t * 2 + i) * 2; c.fillStyle = i % 3 ? 'rgba(240,210,170,.85)' : 'rgba(170,130,90,.85)'; c.fillRect(Math.round(x), Math.round(y), i % 4 ? 2 : 4, 1); }
+    for(let i = 0, n = Math.ceil(3 * w / W); i < n; i++){ const x = ((t * 22 + i * 160) % (w + 200)) - 100 + x0; c.fillStyle = 'rgba(220,180,130,.26)'; disc(c, x, 120 + (i % 3) * 22, 80, 10); }
+    for(let i = 0, n = Math.ceil(4 * w / W); i < n; i++){ const x = ((t * 50 + i * 130) % (w + 240)) - 120 + x0; c.fillStyle = 'rgba(170,96,48,.18)'; disc(c, x, 80 + (i % 4) * 26, 110, 14); } }
+  function qkLights(t){ return [[120, 70, 22, '255,210,120', .5 + .08 * Math.sin(t * 5)], [215, 89, 14, '255,210,120', .35 + .05 * Math.sin(t * 6)], [332, 46, 40, '255,180,100', .3 + .05 * Math.sin(t * .7)]]; }
+  const QK_ITEMS = t => QK_PROPS.map(([y, f]) => [y, c => f(c, t)]);
   // the plans: everything that never moves
   const SWAMP_SEGS = [[[30, 94], [150, 124]], [[150, 124], [262, 124]], [[328, 128], [380, 166]]], SWAMP_DECK = [[260, 114, 330, 132]];
   const plans = {
@@ -4250,12 +4362,12 @@ const ART = (() => {
       for(let y = 96; y < H; y++){ const [cx, hw] = willowPath(y); c.fillStyle = '#2a2622'; c.fillRect(Math.round(cx - hw - 1), y, Math.round(2 * hw + 2), 1); c.fillStyle = y % 3 ? '#3a3630' : '#423e36'; c.fillRect(Math.round(cx - hw), y, Math.round(2 * hw), 1); } },
     peak: peakPlan,
     swamp(c){ swampBase(c, [[60, 70, 30], [200, 72, 24]]); bogPool(c, 200, 128, 190, 30); lilies(c, [[100, 140], [200, 150], [230, 106]]); [[16, 100], [120, 168], [240, 166], [386, 110]].forEach(([x, y]) => cattails(c, x, y)); drawBoards(c, SWAMP_SEGS, SWAMP_DECK); },
-    shrine: shrineGroveBg, quarry: quarryMineBg,
+    shrine: shrineGroveBg, quarry: quarryPlan,
   };
   // moons are drawn each frame rather than in the plan, so the mirrored sides don't repeat them
   const moon = {graveyard(c){ c.fillStyle = 'rgba(240,236,210,.15)'; disc(c, 330, 26, 20); c.fillStyle = '#f0ecd2'; disc(c, 330, 26, 13); c.fillStyle = '#d8d2b6'; disc(c, 326, 22, 3); }};
   return {W, H, moon, hash, disc, ring, line, glow, glowOff, plans, SWAMP_SEGS, SWAMP_DECK, willowPath, inPools, onBoards, islandWalk, RING, colBlocks,
-    graveStone, graveLantern, willow, well, dragonPillar, brazier, brokenColumn, steam, pkAnim, pkItems, pkLights, pkFront, PK_BLOCKS, hut, hokora, stoneLantern, bellFrame, mineCart, boulder, shrineGroveAnim};
+    graveStone, graveLantern, willow, well, dragonPillar, brazier, brokenColumn, steam, pkAnim, pkItems, pkLights, pkFront, PK_BLOCKS, hut, hokora, stoneLantern, bellFrame, boulder, shrineGroveAnim, qkAnim, qkFront, qkLights, qkCart, QK_ITEMS, QK_BLOCKS, QK_ROCK};
 })();
 // the still background for a canvas this size: the plan in the middle, mirrored
 // copies out to either side, and its top row stretched up into any extra sky.
@@ -4378,10 +4490,10 @@ const ACT = {
   tunnel: {id: 'tunnel', type: 'Ground', gap: [6, 9],
     start(S, m, t){ const p = scenePoint(m); if(Math.hypot(p.x - m.x, p.y - m.y) < 30) return null; const st = {m, p, at: t, stage: 'dig'}; m.task = st; holdAct(m, animOf(m, ['Attack', 'Strike', 'Charge'])); return st; },
     step(S, st, t){ const m = st.m, X = m.x * 1.5, Y = m.y * 1.5, dirt = (n, sp) => { for(let k = 0; k < n; k++) SCENE.fx.push({col: '#a8865a', x: X + rand(-5, 5), y: Y - 2, vx: rand(-sp, sp), vy: rand(-sp * 1.6, -15), g: 120, at: t, life: .6, size: 2}); };
-      if(st.stage === 'dig'){ if(Math.random() < .6) dirt(1, 30); if(t - st.at > .8){ st.stage = 'under'; m.under = true; setAct(m, {kind: 'walk', anim: 'Walk', to: st.p}); } return true; }
+      if(st.stage === 'dig'){ if(!st.puffed && S.puff){ st.puffed = true; S.puff(X, Y - 2, t, .7); } if(Math.random() < .6) dirt(1, 30); if(t - st.at > .8){ st.stage = 'under'; m.under = true; setAct(m, {kind: 'walk', anim: 'Walk', to: st.p}); } return true; }
       if(Math.hypot(X - (st.lx ?? -99), Y - (st.ly ?? -99)) > 4){ st.lx = X; st.ly = Y; S.ridges.push({x: X, y: Y, at: t}); S.ridges = S.ridges.slice(-60); }
       if(!parkedAt(m)) return true;
-      m.under = false; dirt(14, 40); m.task = null; setAct(m, {kind: 'hop', anim: 'Hop', ms: 900}); return false; }},
+      m.under = false; dirt(14, 40); if(S.puff) S.puff(X, Y - 2, t, .8); m.task = null; setAct(m, {kind: 'hop', anim: 'Hop', ms: 900}); return false; }},
   // Rock: headbutts a boulder: it cracks, cracks again, then shatters into gravel (a new one rolls in later)
   boulder: {id: 'boulder', type: 'Rock', gap: [5, 8],
     start(S, m, t){ const i = [0, 1, 2].find(j => !S.Q.broken[j]); if(i == null) return null; const [bx, by, r] = S.boulders[i]; for(const d of [1, -1]){ const st = {m, i, d, stage: 'go'}; if(goPx(m, bx - d * (r + 12), by + 1, st)) return st; } return null; },
@@ -4390,7 +4502,7 @@ const ACT = {
       const k = Math.floor((t - st.at) / .7);
       if(k !== st.k && k < 3){ st.k = k; Q.cracks[st.i] = k + 1; Q.hit = {i: st.i, at: t}; for(let j = 0; j < 4; j++) SCENE.fx.push({col: '#9a9488', x: bx - st.d * r, y: by - r, vx: rand(-30, 30), vy: rand(-45, -10), g: 160, at: t, life: .6, size: 2}); }
       if(t - st.at < 2.2) return true;
-      Q.broken[st.i] = t; Q.cracks[st.i] = 0; for(let j = 0; j < 20; j++) SCENE.fx.push({col: pickOne(['#7a746a', '#9a9488', '#5a564e']), x: bx, y: by - r, vx: rand(-60, 60), vy: rand(-80, -20), g: 200, at: t, life: .9, size: 2}); return false; }},
+      Q.broken[st.i] = t; Q.cracks[st.i] = 0; if(S.puff) S.puff(bx, by - r, t, 1.2); for(let j = 0; j < 20; j++) SCENE.fx.push({col: pickOne(['#7a746a', '#9a9488', '#5a564e']), x: bx, y: by - r, vx: rand(-60, 60), vy: rand(-80, -20), g: 200, at: t, life: .9, size: 2}); return false; }},
   // Steel (Quarry): hammers down a mine-cart track one length at a time; then a cart of ore rolls along it
   rails: {id: 'rails', type: 'Steel', gap: [.3, .6],
     start(S, m, t){ const [y, x0, x1] = S.rail, n = Math.ceil((x1 - x0) / 40); if(S.Q.cart || S.Q.rail >= n) return null; const st = {m, stage: 'go'}; return goPx(m, Math.min(x1, x0 + (S.Q.rail + 1) * 40), y + 4, st) ? st : null; },
@@ -5490,26 +5602,31 @@ const SCENERY = {
     items(t){ return [[112, c => ART.hokora(c, 200, 112)], ...this.lanterns.map(([x, y]) => [y, c => ART.stoneLantern(c, x, y, this)]), [this.bell[1], c => ART.bellFrame(c, this.bell[0], this.bell[1], this)]]; },
     lights(){ return [...this.lanterns.map(([x, y]) => shrineLanternGlow(this, x, y)), [200, 101, 12, '255,214,122', .4]]; },
     front(c, t){ px(() => shrineFront(this, c, t)); }}),
-  // Quarry: a timber-framed mine tunnel in a grassy hillside under an overcast sky,
-  // a lamp over the entrance, a spoil heap and a loaded cart. Ground types tunnel,
-  // Rock types smash the boulders, Steel types lay a track for a cart of ore.
-  quarry: planScene({key: 'quarry', sky: '#8c96a6', yMin: 106, yMax: 172, sleep: .1,
-    boulders: [[60, 142, 10], [250, 116, 11], [344, 158, 10]], rail: [134, 130, 330], blocks: [[106, 124, 14, 4]], ridges: [], Q: {broken: [], cracks: [], hit: null, rail: 0, cart: 0, sc: {}},
+  // Quarry: a busy working quarry in a golden dust storm: a timber-framed mine tunnel in the hillside,
+  // scaffolding on the fresh-cut face, a tall derrick, a stone saw, stacks of cut stone and a spoil heap.
+  // Ground types tunnel and Rock types smash the boulders, both throwing up dust; Steel types lay a
+  // track, then the derrick lowers a cut block into the cart and it rolls away.
+  quarry: planScene({key: 'quarry', sky: '#7a4a34', yMin: 106, yMax: 172, sleep: .1,
+    boulders: [[60, 142, 10], [250, 116, 11], [344, 158, 10]], rail: [134, 130, 330], blocks: ART.QK_BLOCKS, ridges: [], Q: {broken: [], cracks: [], hit: null, rail: 0, cart: 0, sc: {rock: ART.QK_ROCK}, puffs: []},
     activities: [ACT.tunnel, ACT.boulder, ACT.rails],
     okPx(x, y, m, side){ if(m.under) return true; return side || (!this.boulders.some(([bx, by, r], i) => !this.Q.broken[i] && inE(x, y, bx, by, r + 4, 5)) && !this.blocks.some(([bx, by, rx, ry]) => inE(x, y, bx, by, rx, ry))); },
-    clear(){ this.ridges = []; this.Q = {broken: [], cracks: [], hit: null, rail: 0, cart: 0, sc: {}}; },
-    every(t){ this.ridges = this.ridges.filter(o => t - o.at < 8); if(this.Q.cart && t - this.Q.cart > 14){ this.Q.cart = 0; this.Q.rail = 0; } },
-    anim(c, t){ const Q = this.Q, [y, x0, x1] = this.rail;
+    clear(){ this.ridges = []; this.Q = {broken: [], cracks: [], hit: null, rail: 0, cart: 0, sc: {rock: ART.QK_ROCK}, puffs: []}; },
+    puff(x, y, t, s){ this.Q.puffs = [...this.Q.puffs.filter(o => t - o.at < 3), {x, y, at: t, s}].slice(-8); },   // a cloud of dust (a smashed boulder, a tunnel)
+    every(t){ this.ridges = this.ridges.filter(o => t - o.at < 8); if(this.Q.cart && t - this.Q.cart > 17){ this.Q.cart = 0; this.Q.rail = 0; } },
+    // the cart, k seconds after the track is done: rolls to the derrick, waits while the block is lowered in (2 to 5.5 s), rolls on, waits, fades
+    cartAt(k){ const e = x => x <= 0 ? 0 : x >= 1 ? 1 : .5 - .5 * Math.cos(Math.PI * x); return k < 2 ? 130 + 55 * e(k / 2) : k < 5.5 ? 185 : 185 + 145 * e((k - 5.5) / 5); },
+    anim(c, t){ const Q = this.Q, [y, x0, x1] = this.rail, k = Q.cart ? t - Q.cart : -1;
+      ART.qkAnim(c, t, k >= 2 && k < 5.5 ? k - 2 : -1, k >= 4.6);
       this.ridges.forEach(o => { c.fillStyle = `rgba(150,115,70,${(.8 * (1 - (t - o.at) / 8)).toFixed(2)})`; ART.disc(c, o.x, o.y - 1, 4, 2); });
       SCENE.mons.forEach(m => { if(m.under){ const X = m.x * 1.5, Y = m.y * 1.5; c.fillStyle = '#a8865a'; ART.disc(c, X, Y - 2, 6, 3); c.fillStyle = '#c8a878'; ART.disc(c, X - 1, Y - 3, 3, 1); } });
-      c.globalAlpha = Q.cart && t - Q.cart > 11 ? Math.max(0, 1 - (t - Q.cart - 11) / 3) : 1;
+      c.globalAlpha = k > 13.5 ? Math.max(0, 1 - (k - 13.5) / 3) : 1;
       for(let i = 0; i < Q.rail; i++){ const xa = x0 + i * 40, xb = Math.min(x1, xa + 40); c.fillStyle = '#6a4a2a'; for(let x = xa + 2; x < xb; x += 5) c.fillRect(x, y - 2, 2, 6); c.fillStyle = '#8a8a96'; c.fillRect(xa, y + 2, xb - xa, 1); c.fillStyle = '#c8c8d8'; c.fillRect(xa, y - 1, xb - xa, 1); }
       c.globalAlpha = 1; },
-    items(t){ const Q = this.Q, out = [[124, c => ART.mineCart(c, 106, 124)], ...this.boulders.map((b, i) => [b[1], c => ART.boulder(c, b, i, t, Q)])];
-      if(Q.cart && t >= Q.cart && t - Q.cart < 10){ const [y, x0, x1] = this.rail, x = Math.round(x0 + (x1 - x0) * Math.min(1, (t - Q.cart) / 7));
-        out.push([y + .5, c => { c.fillStyle = '#2a2a32'; ART.disc(c, x - 5, y + 1, 2); ART.disc(c, x + 5, y + 1, 2); c.fillStyle = '#5a5a66'; c.fillRect(x - 9, y - 9, 18, 8); c.fillStyle = '#7a7a88'; c.fillRect(x - 9, y - 9, 18, 2); c.fillStyle = '#7a746a'; ART.disc(c, x - 4, y - 10, 4, 2); ART.disc(c, x + 3, y - 11, 4, 3); c.fillStyle = '#7ff5d2'; c.fillRect(x, y - 13, 2, 2); }]); }
+    items(t){ const Q = this.Q, out = [...ART.QK_ITEMS(t), ...this.boulders.map((b, i) => [b[1], c => ART.boulder(c, b, i, t, Q)])], k = Q.cart ? t - Q.cart : -1;
+      if(k >= 0 && k < 16.5){ const y = this.rail[0], x = Math.round(this.cartAt(k)); out.push([y + .5, c => { c.globalAlpha = k > 13.5 ? Math.max(0, 1 - (k - 13.5) / 3) : 1; ART.qkCart(c, x, y + 1, k >= 4.6 ? 'block' : null); c.globalAlpha = 1; }]); }
       return out; },
-    lights(t){ return [[120, 70, 22, '255,210,120', .5 + .08 * Math.sin(t * 5)]]; }}),
+    lights(t){ return ART.qkLights(t); },
+    front(c, t){ px(() => ART.qkFront(c, t, OX, this.Q.puffs)); }}),
 };
 
 // ----- type activities in the first eleven scenes -----

@@ -415,7 +415,7 @@ random team and scene; changing one keeps the other.
 | Peak | A stormy old battlefield on a summit above a sea of clouds: broken columns round a smooth steaming crater, an island dais, a dragon pillar and two blue flames in iron braziers, under four carved rock spires (a ruined watchtower, a stairway, a dragon head and claw marks), with a half-buried dragon skull, spears, shields, a war standard, mist and wind |
 | Swamp | Murky bog water under a hazy sky, a boardwalk out to a hut on stilts, cattails and drifting mist |
 | Shrine | A clearing at the roots of a giant roped tree, with a moss-roofed stone shrine, stone lanterns, a bell, and shafts of light |
-| Quarry | A timber-framed mine tunnel in a grassy hillside, with a hanging lamp, a spoil heap, a loaded cart and three boulders |
+| Quarry | A busy working quarry in a golden dust storm: a timber-framed mine tunnel with scaffolding on the cut rock face, a tall derrick swinging a cut block, a stone saw, stacks of cut stone, crates and timber, a spoil heap, three boulders, and dust and grit blowing across |
 
 **How the Pokémon behave**
 - Each picks its next move at random: walk, stand, nap (with floating z's) or
@@ -531,10 +531,12 @@ random team and scene; changing one keeps the other.
   flowers bloom round it, the stone lanterns glow pink and a rainbow arcs
   over.
 - **Quarry:** a Ground type digs down and a bulge races under the floor,
-  leaving a ridge, until it bursts up somewhere else. A Rock type headbutts a
-  boulder three times until it shatters (it's back 10 seconds later). A Steel
-  type lays a mine-cart track one length at a time, then a cart of ore rolls
-  along it and the track is cleared.
+  leaving a ridge, until it bursts up somewhere else, throwing up a cloud of
+  dust where it dives in and where it comes out. A Rock type headbutts a
+  boulder three times until it shatters in a burst of dust (it's back 10
+  seconds later). A Steel type lays a mine-cart track one length at a time;
+  then a cart rolls to the derrick, which swings over and lowers a cut block
+  into it, and the cart rolls on and the track is cleared.
 
 **How it's drawn**
 - Everything is drawn in code on a small 400 × 180 canvas that's scaled up, so
