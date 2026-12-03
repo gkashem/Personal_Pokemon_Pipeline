@@ -4,7 +4,7 @@
 //    new build shows the next time the app opens), with the saved copy used
 //    when offline or if the network takes longer than 4 seconds.
 //  - Sprites: saved the first time they're shown, then loaded from the phone.
-const VERSION = 'f3988ecd0402';
+const VERSION = '976b21adbc8f';
 const PAGE_CACHE = 'page-' + VERSION;
 const SPRITE_CACHE = 'sprites-v1';
 const SPRITE_MAX = 1500;
@@ -12,7 +12,7 @@ const SPRITE_HOSTS = ['raw.githubusercontent.com', 'play.pokemonshowdown.com'];
 const APP_FILES = ['./pokemon_ui.html', './manifest.json',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
   './make.html', './upload.js', './pipeline.js', './lookup.js', './xlsx.mini.min.js',
-  './Pokemon_template.xlsx'];
+  './Pokemon_template.xlsx', './fill_teams.gif'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(PAGE_CACHE).then(c => c.addAll(APP_FILES.map(u => new Request(u, {cache: 'reload'}))))

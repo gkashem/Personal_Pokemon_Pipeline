@@ -87,6 +87,11 @@ My page, `pokemon_ui.html`, always shows my data.
 | A warning, then the dashboard | A Pokémon name with no sprite match, or a move not on the Moves sheet |
 | My sheet is used instead | No Preference or no Moves sheet |
 
+The visitor's tabs show only what their teams use: Types and Generations
+leave out rows with 0 uses (my Preference sheet lists every type and
+generation), and the Moves tab leaves out moves on the Moves sheet with 0
+uses, counts included. My page keeps everything.
+
 "Change file" picks another file; "Remove my data" (click twice) deletes the
 saved one. The site's bare address (`index.html`) opens my dashboard, which
 has a "Make your own" link in the header.
@@ -100,6 +105,7 @@ has a "Make your own" link in the header.
 | `upload.js` | The upload screen: reading, saving and removing the file | By hand |
 | `xlsx.mini.min.js` | SheetJS 0.20.3, the Excel reader (Apache-2.0) | Copied once |
 | `index.html` | Sends the bare address to my dashboard | By hand |
+| `fill_teams.gif` | The "Fill it in" picture: three Pokémon typed into the Teams sheet | `make_fill_gif.py` (run it only to change the picture; needs `pip install pillow`) |
 
 **Keeping the two pipelines the same:** after changing how the data is worked
 out in `pokemon_pipeline.py`, make the same change in `pipeline.js`. To check,

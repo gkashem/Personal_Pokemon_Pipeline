@@ -521,7 +521,8 @@ def build_html(data, owner, sprites):
 #   Pokemon_template.xlsx   the download: a blank Teams sheet, plus your
 #                           Preference and Moves sheets for the visitor to change
 # pipeline.js, upload.js and xlsx.mini.min.js (SheetJS 0.20.3, Apache-2.0,
-# sheetjs.com) are hand-written / copied files, not written here.
+# sheetjs.com) are hand-written / copied files, not written here;
+# fill_teams.gif (the "Fill it in" picture) is drawn by make_fill_gif.py.
 
 MAKE_FILE = HERE / "make.html"
 LOOKUP_FILE = HERE / "lookup.js"
@@ -616,6 +617,7 @@ MAKE_STYLE = """<style>
   .mk-box p{margin:6px 0 12px; color:var(--muted); font-size:14px; line-height:1.5;}
   .mk-btn{display:inline-flex; align-items:center; min-height:44px; border-radius:9px; padding:9px 16px; border:1px solid var(--accent); background:var(--accent); color:#111; font-weight:600; font-size:14px; text-decoration:none;}
   .mk-btn:hover{filter:brightness(1.08);}
+  .mk-gif{display:block; width:100%; max-width:520px; height:auto; border-radius:8px; border:1px solid var(--border); margin:8px 0 10px;}
   .mk-drop{border:2px dashed #4a4f60; border-radius:14px; min-height:220px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; text-align:center; padding:24px; cursor:pointer; transition:border-color .2s, background .2s;}
   .mk-drop:hover, .mk-drop:focus-visible, .mk-drop.hot{border-color:var(--accent); background:color-mix(in srgb, var(--accent) 7%, transparent); outline:none;}
   .mk-drop b{font-size:18px;} .mk-drop span{color:var(--muted); font-size:13px;}
@@ -651,6 +653,7 @@ MAKE_SCREEN = """<section id="mk" hidden>
       </div>
       <div class="mk-box">
         <h2><b>2</b>Fill it in</h2>
+        <img class="mk-gif" src="fill_teams.gif" width="520" height="152" alt="Three Pokémon typed into the Teams sheet, one cell at a time: Region, Team, Pokemon, two Types, four Moves, Generation and Rating">
         <p>One row per Pokémon on the Teams sheet, under the headers in row 1. A team is a run of rows with the same Region and Team. Type and Move can be left blank where a Pokémon has fewer. Generation is a number such as 1 or 9. Rating is MVP, HM or blank.</p>
         <p>Preference only breaks ties when Pokémon are ranked. Add any new move to the Moves sheet, with its type and split, to get its STAB and Moves tab counts.</p>
       </div>
@@ -756,7 +759,7 @@ const SPRITE_HOSTS = ['raw.githubusercontent.com', 'play.pokemonshowdown.com'];
 const APP_FILES = ['./pokemon_ui.html', './manifest.json',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
   './make.html', './upload.js', './pipeline.js', './lookup.js', './xlsx.mini.min.js',
-  './Pokemon_template.xlsx'];
+  './Pokemon_template.xlsx', './fill_teams.gif'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(PAGE_CACHE).then(c => c.addAll(APP_FILES.map(u => new Request(u, {cache: 'reload'}))))
@@ -889,7 +892,7 @@ def build_app_files(html, public):
     h = hashlib.sha256(html.encode("utf-8"))
     for data in public.values():
         h.update(data)
-    for name in PUBLIC_SCRIPTS:
+    for name in PUBLIC_SCRIPTS + ["fill_teams.gif"]:
         if (HERE / name).exists() and name != LOOKUP_FILE.name:
             h.update((HERE / name).read_bytes())
     version = h.hexdigest()[:12]

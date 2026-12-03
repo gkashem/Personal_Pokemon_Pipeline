@@ -35,7 +35,11 @@ function load(){
 function forget(){ try { storage().removeItem(KEY); } catch(e){} }
 
 function build(buf){
-  try { return PokePipeline.buildData(XLSX.read(buf, {type: 'array'}), window.POKE_LOOKUP); }
+  try {
+    const res = PokePipeline.buildData(XLSX.read(buf, {type: 'array'}), window.POKE_LOOKUP);
+    if(res.data) res.data = PokePipeline.visitorView(res.data);   // only what their teams use
+    return res;
+  }
   catch(e){ console.error(e); return {data: null, problems: {fatal: 'This file could not be read. Check that it is an Excel .xlsx file made from the template.'}}; }
 }
 

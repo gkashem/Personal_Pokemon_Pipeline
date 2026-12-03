@@ -302,6 +302,19 @@ function buildData(wb, L){
   }
 }
 
+// ---------------------------------------------------------------- visitors only
+// make.html shows only what the visitor's teams use: type and generation rows
+// with no uses (they come from the owner's Preference sheet) and moves on the
+// Moves sheet with no uses are dropped, and the Moves pivots are worked out
+// again without them. Not part of the Python pipeline: the owner's page keeps
+// everything (and checkParity compares buildData's result, before this step).
+function visitorView(data){
+  const used = r => r.used_count > 0;
+  const catalog = data.moves.filter(m => m.count > 0).map(({count, ...m}) => m);
+  const [moves, pivots] = movesData(catalog, data.teams.flatMap(t => t.pokemons));
+  return {...data, typeUsage: data.typeUsage.filter(used), genUsage: data.genUsage.filter(used), moves, movesPivots: pivots};
+}
+
 // ---------------------------------------------------------------- parity check
 // Builds Pokemon.xlsx (next to the page on a local server) here and compares
 // it with the DATA in pokemon_ui.html. Not for the public site.
@@ -318,5 +331,5 @@ async function checkParity(){
   return `FAIL at character ${i}:\n  python: ${want.slice(Math.max(0, i - 80), i + 80)}\n  js:     ${got.slice(Math.max(0, i - 80), i + 80)}`;
 }
 
-root.PokePipeline = {buildData, checkParity, SpriteResolver};
+root.PokePipeline = {buildData, visitorView, checkParity, SpriteResolver};
 })(window);
