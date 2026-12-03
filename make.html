@@ -3698,8 +3698,17 @@ const BW = SCENE_W / U, BH = SCENE_H / U;
 // size (see fitSceneCanvas). Backgrounds run across the whole width, and the
 // landmarks move out towards the sides with toSide().
 let OX = 0, OY = 0, XU = 0, CW = SCENE_W, CH = SCENE_H;
-// Landmarks sit SX px out towards the sides (SXU in units), the same as OX.
-let SX = 0, SXU = 0;
+// Wider than the phone, the scenes spread out, up to SPREAD_MAX px wide: shapes stretch by K
+// about the middle, and props keep their size but move apart with them (sp: canvas px,
+// spU: units; baseX undoes sp, held to the 400 px plan). Landmarks at the sides move SX px
+// out (SXU in units). Past the limit only the background carries on to the edges.
+const SPREAD_MAX = 720;
+let SX = 0, SXU = 0, K = 1;
+const sp = x => 200 + (x - 200) * K, spU = x => BW / 2 + (x - BW / 2) * K, baseX = x => Math.max(0, Math.min(400, 200 + (x - 200) / K));
+// extra props that only show once the scene is at least this wide
+const roomFor = w => SCENE_W + 2 * SX >= w;
+// a list of [x, ...] points (x in plan px) spread out, with any extras ([width, x, ...]) there's room for
+const spreadPts = (list, extras = []) => [...list, ...extras.filter(([w]) => roomFor(w)).map(([, ...p]) => p)].map(([x, ...r]) => [sp(x), ...r]);
 // draw a landmark moved out towards one side (-1 left, 1 right) of a widened canvas
 function toSide(c, side, draw){ c.save(); c.translate(side * SX, 0); draw(); c.restore(); }
 // a rectangle, its edges rounded onto the pixel grid (so neighbours never gap)
@@ -3995,24 +4004,26 @@ function embers(c, t, pools){
 // so the props' soft outline doesn't box them in).
 const ART = (() => {
   const W = 400, H = 180;
-  let glowOn = true;
+  let glowOn = true, XL = 0, XR = W;   // the plans draw from XL to XR (the whole canvas, in plan px)
+  const span = (a, b) => { XL = a; XR = b; };
+  const shift = (c, x, draw) => { const d = Math.round(sp(x) - x); if(!d) return draw(); c.save(); c.translate(d, 0); draw(); c.restore(); };   // draw a prop at its spread-out place
   const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
   const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const rgb = a => `rgb(${a.map(v => Math.max(0, Math.min(255, Math.round(v)))).join(',')})`;
   const disc = (c, cx, cy, r, ry = r) => { for(let dy = -Math.round(ry); dy <= Math.round(ry); dy++){ const w = Math.round(r * Math.sqrt(Math.max(0, 1 - (dy / ry) ** 2))); c.fillRect(Math.round(cx - w), Math.round(cy + dy), 2 * w + 1, 1); } };
   const ring = (c, cx, cy, r, ry, n = 16) => { for(let k = 0; k < n; k++){ const a = k / n * Math.PI * 2; c.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * ry), 1, 1); } };
   const line = (c, ax, ay, bx, by) => { const n = Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(by - ay))) || 1; for(let i = 0; i <= n; i++) c.fillRect(Math.round(ax + (bx - ax) * i / n), Math.round(ay + (by - ay) * i / n), 1, 1); };
-  const grad = (c, y0, y1, stops) => { const s = stops.map(hex); for(let y = y0; y < y1; y++){ const f = (y - y0) / Math.max(1, y1 - y0 - 1) * (s.length - 1), i = Math.min(s.length - 2, Math.floor(f)); c.fillStyle = rgb(s[i].map((v, j) => v + (s[i + 1][j] - v) * (f - i))); c.fillRect(0, y, W, 1); } };
+  const grad = (c, y0, y1, stops) => { const s = stops.map(hex); for(let y = y0; y < y1; y++){ const f = (y - y0) / Math.max(1, y1 - y0 - 1) * (s.length - 1), i = Math.min(s.length - 2, Math.floor(f)); c.fillStyle = rgb(s[i].map((v, j) => v + (s[i + 1][j] - v) * (f - i))); c.fillRect(XL, y, XR - XL, 1); } };
   const glow = (c, x, y, r, col, a) => { if(a <= 0 || !glowOn) return; const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); c.globalCompositeOperation = 'source-over'; };
   const tri = (c, col, x, yb, w, h) => { c.fillStyle = col; for(let i = 0; i < h; i++){ const ww = Math.round(w * (1 - i / h)); c.fillRect(Math.round(x - ww / 2), Math.round(yb - i), ww, 1); } };
   const pick = a => a[Math.floor(Math.random() * a.length)];
   function pine(c, x, base, h, col){ c.fillStyle = col; for(let k = 0; k < h; k++){ const w = Math.max(1, Math.round(k * .62)); c.fillRect(Math.round(x - w / 2), base - h + k, w, 1); } }
   function stone(c, x, y, w = 7, h = 10){ c.fillStyle = 'rgba(0,0,0,.3)'; disc(c, x + 1, y, w + 2, 2); c.fillStyle = '#5e6070'; c.fillRect(x - w, y - h, 2 * w, h); disc(c, x, y - h, w, 3); c.fillStyle = '#7a7c8e'; c.fillRect(x - w + 1, y - h, 3, h); c.fillStyle = '#4a4c5a'; c.fillRect(x - 3, y - h + 3, 6, 1); c.fillRect(x - 1, y - h + 1, 2, 5); }
-  function graveSky(c, mx, my){ grad(c, 0, 92, ['#120c24', '#22163c', '#3a2456', '#56346a']); for(let i = 0; i < 50; i++){ c.fillStyle = 'rgba(230,220,255,.8)'; c.fillRect(Math.round(hash(i, 61) * W), Math.round(hash(i, 62) * 70), 1, 1); }
+  function graveSky(c, mx, my){ grad(c, 0, 92, ['#120c24', '#22163c', '#3a2456', '#56346a']); for(let i = 0; i < 50 * (XR - XL) / W; i++){ c.fillStyle = 'rgba(230,220,255,.8)'; c.fillRect(Math.round(XL + hash(i, 61) * (XR - XL)), Math.round(hash(i, 62) * 70), 1, 1); }
     c.fillStyle = 'rgba(240,236,210,.15)'; disc(c, mx, my, 20); c.fillStyle = '#f0ecd2'; disc(c, mx, my, 13); c.fillStyle = '#d8d2b6'; disc(c, mx - 4, my - 4, 3); }
-  function graveHill(c){ c.fillStyle = '#1a1424'; for(let x = 0; x < W; x++){ const t = Math.round(80 - Math.sin(x / 50) * 5 - Math.sin(x / 17) * 2); c.fillRect(x, t, 1, 96 - t); } }
-  function graveGround(c){ grad(c, 92, H, ['#232a2a', '#28302c', '#2c342e']); for(let i = 0; i < 60; i++){ c.fillStyle = i % 2 ? '#344036' : '#1c2220'; c.fillRect(Math.round(hash(i, 63) * W), Math.round(98 + hash(i, 64) * 80), 2, 1); } }
-  function graveFence(c, a = -1, b = -1){ for(let x = 0; x < W; x += 8){ if(x > a && x < b) continue; c.fillStyle = '#0c0a10'; c.fillRect(x, 82, 1, 14); tri(c, '#0c0a10', x, 82, 3, 3); } c.fillStyle = '#0c0a10'; for(let x = 0; x < W; x++) if(!(x > a && x < b)){ c.fillRect(x, 86, 1, 1); c.fillRect(x, 92, 1, 1); } }
+  function graveHill(c){ c.fillStyle = '#1a1424'; for(let x = XL; x < XR; x++){ const t = Math.round(80 - Math.sin(x / 50) * 5 - Math.sin(x / 17) * 2); c.fillRect(x, t, 1, 96 - t); } }
+  function graveGround(c){ grad(c, 92, H, ['#232a2a', '#28302c', '#2c342e']); for(let i = 0; i < 60 * (XR - XL) / W; i++){ c.fillStyle = i % 2 ? '#344036' : '#1c2220'; c.fillRect(Math.round(XL + hash(i, 63) * (XR - XL)), Math.round(98 + hash(i, 64) * 80), 2, 1); } }
+  function graveFence(c, a = -1, b = -1){ for(let x = Math.floor(XL / 8) * 8; x < XR; x += 8){ if(x > a && x < b) continue; c.fillStyle = '#0c0a10'; c.fillRect(x, 82, 1, 14); tri(c, '#0c0a10', x, 82, 3, 3); } c.fillStyle = '#0c0a10'; for(let x = XL; x < XR; x++) if(!(x > a && x < b)){ c.fillRect(x, 86, 1, 1); c.fillRect(x, 92, 1, 1); } }
   function graveStone(c, x, y, k = 0){ if(!k) return stone(c, x, y); c.fillStyle = 'rgba(0,0,0,.3)'; disc(c, x + 1, y, 10, 2);
     if(k === 1){ c.fillStyle = '#5e6070'; c.fillRect(x - 9, y - 6, 18, 6); c.fillStyle = '#7a7c8e'; c.fillRect(x - 9, y - 6, 18, 1); c.fillStyle = '#4a4c5a'; c.fillRect(x - 5, y - 4, 10, 1); return; }
     if(k === 2){ c.fillStyle = '#5e6070'; c.fillRect(x - 3, y - 18, 7, 18); tri(c, '#5e6070', x, y - 18, 7, 5); c.fillStyle = '#7a7c8e'; c.fillRect(x - 3, y - 18, 2, 18); c.fillStyle = '#4a4c5a'; c.fillRect(x - 4, y - 3, 9, 3); return; }
@@ -4027,8 +4038,8 @@ const ART = (() => {
     c.fillStyle = '#3a2a20'; c.fillRect(x, y - 26, 1, 3); for(let i = 0; i < 11; i++){ const w = 3 + Math.round(i * .45); c.fillStyle = i === 10 ? '#8a5a24' : '#b8863a'; c.fillRect(Math.round(x - w + sw * i / 10), y - 23 + i, 2 * w + 1, 1); } c.fillStyle = '#e0b060'; c.fillRect(Math.round(x - 2 + sw * .5), y - 20, 1, 5); }
   function peakSky(c, crags = true){ grad(c, 0, 110, ['#1e2a5a', '#3a4a8a', '#6a70b0', '#a8a0d0', '#e0c8e0']);
     if(crags) [[40, 30, 60], [110, 50, 40], [300, 20, 70], [370, 46, 40]].forEach(([x, top, w], i) => { c.fillStyle = i % 2 ? '#3a3450' : '#2e2a44'; for(let k = 0; k < 110 - top; k++){ const ww = Math.round(w * .2 + w * (k / (110 - top)) * .8); c.fillRect(x - ww / 2 + Math.round(Math.sin(k * .3 + i) * 2), top + k, ww, 1); } c.fillStyle = '#5a5274'; c.fillRect(x - 2, top, 4, 6); }); }
-  function peakGround(c){ c.fillStyle = '#5a5070'; for(let x = 0; x < W; x++){ const t = Math.round(104 - Math.sin(x / 40) * 4 - Math.sin(x / 13) * 2); c.fillRect(x, t, 1, H - t); } grad(c, 108, H, ['#5e5474', '#665c7c', '#6e6484']);
-    for(let i = 0; i < 50; i++){ c.fillStyle = i % 2 ? '#504868' : '#7a7094'; c.fillRect(Math.round(hash(i, 81) * W), Math.round(110 + hash(i, 82) * 68), 2, 1); } }
+  function peakGround(c){ c.fillStyle = '#5a5070'; for(let x = XL; x < XR; x++){ const t = Math.round(104 - Math.sin(x / 40) * 4 - Math.sin(x / 13) * 2); c.fillRect(x, t, 1, H - t); } grad(c, 108, H, ['#5e5474', '#665c7c', '#6e6484']);
+    for(let i = 0; i < 50 * (XR - XL) / W; i++){ c.fillStyle = i % 2 ? '#504868' : '#7a7094'; c.fillRect(Math.round(XL + hash(i, 81) * (XR - XL)), Math.round(110 + hash(i, 82) * 68), 2, 1); } }
   function dais(c, x, y){ c.fillStyle = 'rgba(0,0,0,.25)'; disc(c, x + 2, y + 2, 22, 5); c.fillStyle = '#4a4262'; disc(c, x, y + 1, 21, 5); c.fillStyle = '#7a7094'; disc(c, x, y, 19, 4); c.fillStyle = '#8a80a4'; disc(c, x - 4, y - 1, 9, 2); }
   const willowPath = y => { const t = (y - 96) / 84; return [310 - 240 * t + 26 * Math.sin(t * Math.PI * 2), 5 + 14 * t]; };
   function gate(c, x, y, w, h){ c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(x - w - 1, y - 1, 5, 2); c.fillRect(x + w - 1, y - 1, 5, 2); c.fillStyle = '#d8402e'; c.fillRect(x - w, y - h, 3, h); c.fillRect(x + w, y - h, 3, h); c.fillStyle = '#b8301e'; c.fillRect(x - w + 2, y - h, 1, h); c.fillRect(x + w + 2, y - h, 1, h);
@@ -4059,29 +4070,40 @@ const ART = (() => {
   const SW_TREES = [[160, 131, 1.3], [40, 140, .9], [372, 110, .9], [300, 98, .7]], SW_LAMPS = [[180, 120], [292, 130], [160, 146]];
   const SW_LILIES = [[60, 120], [346, 150], [90, 162], [330, 104]], SW_REEDS = [[124, 134], [298, 138], [200, 150], [40, 100], [372, 164]];
   const SW_HUT = [252, 128], SW_CANOE = [104, 152, 130, 142], SW_ROD = [124, 128, 96, 118];
-  const SW_BLOCKS = [[252, 128, 20, 3], [160, 131, 12, 4], [278, 132, 7, 3], [226, 130, 5, 2], [40, 140, 10, 4], [372, 110, 9, 3], [300, 98, 7, 3]];   // the hut, crates and tree trunks
-  const swWet = (x, y, a = 0, b = 0) => inE(x, y, SW_POOL[0], SW_POOL[1], SW_POOL[2] + a, SW_POOL[3] + b);
-  const swDry = (x, y) => inE(x, y, ...SW_ISLE) || SW_LOGS.some(([a, b]) => segD(x, y, a, b) <= 4);   // the island and the two logs
-  const swOpen = (x, y) => { const f = fold(x); return swWet(f, y) && !swDry(f, y); };
+  // the layout spread out for the current width (see sp), with extras on wide screens ([width needed, x, ...])
+  let swC = null, swCX = -1;
+  const swL = () => { if(swCX === SX) return swC; swCX = SX;
+    const pts = (list, ex) => spreadPts(list, ex).map(([x, ...r]) => [Math.round(x), ...r]), one = ([x, ...r]) => [Math.round(sp(x)), ...r];
+    const L = {pool: [200, 132, SW_POOL[2] * K, SW_POOL[3]], isles: [[sp(SW_ISLE[0]), SW_ISLE[1], SW_ISLE[2] * K, SW_ISLE[3]], ...pts([], [[470, 80, 102, 20, 5], [580, 360, 150, 22, 6]])],
+      logs: SW_LOGS.map(([a, b]) => [one(a), one(b)]), hut: one(SW_HUT), canoe: [...one(SW_CANOE), ...one(SW_CANOE.slice(2))], rod: [...one(SW_ROD), ...one(SW_ROD.slice(2))],
+      trees: pts(SW_TREES, [[520, 96, 172, .8], [640, 172, 94, .65], [700, 12, 104, .75]]), lamps: pts(SW_LAMPS, [[580, 354, 151]]),
+      crates: pts([[278, 134, 'crate'], [226, 132, 'barrel']], [[580, 368, 152, 'barrel']]), stumps: pts([], [[470, 82, 101, 18]]),
+      lilies: pts(SW_LILIES, [[520, 136, 166], [520, 248, 112], [700, 192, 168], [700, 280, 160]]), reeds: pts(SW_REEDS, [[470, 72, 103], [470, 89, 104], [580, 344, 152], [700, 240, 166]]),
+      glows: pts([[340, 136], [230, 150], [110, 140]], [[640, 140, 104]])};
+    L.blocks = [[...L.hut, 20, 3], ...L.crates.map(([x, y, k]) => k === 'crate' ? [x, y - 2, 7, 3] : [x, y - 2, 5, 2]), ...L.trees.map(([x, y, s]) => [x, y, Math.round(11 * s), 3.5])];
+    return swC = L; };
+  const swWet = (x, y, a = 0, b = 0) => { const [px, py, rx, ry] = swL().pool; return inE(x, y, px, py, rx + a, ry + b); };
+  const swDry = (x, y) => { const L = swL(); return L.isles.some(s => inE(x, y, ...s)) || L.logs.some(([a, b]) => segD(x, y, a, b) <= 4); };   // the islands and the two logs
+  const swOpen = (x, y) => swWet(x, y) && !swDry(x, y);
   const swGreen = (S, t) => !!(S.wisps && t - S.wisps.at > .6 && (!S.wisps.end || t - S.wisps.end < 1));   // the lanterns turn green while the marsh lights are out
   function swDead(c, x, y, h){ const m = SW; c.fillStyle = m.trunk[0]; c.fillRect(x, y - h, 3, h); line(c, x, y - h * .6, x - 9, y - h * .9); line(c, x + 2, y - h * .7, x + 11, y - h);
     c.fillStyle = m.moss[0]; [[x - 8, y - h * .88], [x + 10, y - h * .98], [x - 4, y - h * .74]].forEach(([a, b], i) => c.fillRect(Math.round(a), Math.round(b), 1, 3 + i * 2)); }
-  function swampPlan(c){ const m = SW;
+  function swampPlan(c){ const m = SW, L = swL();
     grad(c, 0, 74, m.sky);
-    c.fillStyle = m.far; for(let x = 0; x < W; x++){ const t = Math.round(60 - Math.sin(x / 40) * 4); c.fillRect(x, t, 1, 74 - t); }
-    for(let i = 0; i < 16; i++){ const x = Math.round(i * 26 + hash(i, 5) * 14), h = Math.round(12 + hash(i, 6) * 16), base = 64; c.fillRect(x, base - h, 2, h); disc(c, x + 1, base - h, 6 + hash(i, 4) * 5, 2.5); for(let k = -4; k <= 4; k += 2) c.fillRect(x + k, base - h + 2, 1, 2 + Math.round(hash(i, k + 9) * 4)); }
-    [[100, 72, 30], [260, 70, 24]].forEach(([x, y, h]) => swDead(c, x, y, h));
-    grad(c, 70, H, m.ground); for(let i = 0; i < 70; i++){ c.fillStyle = m.speck[i % 2]; c.fillRect(Math.round(hash(i, 63) * W), Math.round(74 + hash(i, 64) * 104), 2, 1); }
-    // the water in three smooth bands, shallow at the edges, with a mud rim (past the edges it's the mirrored copy)
-    const img = c.getImageData(0, 70, W, H - 70), d = img.data, cols = m.water.map(hex), mud = hex(m.mud), wet = (x, y) => swWet(x < 0 ? -x : x >= W ? 2 * W - x : x, y);
-    const put = (x, y, col) => { const i = ((y - 70) * W + x) * 4; d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; };
-    for(let y = 72; y < H; y++) for(let x = 0; x < W; x++){ if(!wet(x, y)){ if(wet(x, y + 1) || wet(x, y - 2) || wet(x - 2, y) || wet(x + 2, y)) put(x, y, mud); continue; }
+    c.fillStyle = m.far; for(let x = XL; x < XR; x++){ const t = Math.round(60 - Math.sin(x / 40) * 4); c.fillRect(x, t, 1, 74 - t); }
+    for(let i = 0; i < (XR - XL) / 26; i++){ const x = Math.round(XL + i * 26 + hash(i, 5) * 14), h = Math.round(12 + hash(i, 6) * 16), base = 64; c.fillRect(x, base - h, 2, h); disc(c, x + 1, base - h, 6 + hash(i, 4) * 5, 2.5); for(let k = -4; k <= 4; k += 2) c.fillRect(x + k, base - h + 2, 1, 2 + Math.round(hash(i, k + 9) * 4)); }
+    [...spreadPts([[100, 72, 30], [260, 70, 24]]), ...L.stumps].forEach(([x, y, h]) => swDead(c, Math.round(x), y, h));
+    grad(c, 70, H, m.ground); for(let i = 0; i < 70 * (XR - XL) / W; i++){ c.fillStyle = m.speck[i % 2]; c.fillRect(Math.round(XL + hash(i, 63) * (XR - XL)), Math.round(74 + hash(i, 64) * 104), 2, 1); }
+    // the water in three smooth bands, shallow at the edges, with a mud rim (pixel by pixel, so in the canvas's own px)
+    const T = c.getTransform(), w = XR - XL, img = c.getImageData(XL + T.e, 70 + T.f, w, H - 70), d = img.data, cols = m.water.map(hex), mud = hex(m.mud), wet = swWet;
+    const put = (x, y, col) => { const i = ((y - 70) * w + x - XL) * 4; d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; };
+    for(let y = 72; y < H; y++) for(let x = XL; x < XR; x++){ if(!wet(x, y)){ if(wet(x, y + 1) || wet(x, y - 2) || wet(x - 2, y) || wet(x + 2, y)) put(x, y, mud); continue; }
       const a = wet(x - 9, y) && wet(x + 9, y) && wet(x, y - 4) && wet(x, y + 4), b = a && wet(x - 22, y) && wet(x + 22, y) && wet(x, y - 8) && wet(x, y + 8); put(x, y, cols[!a ? 0 : !b ? 1 : 2]); }
-    c.putImageData(img, 0, 70);
-    c.fillStyle = m.sheen; for(let i = 0; i < 70; i++){ const x = Math.round(hash(i, 21) * W), y = Math.round(78 + hash(i, 22) * 98); if(wet(x, y) && wet(x + 7, y) && !swDry(x, y) && !swDry(x + 7, y)) c.fillRect(x, y, 3 + Math.round(hash(i, 23) * 4), 1); }
-    const [ix, iy, rx, ry] = SW_ISLE; c.fillStyle = m.mud; disc(c, ix, iy + 1, rx + 3, ry + 2); c.fillStyle = m.ground[1]; disc(c, ix, iy, rx, ry); c.fillStyle = m.ground[2]; disc(c, ix - rx * .3, iy - ry * .3, rx * .5, ry * .4);
-    for(let i = 0; i < 14; i++){ c.fillStyle = m.speck[i % 2]; c.fillRect(Math.round(ix + (hash(i, ix) - .5) * rx * 1.3), Math.round(iy + (hash(ix, i) - .5) * ry * 1.1), 2, 1); }
-    SW_LOGS.forEach(([a, b]) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3);   // fallen logs over the channels
+    c.putImageData(img, XL + T.e, 70 + T.f);
+    c.fillStyle = m.sheen; for(let i = 0; i < 70 * w / W; i++){ const x = Math.round(XL + hash(i, 21) * w), y = Math.round(78 + hash(i, 22) * 98); if(wet(x, y) && wet(x + 7, y) && !swDry(x, y) && !swDry(x + 7, y)) c.fillRect(x, y, 3 + Math.round(hash(i, 23) * 4), 1); }
+    L.isles.forEach(([ix, iy, rx, ry], j) => { c.fillStyle = m.mud; disc(c, ix, iy + 1, rx + 3, ry + 2); c.fillStyle = m.ground[1]; disc(c, ix, iy, rx, ry); c.fillStyle = m.ground[2]; disc(c, ix - rx * .3, iy - ry * .3, rx * .5, ry * .4);
+      for(let i = 0; i < 4 + rx / 8; i++){ c.fillStyle = m.speck[i % 2]; c.fillRect(Math.round(ix + (hash(i, j + 210) - .5) * rx * 1.3), Math.round(iy + (hash(j + 210, i) - .5) * ry * 1.1), 2, 1); } });
+    L.logs.forEach(([a, b]) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3);   // fallen logs over the channels
       for(let k = 0; k <= n; k++){ const x = Math.round(a[0] + (b[0] - a[0]) * k / n), y = Math.round(a[1] + (b[1] - a[1]) * k / n); c.fillStyle = m.wood[0]; c.fillRect(x - 3, y, 7, 3); c.fillStyle = m.wood[1]; c.fillRect(x - 3, y - 2, 7, 2); c.fillStyle = m.wood[2]; c.fillRect(x - 3, y - 2, 7, 1); }
       c.fillStyle = m.leaf[1]; c.fillRect(Math.round((a[0] + b[0]) / 2) - 3, Math.round((a[1] + b[1]) / 2) - 3, 6, 1); }); }
   // a bald cypress: flared base, knees poking out of the water, a flat crown and hanging moss that sways
@@ -4096,7 +4118,7 @@ const ART = (() => {
     for(let k = -R(30); k <= R(30); k += 3){ const len = R(6) + Math.round(hash(k, x) * R(16)); if(len < 3) continue; const sway = Math.sin(t * 1.1 + k * .3) * 1.2, top = y - R(58) + Math.round(Math.abs(k) * .12);
       for(let i = 0; i < len; i++){ c.fillStyle = m.moss[(i + k) & 1]; c.fillRect(Math.round(x + k + sway * i / len), top + i, 1, 1); } } }
   // the hut on stilts, busy: a net drying on the wall, moss off the eaves, a lantern by the door
-  function swHut(c, t, S){ const m = SW, [x, y] = SW_HUT, [w0, w1] = m.wall;
+  function swHut(c, t, S){ const m = SW, [x, y] = swL().hut, [w0, w1] = m.wall;
     c.fillStyle = m.wood[0]; [-14, -4, 6, 14].forEach(dx => c.fillRect(x + dx, y, 2, 9));
     c.fillStyle = w0; c.fillRect(x - 16, y - 20, 32, 20); c.fillStyle = w1; for(let k = 0; k < 32; k += 4) c.fillRect(x - 16 + k, y - 20, 1, 20); c.fillStyle = shade(w0, .7); c.fillRect(x + 14, y - 20, 2, 20);
     c.fillStyle = '#1a1612'; c.fillRect(x - 4, y - 13, 8, 13); c.fillStyle = m.win; c.fillRect(x + 8, y - 14, 4, 4);
@@ -4112,17 +4134,17 @@ const ART = (() => {
     if(wilt){ c.fillStyle = '#5a4c32'; for(let k = -2; k <= 2; k++) line(c, x + k * 2, y, x + k * 2 + 4 + k, y - 6); c.fillStyle = '#3e3224'; c.fillRect(x + 5, y - 6, 3, 2); return; }
     for(let k = -2; k <= 2; k++){ c.fillStyle = m.reed[0]; line(c, x + k * 2, y, x + k * 2 + sw, y - 9 - Math.abs(k)); } c.fillStyle = m.reed[1]; c.fillRect(x - 1 + sw, y - 14, 2, 4); }
   // the canoe tied to a post; it rocks when a swimmer passes close by
-  function canoe(c, t, S){ const m = SW, [x, y, px, py] = SW_CANOE, k = Math.max(0, 1 - (t - S.kick) / 2.5), dy = Math.round(Math.sin(t * 1.5) * .6 + Math.sin((t - S.kick) * 7) * 1.8 * k), Y = y + dy;
+  function canoe(c, t, S){ const m = SW, [x, y, px, py] = swL().canoe, k = Math.max(0, 1 - (t - S.kick) / 2.5), dy = Math.round(Math.sin(t * 1.5) * .6 + Math.sin((t - S.kick) * 7) * 1.8 * k), Y = y + dy;
     c.fillStyle = m.wood[0]; c.fillRect(px, py - 6, 2, 8); c.fillStyle = '#9a8c70'; line(c, px + 1, py - 4, x - 11, Y - 3);
     c.fillStyle = m.wood[2]; c.fillRect(x - 13, Y - 4, 27, 1); c.fillRect(x - 15, Y - 6, 2, 2); c.fillRect(x + 14, Y - 6, 2, 2); c.fillStyle = '#1a120a'; c.fillRect(x - 11, Y - 3, 23, 1);
     c.fillStyle = m.wood[1]; c.fillRect(x - 12, Y - 2, 25, 2); c.fillStyle = m.wood[0]; c.fillRect(x - 9, Y, 19, 2); c.fillStyle = m.wood[2]; line(c, x - 3, Y - 3, x + 7, Y - 9); c.fillRect(x + 7, Y - 11, 2, 3);
     c.fillStyle = m.sheen; c.fillRect(x - 12, Y + 2, 25, 1); }
   // under the Pokémon: lily pads (they bob when a swimmer is near), toxic bubbles, the fishing line, rings and sludge pools
-  function swAnim(c, t, S, ox){ const m = SW, sw = S.swim, w = W + 2 * ox;
-    SW_LILIES.forEach(([x, y]) => { const b = sw.some(([a, e]) => Math.hypot(a - x, e - y) < 16) ? Math.round(Math.sin(t * 12)) : 0; c.fillStyle = m.lily; disc(c, x, y + b, 3, 1); c.fillStyle = shade(m.lily, .6); c.fillRect(x + 1, y + b - 1, 2, 1); });
+  function swAnim(c, t, S, ox){ const m = SW, sw = S.swim, w = W + 2 * ox, L = swL();
+    L.lilies.forEach(([x, y]) => { const b = sw.some(([a, e]) => Math.hypot(a - x, e - y) < 16) ? Math.round(Math.sin(t * 12)) : 0; c.fillStyle = m.lily; disc(c, x, y + b, 3, 1); c.fillStyle = shade(m.lily, .6); c.fillRect(x + 1, y + b - 1, 2, 1); });
     for(let i = 0, n = Math.round(14 * w / W); i < n; i++){ const p = (t * .5 + hash(i, 2)) % 1, cy = Math.floor(t * .5 + hash(i, 2)), x = Math.round(hash(i, cy + 40) * w - ox), y = Math.round(84 + hash(cy + 40, i) * 90); if(!swOpen(x, y)) continue;
       if(p < .75){ c.fillStyle = m.bubble[0]; disc(c, x, y - 1, 1 + p * 2.5, 1 + p * 2); c.fillStyle = m.bubble[1]; c.fillRect(x - 1, Math.round(y - 2 - p * 2), 1, 1); } else { c.fillStyle = 'rgba(190,220,140,.5)'; ring(c, x, y, 3 + (p - .75) * 16, 1 + (p - .75) * 4, 12); } }
-    const [rx, ry, bx, by] = SW_ROD, tx = rx - 10, ty = ry - 14, bb = Math.round(by + Math.sin(t * 2) * .6 + ((t % 9) < .5 ? 2 : 0));
+    const [rx, ry, bx, by] = L.rod, tx = rx - 10, ty = ry - 14, bb = Math.round(by + Math.sin(t * 2) * .6 + ((t % 9) < .5 ? 2 : 0));
     c.fillStyle = m.wood[2]; line(c, rx, ry, tx, ty); c.fillStyle = 'rgba(220,220,200,.45)'; line(c, tx, ty, bx, bb - 2); c.fillStyle = '#c84030'; c.fillRect(bx, bb - 2, 2, 1); c.fillStyle = '#e0e0d8'; c.fillRect(bx, bb - 1, 2, 1);
     const sh = hex(m.sheen).join(','); S.rings.forEach(r => { const a = t - r.at; if(a < 1.3){ c.fillStyle = `rgba(${sh},${(.8 * (1 - a / 1.3)).toFixed(2)})`; ring(c, r.x, r.y, 3 + a * 10, 1 + a * 3, 20); } });
     S.sludge.forEach(o => { const r = S.sr(o), a = swFade(o, t); if(a <= 0) return; c.globalAlpha = a;
@@ -4133,11 +4155,11 @@ const ART = (() => {
   const swFade = (o, t) => Math.min(1, (22 - (t - o.at)) / 2) * (o.gone ? Math.max(0, 1 - (t - o.gone) / 1.5) : 1);
   // the props, depth-sorted with the Pokémon; reeds near a fresh sludge pool wilt
   function swItems(t, S){ const wilt = (x, y) => S.sludge.some(o => !o.gone && t - o.at > 1.5 && Math.hypot(o.x - x, (o.y - y) * 1.5) < 40);
-    return [...SW_TREES.map(([x, y, s]) => [y, c => cypress(c, x, y, s, t)]), [SW_HUT[1], c => swHut(c, t, S)], ...SW_LAMPS.map(([x, y], i) => [y, c => lampPost(c, x, y, S, t, i)]),
-      [134, c => crate(c, 278, 134)], [132, c => barrel(c, 226, 132)], [SW_CANOE[1], c => canoe(c, t, S)], ...SW_REEDS.map(([x, y]) => [y, c => reeds(c, x, y, t, wilt(x, y))])]; }
-  function swLights(t, S){ const g = swGreen(S, t), L = [[262, 116, 24, '255,214,122', .48]];
-    SW_LAMPS.forEach(([x, y], i) => { if(!g || Math.sin(t * 23 + i * 2) > -.5) L.push([x + 5, y - 15, 26, g ? '140,240,190' : '255,200,110', (.3 + .05 * Math.sin(t * 9 + i)) * .8 * (g ? 1.4 : 1)]); });
-    [[340, 136], [230, 150], [110, 140]].forEach(([x, y], i) => L.push([x, y, 70, '110,170,60', .1 + .03 * Math.sin(t * 1.3 + i * 2)]));   // the toxic water glows
+    const L = swL(); return [...L.trees.map(([x, y, s]) => [y, c => cypress(c, x, y, s, t)]), [L.hut[1], c => swHut(c, t, S)], ...L.lamps.map(([x, y], i) => [y, c => lampPost(c, x, y, S, t, i)]),
+      ...L.crates.map(([x, y, k]) => [y, c => (k === 'crate' ? crate : barrel)(c, x, y)]), [L.canoe[1], c => canoe(c, t, S)], ...L.reeds.map(([x, y]) => [y, c => reeds(c, x, y, t, wilt(x, y))])]; }
+  function swLights(t, S){ const g = swGreen(S, t), P = swL(), L = [[P.hut[0] + 10, 116, 24, '255,214,122', .48]];
+    P.lamps.forEach(([x, y], i) => { if(!g || Math.sin(t * 23 + i * 2) > -.5) L.push([x + 5, y - 15, 26, g ? '140,240,190' : '255,200,110', (.3 + .05 * Math.sin(t * 9 + i)) * .8 * (g ? 1.4 : 1)]); });
+    P.glows.forEach(([x, y], i) => L.push([x, y, 70, '110,170,60', .1 + .03 * Math.sin(t * 1.3 + i * 2)]));   // the toxic water glows
     S.sludge.forEach(o => { const a = .25 * swFade(o, t); if(a > 0) L.push([o.x, o.y, 24, '200,120,240', a]); });
     const N = S.wisps; if(N){ const k = N.end ? Math.max(0, 1 - (t - N.end) / 1.6) : Math.min(1, (t - N.at) / 1.2); L.push([N.x, N.y + 4, 64, '120,230,190', .4 * k]); }   // the water lights up under the marsh lights
     return L; }
@@ -4163,10 +4185,10 @@ const ART = (() => {
   // stops, each row dithered (Bayer 4 x 4) into the next shade, so there are no bands
   function dsky(c, y0, y1, stops){ const s = stops.map(hex), sh = []; for(let i = 0; i < s.length - 1; i++) for(let k = 0; k < 6; k++) sh.push(s[i].map((v, j) => v + (s[i + 1][j] - v) * k / 6)); sh.push(s[s.length - 1]);
     for(let y = y0; y < y1; y++){ const p = (y - y0) / Math.max(1, y1 - y0 - 1) * (sh.length - 1), i = Math.min(sh.length - 2, Math.floor(p)), k = Math.round((p - i) * 16);
-      c.fillStyle = rgb(sh[i]); c.fillRect(0, y, W, 1); if(k > 0){ c.fillStyle = rgb(sh[i + 1]); for(let x = 0; x < W; x++) if(bay(x, y) < k) c.fillRect(x, y, 1, 1); } } }
+      c.fillStyle = rgb(sh[i]); c.fillRect(XL, y, XR - XL, 1); if(k > 0){ c.fillStyle = rgb(sh[i + 1]); for(let x = XL; x < XR; x++) if(bay(x, y) < k) c.fillRect(x, y, 1, 1); } } }
   function dband(c, x0, x1, y0, y1, col, a0, a1 = a0){ c.fillStyle = col; for(let y = y0; y < y1; y++){ const a = a0 + (a1 - a0) * (y - y0) / Math.max(1, y1 - y0 - 1); for(let x = x0; x < x1; x++) if(a * 16 > bay(x, y) + .5) c.fillRect(x, y, 1, 1); } }
   const ridgeY = (x, base, amp, f, seed) => Math.round(base - amp * (.55 * Math.sin(x / f + seed) + .3 * Math.sin(x / (f * .37) + seed * 2.1) + .15 * Math.sin(x / (f * .13) + seed * 3.7)));
-  function ridgeFill(c, base, amp, f, seed, col, rim, bottom = H){ for(let x = 0; x < W; x++){ const t = ridgeY(x, base, amp, f, seed); c.fillStyle = col; c.fillRect(x, t, 1, bottom - t); if(rim && ridgeY(x - 1, base, amp, f, seed) >= t){ c.fillStyle = rim; c.fillRect(x, t, 1, 1); } } }
+  function ridgeFill(c, base, amp, f, seed, col, rim, bottom = H){ for(let x = XL; x < XR; x++){ const t = ridgeY(x, base, amp, f, seed); c.fillStyle = col; c.fillRect(x, t, 1, bottom - t); if(rim && ridgeY(x - 1, base, amp, f, seed) >= t){ c.fillStyle = rim; c.fillRect(x, t, 1, 1); } } }
   function roofCurve(c, x, y, w, h, [hi, base, dk]){ for(let i = 0; i < h; i++){ const ww = Math.round(w / 2 - i * (w / 2 - 6) / h - Math.pow(1 - i / h, 3) * 6); c.fillStyle = i === h - 1 ? dk : i < 2 ? hi : base; c.fillRect(x - ww, y - i, 2 * ww, 1); } c.fillStyle = dk; c.fillRect(x - w / 2 - 3, y - 1, 4, 2); c.fillRect(x + w / 2 - 1, y - 1, 4, 2); }
   function groveTree(c, x, base, w){ c.fillStyle = '#2a2018'; c.fillRect(x - w / 2, 0, w, base); c.fillStyle = '#4a3a2a'; c.fillRect(x - w / 2, 0, Math.round(w * .35), base); c.fillStyle = '#5e4b36'; c.fillRect(x - w / 2 + 1, 0, 2, base);
     for(let y = 6; y < base; y += 9){ c.fillStyle = '#33281d'; c.fillRect(Math.round(x - w / 2 + w * .5 + hash(y, x) * w * .3), y, 1, 6); } c.fillStyle = '#4f6b34'; c.fillRect(x - w / 2, Math.round(base * .4), Math.round(w * .3), 6); }
@@ -4175,13 +4197,13 @@ const ART = (() => {
   const SH_GOLD = ['#a86a10', '#d09a20', '#f0c030', '#f8e070'], SH_LEAF = ['#d09a20', '#f0c030', '#f8e070'];
   const SH_PATH = [y => 200 + (y - 116) * 1.45, 116, 180, y => 6 + (y - 116) * .1];   // the stepping stones: centre x, top, bottom, half width
   function shrineGroveBg(c){ grad(c, 0, 44, ['#e4bc6c', '#eecc8c', '#f4dfae', '#f8ecca']); ridgeFill(c, 30, 10, 30, 3, '#c0a050', '#d0b462', 100); ridgeFill(c, 46, 8, 22, 6, '#a08440', '#b4984e', 100);
-    [[20, 96, 22], [90, 92, 14], [330, 94, 18], [385, 96, 24], [140, 90, 10], [262, 90, 10]].forEach(([x, b, w]) => groveTree(c, x, b, w));
-    for(let i = 0; i < 26; i++){ const x = i * 16 + hash(i, 2) * 8, y = 4 + hash(i, 3) * 14; c.fillStyle = SH_GOLD[i % 2]; disc(c, x, y, 10 + hash(i, 4) * 6, 5 + hash(i, 5) * 3); c.fillStyle = SH_GOLD[2]; disc(c, x - 2, y - 2, 5, 2.5); c.fillStyle = SH_GOLD[3]; disc(c, x - 3, y - 3, 2, 1); }
+    spreadPts([[20, 96, 22], [90, 92, 14], [330, 94, 18], [385, 96, 24], [140, 90, 10], [262, 90, 10]], [[470, 52, 90, 12], [580, 300, 92, 14], [640, 110, 94, 18], [700, 360, 90, 10]]).forEach(([x, b, w]) => groveTree(c, Math.round(x), b, w));
+    for(let i = Math.floor(XL / 16) - (XL < 0); i < Math.ceil(XR / 16) + 1; i++){ const x = i * 16 + hash(i, 2) * 8, y = 4 + hash(i, 3) * 14; c.fillStyle = SH_GOLD[i % 2]; disc(c, x, y, 10 + hash(i, 4) * 6, 5 + hash(i, 5) * 3); c.fillStyle = SH_GOLD[2]; disc(c, x - 2, y - 2, 5, 2.5); c.fillStyle = SH_GOLD[3]; disc(c, x - 3, y - 3, 2, 1); }
     grad(c, 92, H, ['#a3933b', '#ac9d41', '#b29f46']);
-    for(let x = 0; x < W; x += 7){ const r = 5 + hash(x, 33) * 6; c.fillStyle = '#7e8040'; disc(c, x, 94, r, r * .6); c.fillStyle = '#9c9a48'; disc(c, x - 1, 92, r * .6, r * .35); }
-    for(let i = 0; i < 9; i++){ const x = 20 + i * 45 + Math.round(hash(i, 34) * 12); if(Math.abs(x - 200) < 34) continue; for(let k = -3; k <= 3; k++){ c.fillStyle = k % 2 ? '#7e8040' : '#9c9a48'; line(c, x, 100, x + k * 3, 93 + Math.abs(k)); } }
-    for(let i = 0; i < 70; i++){ const x = hash(i, 31) * W, y = 96 + hash(i, 32) * 80; c.fillStyle = i % 2 ? '#7e8040' : '#c0b468'; c.fillRect(Math.round(x), Math.round(y), 2, 1); c.fillRect(Math.round(x) + 1, Math.round(y) - 1, 1, 1); }
-    for(let i = 0; i < 460; i++){ c.fillStyle = SH_LEAF[i % 3]; c.fillRect(Math.round(hash(i, 41) * W), Math.round(98 + hash(i, 42) * 80), 2, 1); }
+    for(let x = Math.floor(XL / 7) * 7; x < XR; x += 7){ const r = 5 + hash(x, 33) * 6; c.fillStyle = '#7e8040'; disc(c, x, 94, r, r * .6); c.fillStyle = '#9c9a48'; disc(c, x - 1, 92, r * .6, r * .35); }
+    for(let i = Math.ceil((XL - 20) / 45); i < Math.ceil((XR - 20) / 45); i++){ const x = 20 + i * 45 + Math.round(hash(i, 34) * 12); if(Math.abs(x - 200) < 34) continue; for(let k = -3; k <= 3; k++){ c.fillStyle = k % 2 ? '#7e8040' : '#9c9a48'; line(c, x, 100, x + k * 3, 93 + Math.abs(k)); } }
+    for(let i = 0; i < 70 * (XR - XL) / W; i++){ const x = XL + hash(i, 31) * (XR - XL), y = 96 + hash(i, 32) * 80; c.fillStyle = i % 2 ? '#7e8040' : '#c0b468'; c.fillRect(Math.round(x), Math.round(y), 2, 1); c.fillRect(Math.round(x) + 1, Math.round(y) - 1, 1, 1); }
+    for(let i = 0; i < 460 * (XR - XL) / W; i++){ c.fillStyle = SH_LEAF[i % 3]; c.fillRect(Math.round(XL + hash(i, 41) * (XR - XL)), Math.round(98 + hash(i, 42) * 80), 2, 1); }
     c.fillStyle = '#2a2018'; c.fillRect(176, 0, 48, 104); c.fillStyle = '#4a3a2a'; c.fillRect(176, 0, 16, 104); c.fillStyle = '#6a5440'; c.fillRect(177, 0, 2, 104); for(let y = 8; y < 100; y += 11){ c.fillStyle = '#33281d'; c.fillRect(200 + Math.round(hash(y, 4) * 16), y, 1, 8); }
     [[-34, 112], [-20, 108], [28, 108], [42, 113]].forEach(([dx, y]) => { c.fillStyle = '#3a2d20'; line(c, 200 + dx * .3, 96, 200 + dx, y); line(c, 201 + dx * .3, 96, 201 + dx, y); c.fillStyle = '#5a4632'; line(c, 199 + dx * .3, 96, 199 + dx, y - 1); });
     c.fillStyle = '#e9dfc6'; c.fillRect(176, 52, 48, 4); c.fillStyle = '#c8b994'; c.fillRect(176, 55, 48, 1); [182, 194, 206, 218].forEach(x => { c.fillStyle = '#ffffff'; c.fillRect(x, 56, 3, 3); c.fillRect(x + 1, 59, 3, 3); });
@@ -4190,8 +4212,8 @@ const ART = (() => {
     c.fillStyle = '#8a857a'; c.fillRect(x - 10, y - 18, 20, 13); c.fillStyle = '#a8a294'; c.fillRect(x - 10, y - 18, 6, 13); c.fillStyle = '#2a2622'; c.fillRect(x - 4, y - 14, 8, 9); c.fillStyle = '#ffd37a'; c.fillRect(x - 1, y - 10, 2, 3);
     roofCurve(c, x, y - 18, 30, 7, ['#8f8a5a', '#6f6a48', '#3a3a30']); c.fillStyle = '#f0c030'; c.fillRect(x - 8, y - 24, 3, 1); c.fillRect(x + 5, y - 23, 2, 1); c.fillStyle = '#d8402e'; c.fillRect(x + 12, y - 4, 3, 3); }
   // light shafts, motes and drifting leaves (they blow faster for a moment after the bell)
-  function shrineGroveAnim(c, t, S, ox){ for(let b = 0; b < 4; b++){ const x0 = 40 + b * 90 + Math.sin(t * .3 + b) * 4, a = .1 + .04 * Math.sin(t * .8 + b * 2); c.fillStyle = `rgba(255,236,170,${a.toFixed(3)})`; for(let y = 0; y < 170; y += 2){ const xx = x0 + y * .45, w = 12 + y * .08; c.fillRect(Math.round(xx), y, Math.round(w), 2); } }
-    for(let i = 0; i < 14; i++){ const p = (t * .05 + i / 14) % 1, x = 60 + i * 23 + Math.sin(t + i) * 6, y = 160 - p * 140; c.fillStyle = `rgba(255,240,190,${(.8 * Math.sin(p * Math.PI)).toFixed(2)})`; c.fillRect(Math.round(x), Math.round(y), 1, 1); }
+  function shrineGroveAnim(c, t, S, ox){ for(let b = Math.ceil((-ox - 40) / 90); b < Math.ceil((W + ox - 40) / 90); b++){ const x0 = 40 + b * 90 + Math.sin(t * .3 + b) * 4, a = .1 + .04 * Math.sin(t * .8 + b * 2); c.fillStyle = `rgba(255,236,170,${a.toFixed(3)})`; for(let y = 0; y < 170; y += 2){ const xx = x0 + y * .45, w = 12 + y * .08; c.fillRect(Math.round(xx), y, Math.round(w), 2); } }
+    for(let i = 0; i < 14; i++){ const p = (t * .05 + i / 14) % 1, x = sp(60 + i * 23) + Math.sin(t + i) * 6, y = 160 - p * 140; c.fillStyle = `rgba(255,240,190,${(.8 * Math.sin(p * Math.PI)).toFixed(2)})`; c.fillRect(Math.round(x), Math.round(y), 1, 1); }
     const sway = S.gust ? Math.max(0, 1 - (t - S.gust) / 2) : 0, w = W + 2 * ox + 40, n = Math.round(16 * w / (W + 40));
     for(let i = 0; i < n; i++){ const sp = 10 + hash(i, 5) * 10, x = ((hash(i, 6) * w + t * sp * (1 + sway * 3)) % w) - 20 - ox, y = (hash(i, 7) * H + t * (8 + hash(i, 8) * 6)) % H, d = Math.sin(t * 2 + i) * 3; c.fillStyle = SH_LEAF[i % 3]; c.fillRect(Math.round(x + d), Math.round(y), 2, 1); if(i % 2) c.fillRect(Math.round(x + d) + 1, Math.round(y) + 1, 1, 1); } }
   // the stone water basin: a bamboo spout drips into it; the Psychic's power lifts its water in a spiral
@@ -4282,10 +4304,10 @@ const ART = (() => {
   const pvSTop = x => Math.round(104 - Math.sin(x / 40) * 4 - 2);
   const pvRamp = (R, idx, x, y) => { const v = Math.max(0, Math.min(R.length - 1, idx)), i0 = Math.floor(v); return R[Math.min(R.length - 1, i0 + (bay(x, y) < (v - i0) * 16 ? 1 : 0))]; };
   function pvSmoothGround(c){
-    for(let x = 0; x < W; x++){ const st = pvSTop(x), gt = groundTop(x); for(let y = st; y < gt; y++) R6(c, x, y, 1, 1, '#5a5070');
+    for(let x = XL; x < XR; x++){ const st = pvSTop(x), gt = groundTop(x); for(let y = st; y < gt; y++) R6(c, x, y, 1, 1, '#5a5070');
       c.fillStyle = 'rgba(90,80,112,.45)'; c.fillRect(x, st - 1, 1, 1); R6(c, x, st, 1, 1, '#6e6488'); if(bay(x, st + 1) < 8) R6(c, x, st + 1, 1, 1, '#645a7e'); }
-    for(let y = 103; y < 108; y++) for(let x = 0; x < W; x++) if(y > pvSTop(x) + 1 && bay(x, y) < (y - 102) * 2.6) R6(c, x, y, 1, 1, '#5e5474');   // blend into the ground's gradient
-    for(let y = 104; y < 180; y++) for(let x = 0; x < W; x++){ if(y < pvSTop(x) + 3 || inE(x, y, 200, 136, 100, 24) || (x > 20 && x < 100 && y > 146)) continue; const n = nz(x * .09, y * .3, 7);
+    for(let y = 103; y < 108; y++) for(let x = XL; x < XR; x++) if(y > pvSTop(x) + 1 && bay(x, y) < (y - 102) * 2.6) R6(c, x, y, 1, 1, '#5e5474');   // blend into the ground's gradient
+    for(let y = 104; y < 180; y++) for(let x = XL; x < XR; x++){ if(y < pvSTop(x) + 3 || inE(x, y, 200, 136, 100, 24) || (Math.abs(x - sp(60)) < 40 && y > 146)) continue; const n = nz(x * .09, y * .3, 7);
       if(n > 1 && bay(x, y) < (n - 1) * 22) R6(c, x, y, 1, 1, '#72688a'); else if(n < -1.1 && bay(x, y) < (-1.1 - n) * 22) R6(c, x, y, 1, 1, '#5c5276'); } }
   function pvCraterSmooth(c){ const R = ['#8a80a4', '#7a7094', '#6a6086', '#5a5274', '#4a4262', '#3a3450', '#2e2846', '#241e38'];
     for(let y = 115; y < 158; y++) for(let x = 102; x < 299; x++){ const kk = ((x - 200) / 96) ** 2 + ((y - 136) / 20) ** 2; if(kk > 1) continue;
@@ -4321,14 +4343,14 @@ const ART = (() => {
     return rows; }
   const pvRowAt = (rows, y) => { const r = rows.find(q => q.y === Math.round(y)) || rows[rows.length - 1]; return [r.segs[0][0], r.segs[r.segs.length - 1][1]]; };
   function pvSpires(c, SP){ const L = ['#625686', '#3e3660', '#30294c', '#252040', '#1a1630'].map(hex);
-    CRAGS.forEach(([x, top], i) => { const rows = pvSpireRows(i, SP.shape), far = i % 2 === 1, body = i % 2 ? '#3a3450' : '#2e2a44', lit = i % 2 ? '#4a4262' : '#3e3858';
+    CRAGS.forEach(([x, top], i) => { c.save(); c.translate(Math.round(sp(x) - x), 0); const rows = pvSpireRows(i, SP.shape), far = i % 2 === 1, body = i % 2 ? '#3a3450' : '#2e2a44', lit = i % 2 ? '#4a4262' : '#3e3858';
       rows.forEach(({y, segs}, k) => { const ledge = (k + i * 5) % 14 === 7, under = (k + i * 5) % 14 === 8;
         segs.forEach(([l, r]) => { for(let px = l; px <= r; px++){ const u = (px - l) / Math.max(1, r - l);
           if(SP.light){ let idx = u < .1 ? 0 : .9 + u * 3.1; if(ledge && u < .6) idx = .7; else if(under && u < .6) idx = 3.6; if(hash(px, y * 3 + i) > .97) idx = 4;
             const i0 = Math.min(4, Math.floor(idx)), col = L[Math.min(4, i0 + (bay(px, y) < (idx - i0) * 16 ? 1 : 0))];
             const hz = (far ? .24 : .04) + (y > 88 ? (y - 88) / 22 * .22 : 0); R6(c, px, y, 1, 1, rgb(pvMix(col, pvSkyAt(y), Math.min(.8, hz)))); }
           else R6(c, px, y, 1, 1, px - l < Math.max(1, Math.round((r - l) * .18)) ? lit : r - px < 2 ? '#221e34' : ledge && u < .55 ? lit : under && u < .55 ? '#221e34' : hash(px, y * 3 + i) > .985 ? '#221e34' : body); } }); });
-      if(!SP.shape) R6(c, x - 2, top, 4, 6, '#5a5274'); }); }
+      if(!SP.shape) R6(c, x - 2, top, 4, 6, '#5a5274'); c.restore(); }); }
   function pvSpireAnchors(better){ const R = [0, 1, 2, 3].map(i => pvSpireRows(i, better)), A = {};
     { const r = R[0], y0 = r[0].y, [l, rr] = pvRowAt(r, y0 + 3); A.tower = [Math.round((l + rr) / 2), y0 + 1]; }
     { const r = R[2], y = r[0].y + 26, [l] = pvRowAt(r, y); A.head = [l, y]; }
@@ -4336,30 +4358,38 @@ const ART = (() => {
     { const r = R[3], [l, rr] = pvRowAt(r, 80); A.claw = [Math.round((l + rr) / 2), 74]; }
     A.tops = R.map(r => { const [l, rr] = pvRowAt(r, r[0].y); return [(l + rr) / 2, r[0].y]; }); A.feet = CRAGS.map(([x]) => x); return A; }
   function pvSpireStory(c, A){ const ST = ['#6e6484', '#4e4670', '#3a3458', '#2a2440'];
-    { const [cx, y0] = A.tower; R6(c, cx - 5, y0 - 10, 11, 11, ST[1]); R6(c, cx - 5, y0 - 10, 2, 11, ST[0]); R6(c, cx + 4, y0 - 10, 2, 11, ST[3]);
+    shift(c, CRAGS[0][0], () => { const [cx, y0] = A.tower; R6(c, cx - 5, y0 - 10, 11, 11, ST[1]); R6(c, cx - 5, y0 - 10, 2, 11, ST[0]); R6(c, cx + 4, y0 - 10, 2, 11, ST[3]);
       [[-5, 2], [-1, 2], [4, 2]].forEach(([dx, w], k) => { if(k === 1) return; R6(c, cx + dx, y0 - 12, w, 2, ST[1]); R6(c, cx + dx, y0 - 12, w, 1, ST[0]); }); R6(c, cx - 1, y0 - 11, 2, 1, ST[2]);
-      R6(c, cx - 1, y0 - 7, 2, 3, '#14101f'); R6(c, cx - 5, y0 - 3, 11, 1, ST[3]); R6(c, cx + 6, y0 - 2, 2, 1, ST[2]); R6(c, cx + 7, y0 - 1, 1, 1, ST[1]); }   // a ruined watchtower
-    { const [l, y] = A.head; R6(c, l - 9, y, 10, 3, ST[1]); R6(c, l - 9, y, 10, 1, ST[0]); R6(c, l - 6, y + 3, 7, 2, ST[2]); R6(c, l - 6, y - 2, 7, 2, ST[0]); c.fillStyle = ST[1]; line(c, l - 1, y - 2, l + 5, y - 10); line(c, l, y - 2, l + 6, y - 10);
-      R6(c, l - 9, y + 3, 1, 1, '#a8a0c4'); R6(c, l - 7, y + 3, 1, 1, '#a8a0c4'); R6(c, l - 4, y + 3, 1, 1, '#a8a0c4'); R6(c, l - 10, y + 1, 1, 1, '#14101f'); R6(c, l - 4, y, 2, 1, '#14101f'); }   // a carved dragon head
-    A.stairs.forEach(([l, r, y], k) => { const ph = Math.floor((y - 72) / 6) % 2, q = ((y - 72) % 6) / 6, w = r - l, px = Math.round(l + 3 + (ph ? 1 - q : q) * (w - 8)); if(y % 2 === 0){ R6(c, px, y, 4, 1, '#6e6484'); R6(c, px, y + 1, 4, 1, '#1e1a2e'); } });   // a stairway cut into the rock
-    { const [cx, y] = A.claw; for(let k = 0; k < 3; k++){ c.fillStyle = '#14101f'; line(c, cx - 7 + k * 5, y, cx - 3 + k * 5, y + 15); c.fillStyle = '#5e5482'; line(c, cx - 8 + k * 5, y, cx - 4 + k * 5, y + 15); } } }   // claw marks
-  function pvSpireAnim(c, t, S, SP, A, wind){
-    if(SP.story){ const k = .3 + .12 * Math.sin(t * 2) + (S && S.roar ? Math.max(0, 1 - (t - S.roar) / 1.6) * .7 : 0); const [l, y] = A.head; R6(c, l - 4, y, 2, 1, `rgba(150,200,255,${Math.min(1, .5 + k).toFixed(2)})`); glow(c, l - 3, y, 7, '120,170,255', k);
-      const [cx, y0] = A.tower; R6(c, cx - 1, y0 - 6, 2, 2, `rgba(110,160,255,${(.5 + .2 * Math.sin(t * 3)).toFixed(2)})`); glow(c, cx, y0 - 5, 5, '110,160,255', .2); }
-    if(SP.storm){ A.tops.forEach(([tx, ty], i) => { for(let j = 0; j < 3; j++){ const p = (t * .45 + j / 3 + i * .27) % 1; c.fillStyle = `rgba(226,220,246,${(.34 * (1 - p) * Math.min(1, p * 6)).toFixed(2)})`; disc(c, tx + 2 + p * (18 + wind * 12), ty + 1 + p * 5 + Math.sin(t * 3 + j) * 1.5, 3 + p * 8, 1 + p); } });
-      A.feet.forEach((fx, i) => { for(let j = 0; j < 3; j++){ const ph = t * (.6 + j * .2) + i * 2 + j; c.fillStyle = 'rgba(214,206,238,.16)'; disc(c, fx + Math.sin(ph) * 14 + (j - 1) * 10, 99 + j * 2 + Math.cos(ph * 1.3) * 1.5, 14, 2.5); } }); } }
-  function pvPebbles(c, a, P){ for(let i = 0; i < Math.round(50 * a); i++){ const x = Math.round(hash(i, 411) * W), y = Math.round(110 + hash(411, i) * 64); if(!pvFree(P, x, y, 9)) continue; const s = hash(i, 412) > .7 ? 2 : 1; R6(c, x, y, s + 1, s, '#4e4664'); R6(c, x, y, s, 1, '#8a80a4'); } }
+      R6(c, cx - 1, y0 - 7, 2, 3, '#14101f'); R6(c, cx - 5, y0 - 3, 11, 1, ST[3]); R6(c, cx + 6, y0 - 2, 2, 1, ST[2]); R6(c, cx + 7, y0 - 1, 1, 1, ST[1]); });   // a ruined watchtower
+    shift(c, CRAGS[2][0], () => { const [l, y] = A.head; R6(c, l - 9, y, 10, 3, ST[1]); R6(c, l - 9, y, 10, 1, ST[0]); R6(c, l - 6, y + 3, 7, 2, ST[2]); R6(c, l - 6, y - 2, 7, 2, ST[0]); c.fillStyle = ST[1]; line(c, l - 1, y - 2, l + 5, y - 10); line(c, l, y - 2, l + 6, y - 10);
+      R6(c, l - 9, y + 3, 1, 1, '#a8a0c4'); R6(c, l - 7, y + 3, 1, 1, '#a8a0c4'); R6(c, l - 4, y + 3, 1, 1, '#a8a0c4'); R6(c, l - 10, y + 1, 1, 1, '#14101f'); R6(c, l - 4, y, 2, 1, '#14101f'); });   // a carved dragon head
+    shift(c, CRAGS[1][0], () => A.stairs.forEach(([l, r, y], k) => { const ph = Math.floor((y - 72) / 6) % 2, q = ((y - 72) % 6) / 6, w = r - l, px = Math.round(l + 3 + (ph ? 1 - q : q) * (w - 8)); if(y % 2 === 0){ R6(c, px, y, 4, 1, '#6e6484'); R6(c, px, y + 1, 4, 1, '#1e1a2e'); } }));   // a stairway cut into the rock
+    shift(c, CRAGS[3][0], () => { const [cx, y] = A.claw; for(let k = 0; k < 3; k++){ c.fillStyle = '#14101f'; line(c, cx - 7 + k * 5, y, cx - 3 + k * 5, y + 15); c.fillStyle = '#5e5482'; line(c, cx - 8 + k * 5, y, cx - 4 + k * 5, y + 15); } }); }   // claw marks
+  function pvSpireAnim(c, t, S, SP, A, wind){ const d = i => sp(CRAGS[i][0]) - CRAGS[i][0];   // each spire's shift when spread out
+    if(SP.story){ const k = .3 + .12 * Math.sin(t * 2) + (S && S.roar ? Math.max(0, 1 - (t - S.roar) / 1.6) * .7 : 0), l = A.head[0] + d(2), y = A.head[1]; R6(c, l - 4, y, 2, 1, `rgba(150,200,255,${Math.min(1, .5 + k).toFixed(2)})`); glow(c, l - 3, y, 7, '120,170,255', k);
+      const cx = A.tower[0] + d(0), y0 = A.tower[1]; R6(c, cx - 1, y0 - 6, 2, 2, `rgba(110,160,255,${(.5 + .2 * Math.sin(t * 3)).toFixed(2)})`); glow(c, cx, y0 - 5, 5, '110,160,255', .2); }
+    if(SP.storm){ A.tops.forEach(([x0, ty], i) => { const tx = x0 + d(i); for(let j = 0; j < 3; j++){ const p = (t * .45 + j / 3 + i * .27) % 1; c.fillStyle = `rgba(226,220,246,${(.34 * (1 - p) * Math.min(1, p * 6)).toFixed(2)})`; disc(c, tx + 2 + p * (18 + wind * 12), ty + 1 + p * 5 + Math.sin(t * 3 + j) * 1.5, 3 + p * 8, 1 + p); } });
+      A.feet.forEach((f0, i) => { const fx = sp(f0); for(let j = 0; j < 3; j++){ const ph = t * (.6 + j * .2) + i * 2 + j; c.fillStyle = 'rgba(214,206,238,.16)'; disc(c, fx + Math.sin(ph) * 14 + (j - 1) * 10, 99 + j * 2 + Math.cos(ph * 1.3) * 1.5, 14, 2.5); } }); } }
+  function pvPebbles(c, a, P){ for(let i = 0; i < Math.round(50 * a); i++){ const x = Math.round(hash(i, 411) * W), y = Math.round(110 + hash(411, i) * 64); if(!pvFree(P, x, y, 9)) continue; const s = hash(i, 412) > .7 ? 2 : 1, X = sp(x); R6(c, X, y, s + 1, s, '#4e4664'); R6(c, X, y, s, 1, '#8a80a4'); } }
   let SP0 = 0, SPW = W;   // the part of the scene on screen, in canvas px
   const PK_P = PV_PLACES.A, PK_SP = {shape: 1, light: 1, story: 1, storm: 1}, PK_SPA = pvSpireAnchors(true), PK_WIND = PV_WIND.storm;
   const PK_SCORCH = []; for(let i = 0; i < 30 && PK_SCORCH.length < 7; i++){ const x = Math.round(hash(i, 701) * W), y = Math.round(116 + hash(701, i) * 52); if(pvFree(PK_P, x, y, 16)) PK_SCORCH.push([x, y, 8 + (i % 3) * 3]); }
   const PK_SPEARS = [[96, 128, -.6, 0], [132, 168, .5, 1], [284, 168, -.4, 0], [330, 146, .7, 1], [300, 128, .3, 0], [150, 122, -.5, 1]].filter(([x, y]) => pvSpots(PK_P).every(([p, q]) => Math.hypot(p - x, q - y) > 22));
-  const PK_BLOCKS = [...colBlocks(RING), ...PK_P.drums.map(([x, y]) => [x, y, 11, 3]), ...PK_P.cairns.map(([x, y]) => [x, y, 6, 3]), [...PK_P.stump, 6, 3], [...PK_P.bowl, 6, 3], [PK_P.skull[0] - 4, PK_P.skull[1] - 2, 22, 6], [...PK_P.mark, 8, 3]];
-  function peakPlan(c){ peakSky(c, false); pvSpires(c, PK_SP); peakGround(c); islandBg([200, 136, 96, 20], [200, 138, 22, 6], [194, 112, 206, 134])(c); stairs(c, STEPS); pvSmoothGround(c);
+  // the props spread out (the crater, dais, pillar and braziers stay in the middle), with extras on wide screens
+  const pkRing = () => spreadPts(RING, [[580, 16, 128, 14], [700, 392, 166, 11]]);
+  const pkPlaces = () => { const P = PK_P, one = ([x, y]) => [sp(x), y];
+    return {skull: one(P.skull), mark: one(P.mark), drums: spreadPts(P.drums, [[520, 392, 144]]), stump: one(P.stump), cairns: spreadPts(P.cairns, [[470, 14, 158], [640, 250, 112]]), bowl: one(P.bowl)}; };
+  const pkSpears = () => spreadPts(PK_SPEARS, [[580, 20, 112, .4, 1], [700, 340, 120, -.3, 0]]);
+  let pkB = null, pkBX = -1;
+  const pkBlocks = () => { if(pkBX !== SX){ pkBX = SX; const P = pkPlaces();
+      pkB = [...colBlocks(pkRing()), ...P.drums.map(([x, y]) => [x, y, 11, 3]), ...P.cairns.map(([x, y]) => [x, y, 6, 3]), [...P.stump, 6, 3], [...P.bowl, 6, 3], [P.skull[0] - 4, P.skull[1] - 2, 22, 6], [...P.mark, 8, 3]]; }
+    return pkB; };
+  function peakPlan(c){ peakSky(c, false); pvSpires(c, PK_SP); peakGround(c); islandBg([200, 136, 96, 20], [200, 138, 22, 6], [194, 112, 206, 134])(c); pvSmoothGround(c); shift(c, STEPS[0][0], () => { stairs(c, STEPS);
     STEPS.forEach(([x, y, hw], k) => { const x0 = Math.round(x - hw); R6(c, x0, y - 6, 1, 7, '#a8a0c4'); R6(c, x0 + 2 * hw - 1, y - 6, 1, 7, '#3a3450');   // worn stair steps
-      for(let j = 0; j < 5; j++){ const px = x0 + 3 + Math.round(hash(k, j) * (2 * hw - 8)); R6(c, px, y - 2, 2, 1, '#3a3450'); if(j % 2 === 0) R6(c, px + 1, y - 4, 3, 1, '#7a7094'); } });
-    for(let i = 0; i < 6; i++){ const x = Math.round(hash(i, 520) * W), y = Math.round(114 + hash(520, i) * 56); if(!pvFree(PK_P, x, y, 12)) continue; for(let j = 0; j < 7; j++) R6(c, x + Math.round((hash(i, j + 3) - .5) * 8), y + Math.round((hash(j + 3, i) - .5) * 3), 2, 1, MOSS[j % 2]); }   // moss
-    pvSpireStory(c, PK_SPA); pvCraterSmooth(c); pvPebbles(c, .4, PK_P); PK_SCORCH.forEach(([x, y, rx]) => pvScorch(c, x, y, rx));
-    [[70, 126], [236, 172], [342, 138], [140, 116]].forEach(([x, y]) => { if(pvFree(PK_P, x, y, 14)) pvShield(c, x, y); }); [[100, 150], [262, 118], [352, 150]].forEach(([x, y]) => { if(pvFree(PK_P, x, y, 16)) pvGouge(c, x, y); });
+      for(let j = 0; j < 5; j++){ const px = x0 + 3 + Math.round(hash(k, j) * (2 * hw - 8)); R6(c, px, y - 2, 2, 1, '#3a3450'); if(j % 2 === 0) R6(c, px + 1, y - 4, 3, 1, '#7a7094'); } }); });
+    for(let i = 0; i < 6; i++){ const x = Math.round(hash(i, 520) * W), y = Math.round(114 + hash(520, i) * 56); if(!pvFree(PK_P, x, y, 12)) continue; for(let j = 0; j < 7; j++) R6(c, sp(x) + Math.round((hash(i, j + 3) - .5) * 8), y + Math.round((hash(j + 3, i) - .5) * 3), 2, 1, MOSS[j % 2]); }   // moss
+    pvSpireStory(c, PK_SPA); pvCraterSmooth(c); pvPebbles(c, .4, PK_P); PK_SCORCH.forEach(([x, y, rx]) => pvScorch(c, sp(x), y, rx));
+    [[70, 126], [236, 172], [342, 138], [140, 116]].forEach(([x, y]) => { if(pvFree(PK_P, x, y, 14)) pvShield(c, sp(x), y); }); [[100, 150], [262, 118], [352, 150]].forEach(([x, y]) => { if(pvFree(PK_P, x, y, 16)) pvGouge(c, sp(x), y); });
     pvDaisSmooth(c); }
   // how far the flames have burst up after a roar: 0 .. 1, up fast, then settling over about 2 s
   const pkSurge = (t, roar) => { const a = t - roar; return a < 0 || a > 2.2 ? 0 : a < .25 ? a / .25 : Math.pow(1 - (a - .25) / 1.95, 1.5); };
@@ -4381,15 +4411,15 @@ const ART = (() => {
       R6(c, sx, sy, 1, 1, `rgba(232,244,255,${(1 - p).toFixed(2)})`); R6(c, sx - (PK_WIND - 1) * .8, sy + 1, 1, 1, `rgba(140,190,255,${(.5 * (1 - p)).toFixed(2)})`); } }
   // each frame, under everyone: the spires' mist and glows, steam, the storm, the dais runes, and the braziers' light on the ground
   function pkAnim(c, t, roar, ox){ SP0 = -ox; SPW = W + 2 * ox; const S = {roar};
-    pvSpireAnim(c, t, S, PK_SP, PK_SPA, PK_WIND); pvSteam(c, t, 160, 144, PK_WIND, false); pvSteam(c, t + 2.5, 240, 142, PK_WIND, false); pvLife(c, t, 'storm', TUFTS); runeRing(c, 200, 138, roarK(t, S));
+    pvSpireAnim(c, t, S, PK_SP, PK_SPA, PK_WIND); pvSteam(c, t, 160, 144, PK_WIND, false); pvSteam(c, t + 2.5, 240, 142, PK_WIND, false); pvLife(c, t, 'storm', TUFTS.map(([x, y]) => [sp(x), y])); runeRing(c, 200, 138, roarK(t, S));
     const s = pkSurge(t, roar); [180, 220].forEach(x => { const fk = .5 + .25 * Math.sin(t * 9.1 + x) + .15 * Math.sin(t * 13.7); c.save(); c.translate(x, 106); c.scale(1, .28); glow(c, 0, 0, 30 + 16 * s, '120,170,255', .2 + .08 * fk + .3 * s); c.restore(); }); }
   // the props, sorted by y: the dragon pillar, braziers, columns (some flying torn banners), the fallen drums,
   // cairns, stump and bowl, the half-buried skull with a spear in it, the war standard and the broken spears
-  function pkItems(t, roar){ const P = PK_P, [sx, sy] = P.skull, [mx, my] = P.mark;
+  function pkItems(t, roar){ const P = pkPlaces(), [sx, sy] = P.skull, [mx, my] = P.mark;
     return [[100, c => dragonPillar(c, 200, 100, t)], [104, c => pkBrazier(c, 180, 104, t, roar)], [104, c => pkBrazier(c, 220, 104, t, roar)],
-      ...RING.map(([x, y, h], i) => [y, c => { brokenColumn(c, x, y, h); colDetail(c, x, y, h, i); if(i % 3 === 0) pvBanner(c, x - 2, y - h + 2, t, PK_WIND, ['#5a2a2a', '#8a6a3a'], true); }]),
+      ...pkRing().map(([x, y, h], i) => [y, c => { brokenColumn(c, x, y, h); colDetail(c, x, y, h, i); if(i % 3 === 0) pvBanner(c, x - 2, y - h + 2, t, PK_WIND, ['#5a2a2a', '#8a6a3a'], true); }]),
       ...P.drums.map(([x, y]) => [y, c => drum(c, x, y)]), ...P.cairns.map(([x, y]) => [y, c => cairn(c, x, y)]), [P.stump[1], c => brokenColumn(c, P.stump[0], P.stump[1], 7)], [P.bowl[1], c => stoneBowl(c, P.bowl[0], P.bowl[1])],
-      [sy, c => { halfSkull(c, sx, sy); pvSpear(c, sx + 1, sy - 5, .7, false); }], [my, c => pvStandard(c, mx, my, t, PK_WIND)], ...PK_SPEARS.map(([x, y, l, s]) => [y, c => pvSpear(c, x, y, l, !!s)])]; }
+      [sy, c => { halfSkull(c, sx, sy); pvSpear(c, sx + 1, sy - 5, .7, false); }], [my, c => pvStandard(c, mx, my, t, PK_WIND)], ...pkSpears().map(([x, y, l, s]) => [y, c => pvSpear(c, x, y, l, !!s)])]; }
   // the lights: each brazier's flickering glow (much bigger in a burst) and the pillar's eye
   function pkLights(t, roar){ const s = pkSurge(t, roar);
     return [...[180, 220].map(x => { const fk = .5 + .25 * Math.sin(t * 9.1 + x) + .15 * Math.sin(t * 13.7); return [x, 80 - s * 14, 26 + 22 * s, '140,180,255', .22 + .1 * fk + .4 * s]; }), [204, 48, 8, '255,170,80', .4 + .1 * Math.sin(t * 2)]]; }
@@ -4410,9 +4440,10 @@ const ART = (() => {
   const qRing = (c, x, y, r, col) => { c.fillStyle = col; for(let k = 0; k < 14; k++){ const a = k / 14 * Math.PI * 2; c.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * .32), 1, 1); } };
   const qEase = x => x <= 0 ? 0 : x >= 1 ? 1 : .5 - .5 * Math.cos(Math.PI * x);
   const Q_WALL = ['#a8a090', '#8a8272', '#6e6758', '#4e483e'], Q_WALL7 = ['#a8a090', '#999181', '#8a8272', '#7c7465', '#6e6758', '#5e584b', '#4e483e'];
-  const Q_PUD = [[40, 150, 14, 3], [230, 166, 18, 3], [360, 128, 12, 2], [146, 109, 6, 2]];
+  const Q_PUD0 = [[40, 150, 14, 3], [230, 166, 18, 3], [360, 128, 12, 2]], qPud = () => [...spreadPts(Q_PUD0, [[580, 300, 172, 14, 3]]).map(([x, ...r]) => [Math.round(x), ...r]), [146, 109, 6, 2]];
   const Q_GLINT = [[72, 83], [88, 82], [158, 71], [184, 77], [194, 92], [67, 97], [122, 60]];
-  const Q_TUFTS = [[10, 107], [34, 104], [150, 105], [204, 105], [272, 106], [292, 105], [392, 110], [16, 168], [388, 166], [196, 177], [70, 176], [330, 177]];
+  const Q_TUFTS0 = [[10, 107], [34, 104], [150, 105], [204, 105], [272, 106], [292, 105], [392, 110], [16, 168], [388, 166], [196, 177], [70, 176], [330, 177]];
+  const qTufts = () => spreadPts(Q_TUFTS0, [[470, 360, 106], [520, 40, 110], [640, 120, 176], [700, 280, 170]]).map(([x, y]) => [Math.round(x), y]);
   // the plan
   function qWall(c){
     for(let x = 60; x < 200; x++){ const t = QWT(x); for(let y = t; y < 104; y++){ const k = (y - t) / Math.max(1, 104 - t), sb = [80, 92].some(s => Math.abs(y - s - Math.round(Math.sin(x / 23 + 21) * 2) - 1) < 1.5) ? .7 : 0;
@@ -4437,12 +4468,12 @@ const ART = (() => {
       for(let y = top; y < 104; y++){ c.fillStyle = pvRamp(['#b4ac9e', '#9a9286', '#857d71', '#6e675c'], .9 + dx / 42 * 1.2 + (y - top) / Math.max(1, 104 - top) * .5 + .15 * nz(x, y, 5), x, y); c.fillRect(x, y, 1, 1); } R6(c, x, top, 1, 1, dx < 0 ? '#c8c0b2' : '#9a9286'); }
     for(let i = 0; i < 18; i++){ const x = Math.round(306 + hash(i, 31) * 68), y = Math.round(104 - qHeapH(x - 340) * (.15 + hash(i, 32) * .7)); R6(c, x, y, 3, 2, '#6e675c'); R6(c, x, y, 2, 1, '#bab2a2'); R6(c, x + 2, y + 1, 1, 1, '#4e483e'); }
     R6(c, 340, 56, 1, 13, '#5a3820'); for(let j = 0; j < 5; j++) R6(c, 341, 57 + j, 7 - j, 1, j % 2 ? '#b8322a' : '#d8402e'); }
-  function qGround(c){ for(let y = 100; y < H; y++) for(let x = 0; x < W; x++){ c.fillStyle = pvRamp(['#8a7052', '#92785a', '#9a7f60', '#a28666', '#a88c6a'], (y - 100) / 80 * 4 + .3 * Math.sin(x / 41 + y / 13) + .2 * Math.sin(x / 17 - y / 9), x, y); c.fillRect(x, y, 1, 1); }
+  function qGround(c){ for(let y = 100; y < H; y++) for(let x = XL; x < XR; x++){ c.fillStyle = pvRamp(['#8a7052', '#92785a', '#9a7f60', '#a28666', '#a88c6a'], (y - 100) / 80 * 4 + .3 * Math.sin(x / 41 + y / 13) + .2 * Math.sin(x / 17 - y / 9), x, y); c.fillRect(x, y, 1, 1); }
     [-6, 6].forEach(o => { for(let k = 0; k < 400; k++){ const p = k / 399, x = 121 + o * (1 + p * 2) + p * 190, y = 104 + p * 70 + Math.sin(p * 3) * 6; R6(c, x, y, 2, 1, '#74583c'); R6(c, x, y - 1, 2, 1, '#a88866'); if(bay(Math.round(x), Math.round(y) + 1) < 8) R6(c, x, y + 1, 1, 1, '#84684a'); } });   // cart ruts
-    for(let i = 0; i < 34; i++){ const x = Math.round(hash(i, 17) * W), y = Math.round(106 + hash(i, 18) * 70); R6(c, x, y, 2, 1, '#6e6456'); R6(c, x, y - 1, 1, 1, '#b0a490'); }
-    for(let i = 0; i < 150; i++) R6(c, Math.round(hash(i, 41) * W), Math.round(104 + hash(i, 42) * 74), 1, 1, ['#6e6456', '#b0a490', '#857868'][i % 3]);
-    [[18, 140], [182, 126], [276, 132], [390, 152], [126, 160], [212, 174]].forEach(([x, y], i) => blob(c, x, y, 3, 2, Q_WALL, i, .2, true));
-    Q_PUD.forEach(([x, y, rx, ry]) => { c.fillStyle = '#7a644c'; disc(c, x, y, rx + 2, ry + 1); c.fillStyle = '#7a7468'; disc(c, x, y, rx, ry); c.fillStyle = '#c8b896'; disc(c, x - 3, y - 1, rx * .4, 1); }); }
+    for(let i = 0; i < 34 * (XR - XL) / W; i++){ const x = Math.round(XL + hash(i, 17) * (XR - XL)), y = Math.round(106 + hash(i, 18) * 70); R6(c, x, y, 2, 1, '#6e6456'); R6(c, x, y - 1, 1, 1, '#b0a490'); }
+    for(let i = 0; i < 150 * (XR - XL) / W; i++) R6(c, Math.round(XL + hash(i, 41) * (XR - XL)), Math.round(104 + hash(i, 42) * 74), 1, 1, ['#6e6456', '#b0a490', '#857868'][i % 3]);
+    spreadPts([[18, 140], [182, 126], [276, 132], [390, 152], [126, 160], [212, 174]], [[520, 330, 118], [640, 60, 124]]).forEach(([x, y], i) => blob(c, Math.round(x), y, 3, 2, Q_WALL, i, .2, true));
+    qPud().forEach(([x, y, rx, ry]) => { c.fillStyle = '#7a644c'; disc(c, x, y, rx + 2, ry + 1); c.fillStyle = '#7a7468'; disc(c, x, y, rx, ry); c.fillStyle = '#c8b896'; disc(c, x - 3, y - 1, rx * .4, 1); }); }
   function qOnGround(c){ R6(c, 22, 95, 36, 2, '#6a4428'); R6(c, 22, 100, 36, 2, '#6a4428'); R6(c, 22, 95, 36, 1, '#8a6038'); R6(c, 22, 100, 36, 1, '#8a6038'); [24, 39, 54].forEach(x => { R6(c, x, 91, 2, 13, '#5a3820'); R6(c, x, 91, 1, 13, '#7a5434'); });   // planks holding back the hill
     for(let k = 0; k <= 24; k += 3){ const p = k / 24; R6(c, 121 - p * 15 - 7, 92 + p * 32, 14, 1, '#5a3a22'); }   // the rail spur out to the cart
     for(let k = 0; k <= 80; k++){ const p = k / 80, x = 121 - p * 15, y = 92 + p * 32, w = 4 + p * 2; R6(c, x - w, y, 1, 1, '#9a9aa6'); R6(c, x + w, y, 1, 1, '#c8c8d8'); }
@@ -4450,15 +4481,15 @@ const ART = (() => {
     c.fillStyle = '#7a5434'; line(c, 158, 86, 155, 100); R6(c, 157, 84, 3, 2, '#7a5434'); R6(c, 153, 99, 5, 6, '#8a9098'); R6(c, 153, 99, 1, 6, '#b8bec6'); }
   function qDerrickBg(c){ c.fillStyle = '#5a3820'; line(c, 245, 38, 212, 104); line(c, 246, 38, 282, 102); R6(c, 244, 34, 3, 70, '#6a4428'); R6(c, 244, 34, 1, 70, '#8a6038'); R6(c, 239, 99, 12, 5, '#5a5a66'); R6(c, 239, 99, 12, 1, '#7a7a88'); c.fillStyle = '#3a3a44'; disc(c, 254, 98, 2); }
   function quarryPlan(c){ dsky(c, 0, 70, QK.sky); c.fillStyle = '#ffe0a0'; disc(c, 332, 46, 9); c.fillStyle = '#ffffff'; disc(c, 330, 44, 4);
-    for(let i = 0; i < 6; i++){ c.fillStyle = QK.cloud; disc(c, 40 + i * 70, 18 + (i % 2) * 10, 30, 6); }
-    const L = document.createElement('canvas'); L.width = W; L.height = H; const s = L.getContext('2d');
-    for(let x = 0; x < W; x++){ const t = Math.round(54 - 8 * Math.sin(x / 64 + 2) - 3 * Math.sin(x / 27 + 1)); R6(s, x, t, 1, 100 - t, '#7c8a78'); R6(s, x, t, 1, 1, '#95a28e'); }
-    for(let x = 0; x < W; x++){ const t = QH(x); for(let y = t; y < 104; y++){ s.fillStyle = pvRamp(['#7a9a5e', '#6a8a52', '#5d7a4a', '#526e42'], .35 + (y - t) / Math.max(1, 104 - t) * 2 + .25 * Math.sin(x / 19 + y / 7), x, y); s.fillRect(x, y, 1, 1); } R6(s, x, t, 1, 1, '#8eae6a'); }
-    [[28, 86, 7], [252, 92, 6], [386, 86, 5], [210, 96, 4]].forEach(([x, y, r], i) => blob(s, x, y, r, r * .6, Q_WALL, i + 3, .2, true));
+    for(let i = Math.ceil((XL - 40) / 70); i < Math.ceil((XR - 40) / 70); i++){ c.fillStyle = QK.cloud; disc(c, 40 + i * 70, 18 + Math.abs(i % 2) * 10, 30, 6); }
+    const L = document.createElement('canvas'); L.width = XR - XL; L.height = H; const s = L.getContext('2d'); s.translate(-XL, 0);
+    for(let x = XL; x < XR; x++){ const t = Math.round(54 - 8 * Math.sin(x / 64 + 2) - 3 * Math.sin(x / 27 + 1)); R6(s, x, t, 1, 100 - t, '#7c8a78'); R6(s, x, t, 1, 1, '#95a28e'); }
+    for(let x = XL; x < XR; x++){ const t = QH(x); for(let y = t; y < 104; y++){ s.fillStyle = pvRamp(['#7a9a5e', '#6a8a52', '#5d7a4a', '#526e42'], .35 + (y - t) / Math.max(1, 104 - t) * 2 + .25 * Math.sin(x / 19 + y / 7), x, y); s.fillRect(x, y, 1, 1); } R6(s, x, t, 1, 1, '#8eae6a'); }
+    [[28, 86, 7], [252, 92, 6], [386, 86, 5], [210, 96, 4]].map(([x, ...r]) => [x === 28 || x === 386 ? Math.round(sp(x)) : x, ...r]).forEach(([x, y, r], i) => blob(s, x, y, r, r * .6, Q_WALL, i + 3, .2, true));
     qDerrickBg(s); qWall(s); qTunnel(s); qHeap(s); qGround(s); qOnGround(s);
-    const im = s.getImageData(0, 0, W, H), p = im.data, g = QK.grade; for(let i = 0; i < p.length; i += 4){ if(!p[i + 3]) continue; for(let j = 0; j < 3; j++) p[i + j] = Math.min(255, p[i + j] * g[j]); } s.putImageData(im, 0, 0);
-    c.drawImage(L, 0, 0);
-    qHaze(c, 0, W, 30, H, QK.haze, .7, .26); qHaze(c, 0, W, 30, 110, QK.haze, .35, .15); }
+    const im = s.getImageData(0, 0, L.width, H), p = im.data, g = QK.grade; for(let i = 0; i < p.length; i += 4){ if(!p[i + 3]) continue; for(let j = 0; j < 3; j++) p[i + j] = Math.min(255, p[i + j] * g[j]); } s.putImageData(im, 0, 0);
+    c.drawImage(L, XL, 0);
+    qHaze(c, XL, XR - XL, 30, H, QK.haze, .7, .26); qHaze(c, XL, XR - XL, 30, 110, QK.haze, .35, .15); }
   // props, sorted with the Pokémon
   function qTimber(c, x, y){ QR(c, x - 13, y - 1, 26, 2, 'rgba(0,0,0,.25)'); [[0, 24, 3], [3, 20, 3], [6, 14, 2]].forEach(([dy, w, n]) => { const x0 = x - 12 + (24 - w) / 2; QR(c, x0, y - 4 - dy, w, 3, '#8a6038'); QR(c, x0, y - 4 - dy, w, 1, '#a87848');
       for(let k = 0; k < n; k++){ QR(c, x0 + 1 + k * 3, y - 4 - dy, 2, 3, '#c89a68'); QR(c, x0 + 2 + k * 3, y - 3 - dy, 1, 1, '#8a6038'); } }); }
@@ -4478,10 +4509,13 @@ const ART = (() => {
   function qkCart(c, x, y, load){ c.fillStyle = 'rgba(0,0,0,.25)'; disc(c, x, y + 1, 12, 2); c.fillStyle = qc('#2a2a32'); disc(c, x - 6, y, 2); disc(c, x + 6, y, 2); QR(c, x - 10, y - 10, 20, 9, '#5a5a66'); QR(c, x - 10, y - 10, 20, 2, '#8a8a96'); QR(c, x + 8, y - 10, 2, 9, '#3a3a44');
     if(load === 'ore'){ c.fillStyle = qc('#6a6460'); disc(c, x - 4, y - 11, 5, 2); disc(c, x + 3, y - 12, 4, 3); QR(c, x, y - 14, 2, 1, '#d8b040'); }
     if(load === 'block'){ QR(c, x - 6, y - 16, 12, 7, '#c4bcac'); QR(c, x - 6, y - 16, 12, 1, '#e0d8c8'); QR(c, x + 5, y - 15, 1, 6, '#8a8272'); } }
-  const QK_PROPS = [[112, c => qTimber(c, 80, 112), [80, 112, 13, 3]], [113, c => qCrates(c, 162, 113), [162, 113, 10, 3]], [114, c => qSacks(c, 200, 114), [200, 114, 7, 3]], [128, c => qBucket(c, 24, 128), [24, 128, 4, 2]],
-    [114, c => qBarrow(c, 290, 114), [290, 114, 11, 3]], [113, c => qCutStone(c, 40, 113), [40, 113, 13, 3]], [162, (c, t) => qSaw(c, 28, 162, t), [28, 162, 13, 3]], [114, c => qCutStone(c, 372, 114), [372, 114, 13, 3]],
-    [112, c => qLampPost(c, 214, 112), [215, 112, 3, 2]], [124, c => qkCart(c, 106, 124, 'ore'), [106, 124, 14, 4]]];
-  const QK_BLOCKS = QK_PROPS.map(p => p[2]);
+  const QK_KIT = {timber: [qTimber, 13, 3], crates: [qCrates, 10, 3], sacks: [qSacks, 7, 3], bucket: [qBucket, 4, 2], barrow: [qBarrow, 11, 3], stone: [qCutStone, 13, 3], saw: [qSaw, 13, 3], lamp: [qLampPost, 3, 2]};
+  let qkP = null, qkPX = -1;
+  const qkProps = () => { if(qkPX === SX) return qkP; qkPX = SX;
+    const P = [[80, 112, 'timber'], [162, 113, 'crates'], [200, 114, 'sacks'], [214, 112, 'lamp'], ...spreadPts([[24, 128, 'bucket'], [290, 114, 'barrow'], [40, 113, 'stone'], [28, 162, 'saw'], [372, 114, 'stone']],
+      [[470, 330, 168, 'sacks'], [520, 16, 112, 'timber'], [580, 380, 132, 'lamp'], [580, 386, 136, 'crates'], [640, 100, 170, 'stone'], [700, 6, 150, 'barrow'], [700, 392, 112, 'timber']]).map(([x, ...r]) => [Math.round(x), ...r])];
+    return qkP = [...P.map(([x, y, k]) => { const [f, rx, ry] = QK_KIT[k]; return [y, (c, t) => f(c, x, y, t), [x + (k === 'lamp'), y, rx, ry]]; }), [124, c => qkCart(c, 106, 124, 'ore'), [106, 124, 14, 4]]]; };
+  const qkBlocks = () => qkProps().map(p => p[2]);
   const QK_ROCK = ['#7a746a', '#9a9488', '#3a3630', '#8a8478'].map(qc);
   // the derrick: its boom rises and falls, swinging a cut block; del (seconds into a delivery, or -1)
   // swings the boom over the waiting cart, lowers the block into it and swings back empty; held: no block left
@@ -4498,12 +4532,12 @@ const ART = (() => {
     else QR(c, bx - 1, by - 5, 3, 2, '#3a3a44'); }
   // moving things under the Pokémon: swaying grass, trickling pebbles, the drip, dust motes, glints, the dust plume
   function qkAnim(c, t, del, held){ const wind = 1.4 + .6 * QK.dk;
-    Q_TUFTS.forEach(([x, y]) => { for(let j = 0; j < 4; j++){ const h = 4 + (j + x) % 3, tip = Math.round(Math.sin(t * 2.2 + x * .3 + j) * 1.5 * wind + wind); c.fillStyle = qc(j % 2 ? '#7aa85a' : '#5e8a44'); line(c, x - 2 + j, y, x - 2 + j + tip, y - h); } });
+    qTufts().forEach(([x, y]) => { for(let j = 0; j < 4; j++){ const h = 4 + (j + x) % 3, tip = Math.round(Math.sin(t * 2.2 + x * .3 + j) * 1.5 * wind + wind); c.fillStyle = qc(j % 2 ? '#7aa85a' : '#5e8a44'); line(c, x - 2 + j, y, x - 2 + j + tip, y - h); } });
     for(let i = 0; i < 3; i++){ const T = (t + i * 1.6) % 5, side = i % 2 ? 1 : -1; if(T > 1.6) continue; const p = Math.min(1, T / 1.2), dx = side * p * 40; QR(c, 340 + dx, 104 - qHeapH(dx) - 1, 2, 2, '#5e584e');
       if(T > 1.2){ c.fillStyle = `rgba(200,170,130,${(.5 * (1 - (T - 1.2) / .4)).toFixed(2)})`; disc(c, 340 + side * 42, 103, 3 + (T - 1.2) * 6, 1.5); } }
     const D = (t % 2.4) / 2.4; if(D < .5) QR(c, 145, 63 + D / .5 * 44, 1, 2, '#c8dcf0'); else if(D < .9) qRing(c, 146, 109, 1 + (D - .5) * 14, qc('#c8d4e0'));
-    Q_PUD.slice(0, 3).forEach(([x, y, rx], i) => { const k = (t * .5 + i * .37) % 1; if(k < .5) qRing(c, x + (i - 1) * 3, y, 1 + k * rx, qc('#b8c4d0')); });
-    for(let i = 0; i < 30; i++){ const x = (hash(i, 3) * W + t * (5 + hash(i, 4) * 6) * wind) % W, y = 56 + hash(i, 5) * 110 + Math.sin(t * .8 + i) * 4; c.fillStyle = `rgba(255,236,205,${(.35 + .3 * Math.sin(t * 2 + i)).toFixed(2)})`; c.fillRect(Math.round(x), Math.round(y), 1, 1); }
+    qPud().slice(0, 3).forEach(([x, y, rx], i) => { const k = (t * .5 + i * .37) % 1; if(k < .5) qRing(c, x + (i - 1) * 3, y, 1 + k * rx, qc('#b8c4d0')); });
+    for(let i = 0, w = W + 2 * OX; i < 30 * w / W; i++){ const x = (hash(i, 3) * w + t * (5 + hash(i, 4) * 6) * wind) % w - OX, y = 56 + hash(i, 5) * 110 + Math.sin(t * .8 + i) * 4; c.fillStyle = `rgba(255,236,205,${(.35 + .3 * Math.sin(t * 2 + i)).toFixed(2)})`; c.fillRect(Math.round(x), Math.round(y), 1, 1); }
     for(let i = 0; i < 2; i++){ const a = t * (3 + i) + i * 3; R6(c, Math.round(120 + Math.cos(a) * (6 + i * 2)), Math.round(71 + Math.sin(a * 1.3) * 4), 1, 1, '#f0e8d0'); }
     Q_GLINT.forEach(([x, y], i) => { if(Math.sin(t * 2.6 + i * 1.9) > .82){ R6(c, x - 1, y, 3, 1, '#fff4c0'); R6(c, x, y - 1, 1, 3, '#fff4c0'); } });
     qkDerrick(c, t, del, held);
@@ -4517,31 +4551,30 @@ const ART = (() => {
     for(let i = 0, n = Math.ceil(3 * w / W); i < n; i++){ const x = ((t * 22 + i * 160) % (w + 200)) - 100 + x0; c.fillStyle = 'rgba(220,180,130,.26)'; disc(c, x, 120 + (i % 3) * 22, 80, 10); }
     for(let i = 0, n = Math.ceil(4 * w / W); i < n; i++){ const x = ((t * 50 + i * 130) % (w + 240)) - 120 + x0; c.fillStyle = 'rgba(170,96,48,.18)'; disc(c, x, 80 + (i % 4) * 26, 110, 14); } }
   function qkLights(t){ return [[120, 70, 22, '255,210,120', .5 + .08 * Math.sin(t * 5)], [215, 89, 14, '255,210,120', .35 + .05 * Math.sin(t * 6)], [332, 46, 40, '255,180,100', .3 + .05 * Math.sin(t * .7)]]; }
-  const QK_ITEMS = t => QK_PROPS.map(([y, f]) => [y, c => f(c, t)]);
+  const QK_ITEMS = t => qkProps().map(([y, f]) => [y, c => f(c, t)]);
   // the plans: everything that never moves
   const plans = {
-    graveyard(c){ graveSky(c, -99, -99); graveHill(c); graveGround(c); graveFence(c, 296, 326); c.fillStyle = '#0c0a10'; c.fillRect(293, 74, 3, 22); c.fillRect(326, 74, 3, 22); line(c, 296, 84, 306, 90); line(c, 296, 92, 306, 96); line(c, 306, 90, 306, 96);
-      for(let y = 96; y < H; y++){ const [cx, hw] = willowPath(y); c.fillStyle = '#2a2622'; c.fillRect(Math.round(cx - hw - 1), y, Math.round(2 * hw + 2), 1); c.fillStyle = y % 3 ? '#3a3630' : '#423e36'; c.fillRect(Math.round(cx - hw), y, Math.round(2 * hw), 1); } },
+    graveyard(c){ const g = Math.round(sp(311)); graveSky(c, -99, -99); graveHill(c); graveGround(c); graveFence(c, g - 15, g + 15); c.fillStyle = '#0c0a10'; c.fillRect(g - 18, 74, 3, 22); c.fillRect(g + 15, 74, 3, 22);
+      line(c, g - 15, 84, g - 5, 90); line(c, g - 15, 92, g - 5, 96); line(c, g - 5, 90, g - 5, 96);   // the open gate
+      for(let y = 96; y < H; y++){ const [x, hw] = willowPath(y), cx = sp(x); c.fillStyle = '#2a2622'; c.fillRect(Math.round(cx - hw - 1), y, Math.round(2 * hw + 2), 1); c.fillStyle = y % 3 ? '#3a3630' : '#423e36'; c.fillRect(Math.round(cx - hw), y, Math.round(2 * hw), 1); } },
     peak: peakPlan,
     swamp: swampPlan,
     shrine: shrineGroveBg, quarry: quarryPlan,
   };
   // moons are drawn each frame rather than in the plan, so the mirrored sides don't repeat them
-  const moon = {graveyard(c){ c.fillStyle = 'rgba(240,236,210,.15)'; disc(c, 330, 26, 20); c.fillStyle = '#f0ecd2'; disc(c, 330, 26, 13); c.fillStyle = '#d8d2b6'; disc(c, 326, 22, 3); }};
-  return {moon, disc, ring, line, glow, glowOff, plans, islandWalk, graveStone, graveLantern, willow, well, pkAnim, pkItems, pkLights, pkFront, PK_BLOCKS, hokora,
-    stoneLantern, bellFrame, boulder, shrineGroveAnim, shBasin, shEma, shCharms, shMaple, SH_PATH, SH_LEAF, qkAnim, qkFront, qkLights, qkCart, QK_ITEMS, QK_BLOCKS, QK_ROCK, SW_POOL, SW_ISLE, SW_BLOCKS, swWet, swDry,
+  const moon = {graveyard(c){ const x = sp(330); c.fillStyle = 'rgba(240,236,210,.15)'; disc(c, x, 26, 20); c.fillStyle = '#f0ecd2'; disc(c, x, 26, 13); c.fillStyle = '#d8d2b6'; disc(c, x - 4, 22, 3); }};
+  return {span, moon, disc, ring, line, glow, glowOff, plans, islandWalk, graveStone, graveLantern, willow, well, pkAnim, pkItems, pkLights, pkFront, pkBlocks, hokora,
+    stoneLantern, bellFrame, boulder, shrineGroveAnim, shBasin, shEma, shCharms, shMaple, SH_PATH, SH_LEAF, qkAnim, qkFront, qkLights, qkCart, QK_ITEMS, qkBlocks, QK_ROCK, swL, swWet, swDry,
     swAnim, swItems, swLights, swFront};
 })();
-// the still background for a canvas this size: the plan in the middle, mirrored
-// copies out to either side, and its top row stretched up into any extra sky.
-// Walking out at the sides works as at the mirrored spot in the middle (fold).
-const fold = x => x < 0 ? Math.min(400, -x) : x > 400 ? Math.max(0, 800 - x) : x;
+// the still background for a canvas this size: the plan drawn across the whole width,
+// spread out (see sp), and its top row stretched up into any extra sky
 function wideBg(S){
-  if(!S.planC){ S.planC = document.createElement('canvas'); S.planC.width = 400; S.planC.height = 180; ART.plans[S.key](S.planC.getContext('2d')); }
   const key = OX + 'x' + OY;
   if(S.wideKey !== key){
     S.wideKey = key; const w = S.wideC || (S.wideC = document.createElement('canvas')); w.width = 400 + 2 * OX; w.height = 180 + OY; const g = w.getContext('2d');
-    for(let k = -Math.ceil(OX / 400); k <= Math.ceil(OX / 400); k++){ g.save(); g.translate(OX + k * 400 + (k % 2 ? 400 : 0), OY); if(k % 2) g.scale(-1, 1); g.drawImage(S.planC, 0, 0); g.drawImage(S.planC, 0, 0, 400, 1, 0, -OY, 400, OY); g.restore(); }
+    g.translate(OX, OY); ART.span(-OX, 400 + OX); ART.plans[S.key](g); g.setTransform(1, 0, 0, 1, 0, 0);
+    if(OY) g.drawImage(w, 0, OY, w.width, 1, 0, 0, w.width, OY);
   }
   return S.wideC;
 }
@@ -4580,7 +4613,7 @@ function runActs(S, t){
 function planScene(o){
   return Object.assign({
     top: o.yMin / 1.5, bot: o.yMax / 1.5, sleep: .1, hover: true, acts: {}, next: {}, t: 0,
-    ok(x, y, m = {}){ const X = x * 1.5, Y = y * 1.5; if(Y < this.yMin || Y > this.yMax || X < 6 - OX || X > 394 + OX) return false; const fx = fold(X); return this.okPx(fx, Y, m, fx !== X); },
+    ok(x, y, m = {}){ const X = x * 1.5, Y = y * 1.5; if(Y < this.yMin || Y > this.yMax || X < 6 - OX || X > 394 + OX) return false; return this.okPx(X, Y, m); },
     spot(){ return {x: rand(8 - OX, 392 + OX) / 1.5, y: rand(this.yMin, this.yMax) / 1.5}; },
     back(c, t){ px(() => { c.drawImage(wideBg(this), -OX, -OY); if(this.anim) this.anim(c, t); }); },
     props(t){ return this.items(t).map(([y, d]) => ({y: y / 1.5, plain: true, draw: g => ART.glowOff(() => px(() => d(g)))})); },   // plain: their art has its own dark edges, so no extra outline
@@ -4709,7 +4742,9 @@ const SCENERY = {
   meadow: {
     sky: '#5aaee8',
     top: 66, bot: 114, sleep: .12,
-    ok: (x, y) => y >= 66 && y <= 114 && x > 10 - XU && x < 254 + XU && !inE(x, y, 214 + XU, 72, 12, 5),
+    // the round tree on the right, and on wide screens more of them (x in units)
+    get trees(){ return [214 + SXU, ...[[520, 40], [640, 150], [700, -20]].filter(([w]) => roomFor(w)).map(([, x]) => spU(x))]; },
+    ok(x, y){ return y >= 66 && y <= 114 && x > 10 - XU && x < 254 + XU && !this.trees.some(tx => inE(x, y, tx, 72, 12, 5)); },
     back(c, t){
       skyGrad(c, 0, 58, ['#5aaee8', '#6cb9ec', '#80c4f0', '#96cff3', '#acd9f5', '#c2e3f8']);
       disc(c, 40, 16, 9, '#fff7d0'); disc(c, 40, 16, 7, '#fffbe8');
@@ -4732,11 +4767,11 @@ const SCENERY = {
       // grass texture: small two-blade clumps
       texture(c, 101, 62, 45, (x, y, i) => { R(c, x, y, 1, 1, '#76bd5c'); R(c, x + 1, y - 1, 1, 1, '#76bd5c'); R(c, x + 2, y, 1, 1, '#76bd5c'); });
     },
-    near(c){   // a round tree
-      toSide(c, 1, () => {
-        R(c, 212, 56, 4, 16, '#6b4428'); R(c, 214, 56, 2, 16, '#553520');
-        disc(c, 214, 50, 11, '#3f8f45'); disc(c, 216, 53, 8, '#347a3a', 6);
-        disc(c, 211, 47, 7, '#4fa555'); R(c, 207, 44, 3, 2, '#68bd6a');
+    near(c){   // round trees
+      this.trees.forEach(x => {
+        R(c, x - 2, 56, 4, 16, '#6b4428'); R(c, x, 56, 2, 16, '#553520');
+        disc(c, x, 50, 11, '#3f8f45'); disc(c, x + 2, 53, 8, '#347a3a', 6);
+        disc(c, x - 3, 47, 7, '#4fa555'); R(c, x - 7, 44, 3, 2, '#68bd6a');
       });
     },
     front(c, t){   // a few petals carried along by the breeze
@@ -4797,7 +4832,7 @@ const SCENERY = {
   forest: {
     sky: '#9fd8ee',
     top: 70, bot: 114, sleep: .15,
-    ok(x, y){ return y >= 70 && y <= 114 && x > 10 - XU && x < 254 + XU && !(x > 46 - XU && x < 92 - XU && y > 92 && y < 104); },
+    ok(x, y){ return y >= 70 && y <= 114 && x > 10 - XU && x < 254 + XU && !(x > 46 - SXU && x < 92 - SXU && y > 92 && y < 104); },
     // Silk webs: every 15-25 s a Bug type spins a web beside one of the big
     // trunks (spokes, then a spiral); it glistens for 20 s, then breaks away.
     webs: [], spin: null, nextWeb: 8,
@@ -4879,7 +4914,7 @@ const SCENERY = {
       if(x < 12 - XU || x > 254 + XU) return false;
       if(y >= 48 && y <= 68) return m.water;               // the sea: Water types only
       if(y > 68 && y < 76) return m.water && !m.seaOnly;   // the shoreline, crossed going in or out
-      return !m.seaOnly && y >= 76 && y <= 114 && !inE(x, y, 34 - XU, 108, 12, 5) && !(x > 182 + XU && x < 216 + XU && y > 98 && y < 116) && !inE(x, y, 150 + XU, 104, 6, 4);
+      return !m.seaOnly && y >= 76 && y <= 114 && !inE(x, y, 34 - SXU, 108, 12, 5) && !(x > 182 + SXU && x < 216 + SXU && y > 98 && y < 116) && !inE(x, y, 150 + SXU, 104, 6, 4);
     },
     // Beach ball: every 20-30 s two Pokémon on the sand bat a ball back and forth,
     // then one misses.
@@ -4970,7 +5005,7 @@ const SCENERY = {
   sunset: {
     sky: '#4a3a78',
     top: 72, bot: 114, sleep: .15,
-    ok: (x, y) => y >= 72 && y <= 114 && x > 10 - XU && x < 254 + XU && !inE(x, y, 46 - XU, 76, 8, 4),
+    ok: (x, y) => y >= 72 && y <= 114 && x > 10 - XU && x < 254 + XU && !inE(x, y, 46 - SXU, 76, 8, 4),
     // Gusts of wind: every 12-18 s a Flying type beats its wings and sends a gust rolling
     // across the hills (100 units a second): the long grass bends flat as it passes,
     // petals whirl up, and the windmill spins fast for 5 s. wa = the sails' angle.
@@ -5120,18 +5155,18 @@ const SCENERY = {
     sky: '#aebfde',
     top: 66, bot: 114, sleep: .1, prints: 'snow',
     // [x, y (base), size] in canvas pixels
-    get pines(){ return [[30, 104, 1.2], [58, 100, .9], [262, 103, 1], [380, 108, 1.3], [356, 100, .8]].map(([x, y, s]) => [x < 200 ? x - SX : x + SX, y, s]); },
-    onPond: (x, y) => inE(x, y, 80 - XU, 98, 36, 11),
+    get pines(){ return spreadPts([[30, 104, 1.2], [58, 100, .9], [262, 103, 1], [380, 108, 1.3], [356, 100, .8]], [[470, 150, 98, .7], [580, 6, 112, 1], [640, 310, 98, .75], [700, 392, 114, .9]]); },
+    onPond: (x, y) => inE(x, y, 80 - SXU, 98, 36, 11),
     // Ice types skate on the frozen pond; everyone else walks round it
     skating(m){ return !!m.ice && this.onPond(m.x, m.y); },
     ok(x, y, m){
-      if(!(y >= 66 && y <= 114 && x > 10 - XU && x < 254 + XU) || inE(x, y, 226 + XU, 92, 11, 5)) return false;
+      if(!(y >= 66 && y <= 114 && x > 10 - XU && x < 254 + XU) || inE(x, y, 226 + SXU, 92, 11, 5)) return false;
       if(this.pines.some(([cx, cy, sc]) => inE(x, y, cx / 1.5, cy / 1.5, 9 * sc, 4)) || this.built.some(b => inE(x, y, b.x, b.y, 8, 3.5))) return false;
       return this.onPond(x, y) ? !!(m && m.ice) : true;
     },
     // Ice types head out onto the pond more often than not
     spot(m){
-      if(m.ice && Math.random() < .6){ const a = rand(0, Math.PI * 2), q = Math.sqrt(Math.random()) * .8; return {x: 80 - XU + Math.cos(a) * 32 * q, y: 98 + Math.sin(a) * 9 * q}; }
+      if(m.ice && Math.random() < .6){ const a = rand(0, Math.PI * 2), q = Math.sqrt(Math.random()) * .8; return {x: 80 - SXU + Math.cos(a) * 32 * q, y: 98 + Math.sin(a) * 9 * q}; }
       return {x: rand(12 - XU, BW + XU - 12), y: rand(this.top, this.bot)};
     },
     // Building snowmen: now and then (every 15-20 s) one Pokémon pushes a snowball
@@ -5228,8 +5263,8 @@ const SCENERY = {
     sky: '#2b2438',
     top: 70, bot: 114, sleep: .15, night: .3,
     // [x, y (base), colour, RGB], in canvas pixels; Pokémon walk around all of them
-    get crystals(){ return [[54, 120, '#6fe3ff', '111,227,255'], [356, 112, '#c08bff', '192,139,255'], [190, 108, '#7ff5d2', '127,245,210'], [120, 170, '#c08bff', '192,139,255']].map(([x, ...r]) => [x < 200 ? x - SX : x + SX, ...r]); },
-    ok(x, y){ return y >= 70 && y <= 114 && x > 12 - XU && x < 254 + XU && !inE(x, y, 186 + XU, 100, 34, 10) && !this.crystals.some(([cx, cy]) => inE(x, y, cx / 1.5, cy / 1.5, 11, 5)); },
+    get crystals(){ return [[54, 120, '#6fe3ff', '111,227,255'], [356, 112, '#c08bff', '192,139,255'], [190, 108, '#7ff5d2', '127,245,210'], [120, 170, '#c08bff', '192,139,255']].map(([x, ...r]) => [sp(x), ...r]); },
+    ok(x, y){ return y >= 70 && y <= 114 && x > 12 - XU && x < 254 + XU && !inE(x, y, 186 + SXU, 100, 34, 10) && !this.crystals.some(([cx, cy]) => inE(x, y, cx / 1.5, cy / 1.5, 11, 5)); },
     // a crystal being mined flares up on each tap; mined shards glow faintly
     lights(t){
       const flare = i => this.flare && this.flare.i === i ? Math.max(0, 1 - (t - this.flare.at) / .25) : 0;
@@ -5309,7 +5344,7 @@ const SCENERY = {
       if(x < 12 - XU || x > 254 + XU) return false;
       if(y >= 52 && y <= 90) return m.water;
       if(y > 90 && y < 99) return m.water && !m.seaOnly;
-      return !m.seaOnly && y >= 99 && y <= 114 && !inE(x, y, 40 - XU, 103, 7, 3) && !inE(x, y, 220 + XU, 108, 8, 3);
+      return !m.seaOnly && y >= 99 && y <= 114 && !inE(x, y, 40 - SXU, 103, 7, 3) && !inE(x, y, 220 + SXU, 108, 8, 3);
     },
     back(c, t){
       skyGrad(c, 0, 46, ['#3f9ee6', '#5cb2ec', '#82c6f2', '#a8d8f6', '#c8e8f8']);
@@ -5358,8 +5393,9 @@ const SCENERY = {
     sky: '#050307', top: 46, bot: 114, sleep: .08, night: .3,
     get pools(){ return [[133, 81, 40, 8.5], [225 + SXU * .7, 60, 20, 5.3]]; },
     // basalt columns [x, y (base), width, height] and vents [x, y], in canvas pixels
-    get cols(){ return [[60, 112, 8, 26], [69, 115, 8, 18], [51, 117, 8, 13], [300, 156, 8, 30], [309, 159, 8, 21], [291, 161, 8, 15], [120, 84, 7, 14], [128, 86, 7, 20], [248, 82, 7, 12], [380, 130, 8, 22]].map(([x, ...r]) => [x < 200 ? x - SX : x + SX, ...r]); },
-    get vents(){ return [[100, 150], [262, 104], [370, 160]].map(([x, y]) => [x < 200 ? x - SX : x + SX, y]); },
+    get cols(){ return [[60, 112, 8, 26], [69, 115, 8, 18], [51, 117, 8, 13], [300, 156, 8, 30], [309, 159, 8, 21], [291, 161, 8, 15], [120, 84, 7, 14], [128, 86, 7, 20], [248, 82, 7, 12], [380, 130, 8, 22], ...[[520, 20, 150, 8, 20], [520, 28, 153, 8, 13], [640, 176, 166, 7, 16], [700, 396, 100, 7, 12]].filter(([w]) => roomFor(w)).map(([, ...p]) => p)]
+      .map(([x, ...r]) => { const a = [60, 124, 176, 248, 300, 380, 20, 396].reduce((b, v) => Math.abs(v - x) < Math.abs(b - x) ? v : b); return [x + sp(a) - a, ...r]; }); },   // each cluster moves as one
+    get vents(){ return spreadPts([[100, 150], [262, 104], [370, 160]]); },
     ripple: [LAVA_COLS[3], LAVA_COLS[1]],
     depth(x, y){ return lavaDepth(this.pools, x, y); },
     spot(m){ return lavaSpot(this, m); },
@@ -5715,15 +5751,19 @@ const SCENERY = {
   // weeping willow and an old well; Ghost types hover and pass through the stones
   // trailing wisps, and Dark types snuff out the lanterns.
   graveyard: planScene({key: 'graveyard', sky: '#120c24', yMin: 96, yMax: 172, dim: .3, sleep: .08,
-    stones: [[250, 106, 0], [340, 116, 2], [200, 122, 1], [300, 134, 3], [130, 136, 0], [230, 152, 1], [170, 166, 2], [50, 150, 3]],
-    lanterns: [[282, 124], [200, 144], [60, 166]], blocks: [[90, 112, 12, 4], [352, 158, 15, 5]], snuff: null,
+    // gravestones, lanterns, the willow and the well, spread out (with more of each on wide screens)
+    get stones(){ return spreadPts([[250, 106, 0], [340, 116, 2], [200, 122, 1], [300, 134, 3], [130, 136, 0], [230, 152, 1], [170, 166, 2], [50, 150, 3]],
+      [[470, 20, 126, 1], [520, 382, 104, 3], [580, 150, 104, 2], [640, 392, 166, 0], [700, 290, 168, 1]]); },
+    get lanterns(){ return spreadPts([[282, 124], [200, 144], [60, 166]], [[580, 24, 116], [700, 372, 138]]); },
+    get willowAt(){ return [sp(90), 112]; }, get wellAt(){ return [sp(352), 158]; },
+    get blocks(){ return [[...this.willowAt, 12, 4], [...this.wellAt, 15, 5]]; }, snuff: null,
     activities: [ACT.phase, ACT.snuff],
-    okPx(x, y, m, side){ if(m.ghost) return true; if(side) return true;
+    okPx(x, y, m){ if(m.ghost) return true;
       return !this.stones.some(([sx, sy]) => inE(x, y, sx, sy, 11, 4)) && !this.lanterns.some(([lx, ly]) => inE(x, y, lx, ly, 7, 3)) && !this.blocks.some(([bx, by, rx, ry]) => inE(x, y, bx, by, rx, ry)); },
     clear(){ this.snuff = null; },
     anim(c){ ART.moon.graveyard(c); },
     items(t){ return [...this.stones.map(([x, y, k]) => [y, c => ART.graveStone(c, x, y, k)]), ...this.lanterns.map(([x, y], i) => [y, c => ART.graveLantern(c, x, y, i, this)]),
-      [112, c => ART.willow(c, 90, 112, t)], [158, c => ART.well(c, 352, 158)]]; },
+      [112, c => ART.willow(c, ...this.willowAt, t)], [158, c => ART.well(c, ...this.wellAt)]]; },
     lights(t){ return this.lanterns.filter((l, i) => !(this.snuff && this.snuff.i === i)).map(([x, y], i) => [x, y - 20, 40 + 2 * Math.sin(t * 7 + i), '255,200,110', .45]); },
     front(c, t){ px(() => {
       SCENE.mons.filter(m => m.ready && m.ghost).forEach((m, j) => { for(let i = 0; i < 3; i++){ const a = t * 1.4 + i * 2.1 + j, h = headOf(m); c.globalAlpha = m.alpha ?? 1; wisp(c, h.x + Math.cos(a) * 14, h.y + 6 + Math.sin(a * 1.6) * 6, '120,170,255', .5); c.globalAlpha = 1; } });
@@ -5734,9 +5774,9 @@ const SCENERY = {
   // an island dais (a bridge joins it to the back rim, under the dragon pillar and
   // two blue braziers); a Dragon type climbs onto the dais and roars.
   peak: planScene({key: 'peak', sky: '#1e2a5a', yMin: 108, yMax: 168, sleep: .08,
-    crag: [200, 138], via: [200, 108], ways: [[60, 112], [340, 112]], blocks: ART.PK_BLOCKS, walk: ART.islandWalk([200, 136, 96, 20], [200, 138, 22, 6], [194, 106, 206, 136]),
+    crag: [200, 138], via: [200, 108], get ways(){ return [[sp(60), 112], [sp(340), 112]]; }, get blocks(){ return ART.pkBlocks(); }, walk: ART.islandWalk([200, 136, 96, 20], [200, 138, 22, 6], [194, 106, 206, 136]),
     activities: [ACT.roar], roar: -99,
-    okPx(x, y, m, side){ return x > 20 && this.walk(x, y) && (side || !this.blocks.some(([bx, by, rx, ry]) => inE(x, y, bx, by, rx, ry))); },
+    okPx(x, y){ return (x < sp(0) || x > sp(20)) && this.walk(x, y) && !this.blocks.some(([bx, by, rx, ry]) => inE(x, y, bx, by, rx, ry)); },
     clear(){ this.roar = -99; },
     anim(c, t){ const push = Math.max(0, 1 - (t - this.roar) / 2), cx = this.crag[0], w = 400 + 2 * OX;   // the sea of clouds below the edge, pushed back by a roar
       c.fillStyle = 'rgba(240,236,255,.92)'; c.fillRect(-OX, 175, w, 5);
@@ -5752,15 +5792,15 @@ const SCENERY = {
   // channels, Ghost types call up marsh lights (the lanterns flicker green), Poison types ooze
   // sludge pools that bubble, fume and wilt the reeds.
   swamp: planScene({key: 'swamp', sky: '#161a12', yMin: 76, yMax: 172, sleep: .1, dim: .08,
-    water: [340, 140, 36, 14], blocks: ART.SW_BLOCKS, sludge: [], wisps: null, rings: [], swim: [], kick: -9, wader: null,
-    loop: [[70, 140], [110, 108], [230, 100], [340, 128], [300, 162], [200, 164], [100, 160]],
+    get water(){ return [sp(340), 140, 36, 14]; }, get blocks(){ return ART.swL().blocks; }, sludge: [], wisps: null, rings: [], swim: [], kick: -9, wader: null,
+    get loop(){ return spreadPts([[70, 140], [110, 108], [230, 100], [340, 128], [300, 162], [200, 164], [100, 160]]); },
     activities: [ACT.marsh, ACT.sludge, ACT.wade], ripple: ['#90ac44', '#4e7020'],
-    okPx(x, y, m, side){ if(m.ghost) return true; const free = side || !this.blocks.some(([bx, by, rx, ry]) => inE(x, y, bx, by, rx, ry));
+    okPx(x, y, m){ if(m.ghost) return true; const free = !this.blocks.some(([bx, by, rx, ry]) => inE(x, y, bx, by, rx, ry));
       if(ART.swWet(x, y, 4, 3) && !ART.swDry(x, y)) return !!m.water && free;
-      return free && (side || !this.sludge.some(o => !o.gone && inE(x, y, o.x, o.y, this.sr(o) + 3, this.sr(o) * .4 + 2))); },
-    depth(x, y){ const X = fold(x * 1.5), Y = y * 1.5; if(ART.swDry(X, Y)) return 0; const [px, py, rx, ry] = ART.SW_POOL, [ix, iy, irx, iry] = ART.SW_ISLE, k = ((X - px) / rx) ** 2 + ((Y - py) / ry) ** 2;
+      return free && !this.sludge.some(o => !o.gone && inE(x, y, o.x, o.y, this.sr(o) + 3, this.sr(o) * .4 + 2)); },
+    depth(x, y){ const X = x * 1.5, Y = y * 1.5, L = ART.swL(); if(ART.swDry(X, Y)) return 0; const [px, py, rx, ry] = L.pool, [ix, iy, irx, iry] = L.isles[0], k = ((X - px) / rx) ** 2 + ((Y - py) / ry) ** 2;
       return k < 1 ? Math.max(0, Math.min(1, (1 - Math.sqrt(k)) * 4, (Math.hypot((X - ix) / irx, (Y - iy) / iry) - 1) * 4)) : 0; },
-    bank(){ const a = rand(-1.3, 1.3); return [210 + Math.cos(a) * 74, 132 + Math.sin(a) * 14]; },   // where the others watch the marsh lights from (the island)
+    bank(){ const a = rand(-1.3, 1.3), [ix, iy, rx] = ART.swL().isles[0]; return [ix + Math.cos(a) * rx * .8, iy + Math.sin(a) * 14]; },   // where the others watch the marsh lights from (the island)
     sr(o){ return Math.min(11, 4 + (this.t - o.at) * 3.5); },
     clear(){ this.sludge = []; this.wisps = null; this.rings = []; this.swim = []; this.kick = -9; this.wader = null; },
     every(t){ this.sludge = this.sludge.filter(o => t - o.at < 22 && !(o.gone && t - o.gone > 1.5));
@@ -5768,7 +5808,7 @@ const SCENERY = {
       this.rings = this.rings.filter(r => t - r.at < 1.3 && r.at <= t);
       this.swim = SCENE.mons.filter(m => m.ready && !m.ghost && inWater(m)).map(m => { const x = m.x * 1.5, y = m.y * 1.5, gap = m === this.wader ? .3 : m.act && m.act.kind === 'walk' ? .6 : 1.4;   // rings spread behind swimmers
         if(!(m.ringAt <= t) || t - m.ringAt > gap){ m.ringAt = t; this.rings.push({x, y, at: t}); }
-        if(Math.hypot(fold(x) - 104, y - 152) < 26 && t - this.kick > 2.5) this.kick = t; return [x, y]; }); },
+        const [cx, cy] = ART.swL().canoe; if(Math.hypot(x - cx, y - cy) < 26 && t - this.kick > 2.5) this.kick = t; return [x, y]; }); },
     anim(c, t){ ART.swAnim(c, t, this, OX); },
     items(t){ return ART.swItems(t, this); },
     lights(t){ return ART.swLights(t, this); },
@@ -5777,27 +5817,30 @@ const SCENERY = {
   // tied with a sacred rope. Stepping stones lead in from the front right to a small stone shrine, with
   // a water basin, a rack of prayer plaques, paper charms, a great golden maple, shafts of light and motes.
   shrine: planScene({key: 'shrine', sky: '#e4bc6c', yMin: 108, yMax: 172, sleep: .12, ...shrineState(),
-    lanterns: [[150, 122], [252, 122]], bell: [376, 160], basin: [124, 142], ema: [346, 120], charms: [150, 170], maple: [58, 152, 1.3],
-    blocks: [[200, 112, 24, 5], [168, 110, 10, 3], [234, 110, 10, 3], [124, 142, 15, 4], [346, 120, 17, 3], [150, 170, 14, 3], [58, 152, 9, 3]],
+    // the hokora and its two lanterns stay in the middle; the rest spread out on wide screens, with more on the widest
+    get lanterns(){ return [[150, 122], [252, 122], ...spreadPts([], [[580, 22, 134], [700, 382, 140]])]; }, get bell(){ return [sp(376), 160]; },
+    get basin(){ return [sp(124), 142]; }, get ema(){ return [sp(346), 120]; }, get charms(){ return spreadPts([[150, 170]], [[520, 300, 172]]); },
+    get maples(){ return spreadPts([[58, 152, 1.3]], [[470, 334, 176, .8], [640, 6, 118, .7]]); }, get maple(){ return this.maples[0]; },
+    get blocks(){ return [[200, 112, 24, 5], [168, 110, 10, 3], [234, 110, 10, 3], [...this.basin, 15, 4], [...this.ema, 17, 3], ...this.charms.map(([x, y]) => [x, y, 14, 3]), ...this.maples.map(([x, y, s]) => [x, y, Math.round(7 * s), 3])]; },
     activities: [ACT.stones, ACT.bell, ACT.sparkle],
-    okPx(x, y, m, side){ return side || shrineOk(this, x, y); },
+    okPx(x, y){ return shrineOk(this, x, y); },
     clear(){ Object.assign(this, shrineState()); },
     burst(t){ return this.fairyGlow > 0 ? Math.max(0, 1 - (t - this.fairyGlow) / 6) : 0; },   // the maple's glow after the Fairy's sparkle
     anim(c, t){ ART.shrineGroveAnim(c, t, this, OX); shrineUnder(this, c, t); },
-    items(t){ const [bx, by] = this.basin, [ex, ey] = this.ema, [cx, cy] = this.charms, [mx, my, ms] = this.maple, sway = this.gust ? Math.max(0, 1 - (t - this.gust) / 2) : 0;
+    items(t){ const [bx, by] = this.basin, [ex, ey] = this.ema, sway = this.gust ? Math.max(0, 1 - (t - this.gust) / 2) : 0;
       return [[112, c => ART.hokora(c, 200, 112)], ...this.lanterns.map(([x, y]) => [y, c => ART.stoneLantern(c, x, y, this)]), [this.bell[1], c => ART.bellFrame(c, this.bell[0], this.bell[1], this)],
-        [by, c => ART.shBasin(c, bx, by, this, t)], [ey, c => ART.shEma(c, ex, ey, this, t)], [cy, c => ART.shCharms(c, cx, cy, this, t)], [my, c => ART.shMaple(c, mx, my, ms, t, this.burst(t), sway)]]; },
-    lights(t){ const [mx, my, ms] = this.maple, L = [...this.lanterns.map(([x, y]) => shrineLanternGlow(this, x, y)), [200, 101, 12, '255,214,122', .4]], b = this.burst(t);
-      if(b > 0) L.push([mx, my - 34 * ms, 30 * ms, '255,210,90', .35 * b]); return L; },
+        [by, c => ART.shBasin(c, bx, by, this, t)], [ey, c => ART.shEma(c, ex, ey, this, t)], ...this.charms.map(([cx, cy]) => [cy, c => ART.shCharms(c, cx, cy, this, t)]), ...this.maples.map(([mx, my, ms]) => [my, c => ART.shMaple(c, mx, my, ms, t, this.burst(t), sway)])]; },
+    lights(t){ const L = [...this.lanterns.map(([x, y]) => shrineLanternGlow(this, x, y)), [200, 101, 12, '255,214,122', .4]], b = this.burst(t);
+      if(b > 0) this.maples.forEach(([mx, my, ms]) => L.push([mx, my - 34 * ms, 30 * ms, '255,210,90', .35 * b])); return L; },
     front(c, t){ px(() => shrineFront(this, c, t)); }}),
   // Quarry: a busy working quarry in a golden dust storm: a timber-framed mine tunnel in the hillside,
   // scaffolding on the fresh-cut face, a tall derrick, a stone saw, stacks of cut stone and a spoil heap.
   // Ground types tunnel and Rock types smash the boulders, both throwing up dust; Steel types lay a
   // track, then the derrick lowers a cut block into the cart and it rolls away.
   quarry: planScene({key: 'quarry', sky: '#7a4a34', yMin: 106, yMax: 172, sleep: .1,
-    boulders: [[60, 142, 10], [250, 116, 11], [344, 158, 10]], rail: [134, 130, 330], blocks: ART.QK_BLOCKS, ridges: [], Q: {broken: [], cracks: [], hit: null, rail: 0, cart: 0, sc: {rock: ART.QK_ROCK}, puffs: []},
+    get boulders(){ return spreadPts([[60, 142, 10], [250, 116, 11], [344, 158, 10]]); }, rail: [134, 130, 330], get blocks(){ return ART.qkBlocks(); }, ridges: [], Q: {broken: [], cracks: [], hit: null, rail: 0, cart: 0, sc: {rock: ART.QK_ROCK}, puffs: []},
     activities: [ACT.tunnel, ACT.boulder, ACT.rails],
-    okPx(x, y, m, side){ if(m.under) return true; return side || (!this.boulders.some(([bx, by, r], i) => !this.Q.broken[i] && inE(x, y, bx, by, r + 4, 5)) && !this.blocks.some(([bx, by, rx, ry]) => inE(x, y, bx, by, rx, ry))); },
+    okPx(x, y, m){ if(m.under) return true; return !this.boulders.some(([bx, by, r], i) => !this.Q.broken[i] && inE(x, y, bx, by, r + 4, 5)) && !this.blocks.some(([bx, by, rx, ry]) => inE(x, y, bx, by, rx, ry)); },
     clear(){ this.ridges = []; this.Q = {broken: [], cracks: [], hit: null, rail: 0, cart: 0, sc: {rock: ART.QK_ROCK}, puffs: []}; },
     puff(x, y, t, s){ this.Q.puffs = [...this.Q.puffs.filter(o => t - o.at < 3), {x, y, at: t, s}].slice(-8); },   // a cloud of dust (a smashed boulder, a tunnel)
     every(t){ this.ridges = this.ridges.filter(o => t - o.at < 8); if(this.Q.cart && t - this.Q.cart > 17){ this.Q.cart = 0; this.Q.rail = 0; } },
@@ -6406,7 +6449,7 @@ function fitSceneCanvas(){
   }
   const s = Math.min(w / SCENE_W, h / SCENE_H);   // screen px per canvas px
   CW = Math.round(w / s); CH = Math.round(h / s);
-  OX = Math.floor((CW - SCENE_W) / 2); OY = CH - SCENE_H; XU = OX / U; SX = OX; SXU = XU;
+  OX = Math.floor((CW - SCENE_W) / 2); OY = CH - SCENE_H; XU = OX / U; SX = Math.min(OX, (SPREAD_MAX - SCENE_W) / 2); SXU = SX / U; K = 1 + SX / 200;
   if(sceneCanvas.width !== CW || sceneCanvas.height !== CH){ sceneCanvas.width = CW; sceneCanvas.height = CH; sceneCtx.imageSmoothingEnabled = false; }
   Object.assign(sceneCanvas.style, {width: `${w}px`, height: `${h}px`, aspectRatio: 'auto'});
 }

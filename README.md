@@ -562,10 +562,17 @@ random team and scene; changing one keeps the other.
     mud bath and comes out spotted.
   - **Arena:** a Fighting type chops through a stack of boards.
 - **The newer scenes** (Graveyard, Peak, Swamp, Shrine, Quarry) are
-  drawn in canvas pixels on a 400 × 180 plan. On a wider screen the plan's
-  outer strips are mirrored out to the sides, and walking there works as at the
-  mirrored spot. Their art and activities are in the `newer scenes` blocks of
-  the template's script (`ART`, `ACT`, `planScene`).
+  drawn in canvas pixels on a 400 × 180 plan. Their art and activities are in
+  the `newer scenes` blocks of the template's script (`ART`, `ACT`, `planScene`).
+- **Wide screens.** At phone width (400 canvas px) every scene looks as it was
+  designed. On a wider screen the scene spreads out, up to 720 canvas px:
+  ground shapes (the Swamp's pool and island, paths, fences) stretch, and props
+  keep their size but move apart (`sp(x)` in canvas px, `spU(x)` in units;
+  `K` is the stretch). More props appear as the width passes 470, 520, 580, 640
+  and 700 (`spreadPts` and `roomFor`). Past 720 the background simply carries
+  on to the edges (`SPREAD_MAX`). Activities, blocked spots and water follow
+  the spread positions. The older scenes' side landmarks (`toSide`) also stop
+  moving out at 720.
 - **Graveyard:** Ghost types hover, trailing blue wisps. Every few seconds one
   fades out, floats straight through the gravestones and fades back in
   somewhere else. A Dark type creeps up to a lantern: it goes out and darkness
