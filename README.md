@@ -467,7 +467,7 @@ random team and scene; changing one keeps the other.
 | Arena | An indoor dojo with a raised tatami ring, a crowd in silhouette on two balconies, camera flashes and paper lanterns |
 | Graveyard | A moonlit churchyard: a dirt path winds in through the gate past a weeping willow and an old well, between gravestones and lanterns |
 | Peak | A stormy old battlefield on a summit above a sea of clouds: broken columns round a smooth steaming crater, an island dais, a dragon pillar and two blue flames in iron braziers, under four carved rock spires (a ruined watchtower, a stairway, a dragon head and claw marks), with a half-buried dragon skull, spears, shields, a war standard, mist and wind |
-| Swamp | Murky bog water under a hazy sky, a boardwalk out to a hut on stilts, cattails and drifting mist |
+| Swamp | One big island in a murky olive bog under a dark sky: cypress trees with hanging moss in the channels, a hut on stilts with a canoe, lanterns and crates, and drifting mist |
 | Shrine | A clearing at the roots of a giant roped tree, with a moss-roofed stone shrine, stone lanterns, a bell, and shafts of light |
 | Quarry | A busy working quarry in a golden dust storm: a timber-framed mine tunnel with scaffolding on the cut rock face, a tall derrick swinging a cut block, a stone saw, stacks of cut stone, crates and timber, a spoil heap, three boulders, and dust and grit blowing across |
 
@@ -574,11 +574,15 @@ random team and scene; changing one keeps the other.
   Shockwaves ring out, pebbles fall, the clouds below are pushed back,
   the braziers' blue flames burst up to three times their height, the
   runes on the dais and the carved dragon's eye flare, and everyone else jumps.
-- **Swamp:** Water types wade in the bog and Ghost types hover over it. A
-  Ghost type drifts out over the water and pale marsh lights blink on round
-  it while up to three others watch from the bank. A Poison type oozes a pool
-  of purple sludge onto the bank. It bubbles and seeps away after 22 seconds,
-  three at most, and everyone walks round it.
+- **Swamp:** Water types swim in the channels and Ghost types hover over
+  them. A Water type swims a stretch of the loop round the island: rings
+  spread behind it, the lily pads bob and the canoe rocks as it passes. A
+  Ghost type drifts out over the water and calls up marsh lights: the water
+  glows under them, the mist swirls in, the lanterns flicker green, the
+  others hop and up to three watch from the island. When it ends the lights
+  scatter and fade. A Poison type oozes a pool of purple sludge onto the
+  bank. It bubbles and gives off fumes, nearby reeds wilt, and it seeps away
+  after 22 seconds, three at most. Everyone walks round it.
 - **Shrine:** a Psychic type makes pebbles lift, circle it and settle
   in a ring. A Steel type swings into the bell: it rings in waves, petals
   drift down and everyone turns to look. A Fairy type twirls in sparkles:

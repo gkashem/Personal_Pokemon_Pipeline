@@ -3810,7 +3810,7 @@ const SCENE_LOOK = {
   arena:    {hz: 76, haze: '#6a4428',                   grade: '255,190,120', glow: .04},
   graveyard: {hz: 92, haze: '#3a2456',                  grade: '120,110,220', glow: .04},
   peak:      {hz: 104, haze: '#a8a0d0',                 grade: '170,150,255', glow: .04},
-  swamp:     {hz: 70, haze: '#7a866a',                  grade: '150,200,120', glow: .03},
+  swamp:     {hz: 70, haze: '#3a3e26',                  grade: '104,112,84', glow: .03},
   shrine:    {hz: 96, haze: '#b8dc8c', sun: [150, 0],   grade: '255,240,170', glow: .04, sunA: .05},
   quarry:    {hz: 100, haze: '#c08a58', sun: [332, 46],  grade: '255,170,100', glow: .03, sunA: .05},
 };
@@ -3996,18 +3996,113 @@ const ART = (() => {
   function crater(c, x, y, rx, ry){ c.fillStyle = '#7a7094'; disc(c, x, y, rx, ry); c.fillStyle = '#3a3450'; disc(c, x, y + 1, rx - 6, ry - 3); c.fillStyle = '#2a2440'; disc(c, x, y + 4, rx * .8, ry * .65); c.fillStyle = '#221c36'; disc(c, x, y + 7, rx * .6, ry * .43);
     for(let k = 0; k < 30; k++){ const a = Math.PI + k / 30 * Math.PI; c.fillStyle = '#4a4262'; c.fillRect(Math.round(x + Math.cos(a) * (rx - 10)), Math.round(y + 1 + Math.sin(a) * (ry - 5)), 1, 5); } }
   function steam(c, t, x, y){ for(let i = 0; i < 5; i++){ const p = (t * .15 + i / 5) % 1; c.fillStyle = `rgba(220,210,240,${(.25 * (1 - p)).toFixed(2)})`; disc(c, x - 30 + i * 14 + Math.sin(p * 6 + i) * 4, y - p * 40, 4 + p * 8, 2 + p * 3); } }
-  function swampSky(c){ grad(c, 0, 70, ['#3a4a3a', '#566650', '#7a866a', '#9aa486']); c.fillStyle = '#4a5440'; for(let x = 0; x < W; x++){ const t = Math.round(60 - Math.sin(x / 40) * 4); c.fillRect(x, t, 1, 72 - t); } }
-  function deadTree(c, x, y, h){ c.fillStyle = '#2e2e24'; c.fillRect(x, y - h, 3, h); line(c, x, y - h * .6, x - 9, y - h * .9); line(c, x + 2, y - h * .7, x + 11, y - h); }
-  function bogPool(c, x, y, rx, ry){ c.fillStyle = '#3a3226'; disc(c, x, y, rx + 4, ry + 3); c.fillStyle = '#3e5a32'; disc(c, x, y, rx, ry); c.fillStyle = '#34502c'; disc(c, x, y, rx * .7, ry * .6); }
-  function cattails(c, x, y){ for(let k = -2; k <= 2; k++){ c.fillStyle = '#3a6a34'; c.fillRect(x + k * 2, y - 9 - Math.abs(k), 1, 9 + Math.abs(k)); } c.fillStyle = '#6a4228'; c.fillRect(x - 1, y - 14, 2, 4); }
-  function lilies(c, pts){ c.fillStyle = '#5a8a3a'; pts.forEach(([x, y]) => { disc(c, x, y, 3, 1); }); }
   const segD = (x, y, [ax, ay], [bx, by]) => { const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy))); return Math.hypot(x - ax - t * dx, y - ay - t * dy); };
-  function drawBoards(c, segs, rects = []){ segs.forEach(([a, b]) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3); for(let k = 0; k <= n; k++){ const x = a[0] + (b[0] - a[0]) * k / n, y = a[1] + (b[1] - a[1]) * k / n; c.fillStyle = k % 2 ? '#7a5a38' : '#6a4a2a'; c.fillRect(Math.round(x) - 4, Math.round(y) - 1, 9, 3); if(k % 6 === 0){ c.fillStyle = '#3a2a1a'; c.fillRect(Math.round(x) - 4, Math.round(y) + 2, 1, 4); c.fillRect(Math.round(x) + 4, Math.round(y) + 2, 1, 4); } } });
-    rects.forEach(([x0, y0, x1, y1]) => { for(let y = y0; y <= y1; y += 3){ c.fillStyle = (y / 3) % 2 ? '#7a5a38' : '#6a4a2a'; c.fillRect(x0, y, x1 - x0, 3); } c.fillStyle = '#3a2a1a'; [x0, x1 - 1].forEach(x => c.fillRect(x, y1 + 3, 1, 5)); }); }
-  const onBoards = (x, y, segs, rects = []) => segs.some(([a, b]) => segD(x, y, a, b) <= 4) || rects.some(([x0, y0, x1, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1);
-  const swampBase = (c, trees) => { swampSky(c); trees.forEach(([x, y, h]) => deadTree(c, x, y, h)); grad(c, 70, H, ['#4c5832', '#56603a', '#5e6a3e']); };
-  function hut(c, x, y){ c.fillStyle = '#3a2a1a'; [-14, -4, 6, 14].forEach(dx => c.fillRect(x + dx, y, 2, 8)); c.fillStyle = '#6a4a2a'; c.fillRect(x - 16, y - 20, 32, 20); c.fillStyle = '#7a5a38'; for(let k = 0; k < 32; k += 4) c.fillRect(x - 16 + k, y - 20, 1, 20); c.fillStyle = '#1a1612'; c.fillRect(x - 4, y - 13, 8, 13);
-    tri(c, '#5a6a3a', x, y - 19, 42, 12); c.fillStyle = '#ffd67a'; c.fillRect(x + 8, y - 14, 4, 4); }
+  // ----- Swamp: one big island in a murky olive bog; cypress trees stand in the channels round it -----
+  const SW0 = {sky: ['#0e100c', '#1c2018', '#2c3020', '#3a3e26', '#4a4a2a'], far: '#161a12', ground: ['#24221c', '#2a2620', '#2e2a22'], speck: ['#1e1c16', '#3a3628'], mud: '#14120c',
+    water: ['#4e7020', '#42601a', '#364e16'], sheen: '#90ac44', trunk: ['#121410', '#22241c'], leaf: ['#1a1e14', '#24281a', '#30341e'], moss: ['#3e4a2a', '#56603a'],
+    reed: ['#3a4a24', '#4a3420'], lily: '#5a5a26', wood: ['#22180e', '#3a2a1e', '#4a382a'], wall: ['#3a2a1e', '#4a382a'], roof: '#2e3420', win: '#e8e890', bubble: ['#a8c860', '#d8e8a0']};
+  const toHex = a => '#' + a.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+  const shade = (h, k) => toHex(hex(h).map(v => v * k));
+  // the things drawn each frame get the same murk the plan gets (a fifth of the way to a dark olive)
+  const murk = h => toHex(hex(h).map((v, i) => v * .8 + [16, 20, 10][i] * .2));
+  const SW = Object.fromEntries(Object.entries(SW0).map(([k, v]) => [k, Array.isArray(v) ? v.map(murk) : murk(v)]));
+  const SW_POOL = [200, 132, 214, 46], SW_ISLE = [210, 132, 92, 20], SW_LOGS = [[[150, 116], [132, 88]], [[290, 142], [330, 172]]];
+  const SW_TREES = [[160, 131, 1.3], [40, 140, .9], [372, 110, .9], [300, 98, .7]], SW_LAMPS = [[180, 120], [292, 130], [160, 146]];
+  const SW_LILIES = [[60, 120], [346, 150], [90, 162], [330, 104]], SW_REEDS = [[124, 134], [298, 138], [200, 150], [40, 100], [372, 164]];
+  const SW_HUT = [252, 128], SW_CANOE = [104, 152, 130, 142], SW_ROD = [124, 128, 96, 118];
+  const SW_BLOCKS = [[252, 128, 20, 3], [160, 131, 12, 4], [278, 132, 7, 3], [226, 130, 5, 2], [40, 140, 10, 4], [372, 110, 9, 3], [300, 98, 7, 3]];   // the hut, crates and tree trunks
+  const swWet = (x, y, a = 0, b = 0) => inE(x, y, SW_POOL[0], SW_POOL[1], SW_POOL[2] + a, SW_POOL[3] + b);
+  const swDry = (x, y) => inE(x, y, ...SW_ISLE) || SW_LOGS.some(([a, b]) => segD(x, y, a, b) <= 4);   // the island and the two logs
+  const swOpen = (x, y) => { const f = fold(x); return swWet(f, y) && !swDry(f, y); };
+  const swGreen = (S, t) => !!(S.wisps && t - S.wisps.at > .6 && (!S.wisps.end || t - S.wisps.end < 1));   // the lanterns turn green while the marsh lights are out
+  function swDead(c, x, y, h){ const m = SW0; c.fillStyle = m.trunk[0]; c.fillRect(x, y - h, 3, h); line(c, x, y - h * .6, x - 9, y - h * .9); line(c, x + 2, y - h * .7, x + 11, y - h);
+    c.fillStyle = m.moss[0]; [[x - 8, y - h * .88], [x + 10, y - h * .98], [x - 4, y - h * .74]].forEach(([a, b], i) => c.fillRect(Math.round(a), Math.round(b), 1, 3 + i * 2)); }
+  function swampPlan(c){ const m = SW0;
+    grad(c, 0, 74, m.sky);
+    c.fillStyle = m.far; for(let x = 0; x < W; x++){ const t = Math.round(60 - Math.sin(x / 40) * 4); c.fillRect(x, t, 1, 74 - t); }
+    for(let i = 0; i < 16; i++){ const x = Math.round(i * 26 + hash(i, 5) * 14), h = Math.round(12 + hash(i, 6) * 16), base = 64; c.fillRect(x, base - h, 2, h); disc(c, x + 1, base - h, 6 + hash(i, 4) * 5, 2.5); for(let k = -4; k <= 4; k += 2) c.fillRect(x + k, base - h + 2, 1, 2 + Math.round(hash(i, k + 9) * 4)); }
+    [[100, 72, 30], [260, 70, 24]].forEach(([x, y, h]) => swDead(c, x, y, h));
+    grad(c, 70, H, m.ground); for(let i = 0; i < 70; i++){ c.fillStyle = m.speck[i % 2]; c.fillRect(Math.round(hash(i, 63) * W), Math.round(74 + hash(i, 64) * 104), 2, 1); }
+    // the water in three smooth bands, shallow at the edges, with a mud rim (past the edges it's the mirrored copy)
+    const img = c.getImageData(0, 70, W, H - 70), d = img.data, cols = m.water.map(hex), mud = hex(m.mud), wet = (x, y) => swWet(x < 0 ? -x : x >= W ? 2 * W - x : x, y);
+    const put = (x, y, col) => { const i = ((y - 70) * W + x) * 4; d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; };
+    for(let y = 72; y < H; y++) for(let x = 0; x < W; x++){ if(!wet(x, y)){ if(wet(x, y + 1) || wet(x, y - 2) || wet(x - 2, y) || wet(x + 2, y)) put(x, y, mud); continue; }
+      const a = wet(x - 9, y) && wet(x + 9, y) && wet(x, y - 4) && wet(x, y + 4), b = a && wet(x - 22, y) && wet(x + 22, y) && wet(x, y - 8) && wet(x, y + 8); put(x, y, cols[!a ? 0 : !b ? 1 : 2]); }
+    c.putImageData(img, 0, 70);
+    c.fillStyle = m.sheen; for(let i = 0; i < 70; i++){ const x = Math.round(hash(i, 21) * W), y = Math.round(78 + hash(i, 22) * 98); if(wet(x, y) && wet(x + 7, y) && !swDry(x, y) && !swDry(x + 7, y)) c.fillRect(x, y, 3 + Math.round(hash(i, 23) * 4), 1); }
+    const [ix, iy, rx, ry] = SW_ISLE; c.fillStyle = m.mud; disc(c, ix, iy + 1, rx + 3, ry + 2); c.fillStyle = m.ground[1]; disc(c, ix, iy, rx, ry); c.fillStyle = m.ground[2]; disc(c, ix - rx * .3, iy - ry * .3, rx * .5, ry * .4);
+    for(let i = 0; i < 14; i++){ c.fillStyle = m.speck[i % 2]; c.fillRect(Math.round(ix + (hash(i, ix) - .5) * rx * 1.3), Math.round(iy + (hash(ix, i) - .5) * ry * 1.1), 2, 1); }
+    SW_LOGS.forEach(([a, b]) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3);   // fallen logs over the channels
+      for(let k = 0; k <= n; k++){ const x = Math.round(a[0] + (b[0] - a[0]) * k / n), y = Math.round(a[1] + (b[1] - a[1]) * k / n); c.fillStyle = m.wood[0]; c.fillRect(x - 3, y, 7, 3); c.fillStyle = m.wood[1]; c.fillRect(x - 3, y - 2, 7, 2); c.fillStyle = m.wood[2]; c.fillRect(x - 3, y - 2, 7, 1); }
+      c.fillStyle = m.leaf[1]; c.fillRect(Math.round((a[0] + b[0]) / 2) - 3, Math.round((a[1] + b[1]) / 2) - 3, 6, 1); });
+    c.fillStyle = 'rgba(16,20,10,.2)'; c.fillRect(0, 0, W, H); }
+  // a bald cypress: flared base, knees poking out of the water, a flat crown and hanging moss that sways
+  function cypress(c, x, y, s, t){ const m = SW, R = v => Math.round(v * s), [dk, hi] = m.trunk;
+    c.fillStyle = 'rgba(0,0,0,.22)'; disc(c, x + 2, y + 1, R(20), 3);
+    [-20, -13, 15, 22].forEach((dx, i) => tri(c, dk, x + R(dx), y + 2, 4, 4 + (i % 2) * 2));
+    c.fillStyle = dk; for(let i = 0; i < R(16); i++){ const w = R(4) + Math.round((1 - i / R(16)) ** 2 * R(11)); c.fillRect(x - w, y - i, 2 * w + 1, 1); }
+    c.fillRect(x - R(4), y - R(58), 2 * R(4) + 1, R(44)); c.fillStyle = hi; c.fillRect(x - R(4), y - R(58), 2, R(52)); for(let i = 0; i < R(14); i += 3) c.fillRect(x - R(4) - Math.round((1 - i / R(16)) ** 2 * R(11)), y - i, 2, 1);
+    c.fillStyle = dk; line(c, x, y - R(40), x - R(18), y - R(50)); line(c, x + 1, y - R(46), x + R(20), y - R(54));
+    const [l0, l1, l2] = m.leaf; c.fillStyle = l0; disc(c, x, y - R(62), R(26), R(7)); disc(c, x - R(18), y - R(50), R(12), R(4)); disc(c, x + R(20), y - R(54), R(13), R(4));
+    c.fillStyle = l1; disc(c, x - R(5), y - R(65), R(18), R(5)); disc(c, x - R(20), y - R(52), R(8), R(3)); disc(c, x + R(17), y - R(56), R(9), R(3)); c.fillStyle = l2; disc(c, x - R(11), y - R(68), R(9), R(2));
+    for(let k = -R(30); k <= R(30); k += 3){ const len = R(6) + Math.round(hash(k, x) * R(16)); if(len < 3) continue; const sway = Math.sin(t * 1.1 + k * .3) * 1.2, top = y - R(58) + Math.round(Math.abs(k) * .12);
+      for(let i = 0; i < len; i++){ c.fillStyle = m.moss[(i + k) & 1]; c.fillRect(Math.round(x + k + sway * i / len), top + i, 1, 1); } } }
+  // the hut on stilts, busy: a net drying on the wall, moss off the eaves, a lantern by the door
+  function swHut(c, t, S){ const m = SW, [x, y] = SW_HUT, [w0, w1] = m.wall;
+    c.fillStyle = m.wood[0]; [-14, -4, 6, 14].forEach(dx => c.fillRect(x + dx, y, 2, 9));
+    c.fillStyle = w0; c.fillRect(x - 16, y - 20, 32, 20); c.fillStyle = w1; for(let k = 0; k < 32; k += 4) c.fillRect(x - 16 + k, y - 20, 1, 20); c.fillStyle = shade(w0, .7); c.fillRect(x + 14, y - 20, 2, 20);
+    c.fillStyle = '#1a1612'; c.fillRect(x - 4, y - 13, 8, 13); c.fillStyle = m.win; c.fillRect(x + 8, y - 14, 4, 4);
+    tri(c, m.roof, x, y - 19, 42, 12); c.fillStyle = shade(m.roof, .7); c.fillRect(x - 21, y - 19, 42, 1);
+    c.fillStyle = 'rgba(210,200,170,.5)'; for(let k = 0; k < 12; k += 3){ line(c, x - 15 + k, y - 17, x - 9 + k, y - 7); line(c, x - 9 + k, y - 17, x - 15 + k, y - 7); }
+    for(let k = -20; k <= 20; k += 3){ const len = 2 + Math.round(hash(k, y) * 4); c.fillStyle = m.moss[k & 1]; c.fillRect(x + k, y - 18, 1, len); }
+    c.fillStyle = '#2a2a2a'; c.fillRect(x - 8, y - 16, 3, 4); c.fillStyle = swGreen(S, t) ? '#9af0c8' : m.win; c.fillRect(x - 7, y - 15, 1, 2); }
+  function crate(c, x, y){ const m = SW; c.fillStyle = m.wood[0]; c.fillRect(x - 6, y - 9, 12, 9); c.fillStyle = m.wood[2]; c.fillRect(x - 5, y - 8, 10, 7); c.fillStyle = m.wood[0]; line(c, x - 5, y - 8, x + 4, y - 2); c.fillRect(x - 6, y - 5, 12, 1); }
+  function barrel(c, x, y){ const m = SW; c.fillStyle = m.wood[1]; c.fillRect(x - 4, y - 10, 8, 10); c.fillStyle = m.wood[2]; c.fillRect(x - 3, y - 10, 2, 10); c.fillStyle = '#2a2a2a'; c.fillRect(x - 4, y - 8, 8, 1); c.fillRect(x - 4, y - 3, 8, 1); }
+  function lampPost(c, x, y, S, t, i){ const g = swGreen(S, t), on = !g || Math.sin(t * 23 + i * 2) > -.5; c.fillStyle = SW.wood[0]; c.fillRect(x, y - 18, 2, 18); c.fillRect(x, y - 18, 6, 1);
+    c.fillStyle = '#2a2a2a'; c.fillRect(x + 3, y - 17, 4, 5); c.fillStyle = on ? (g ? '#9af0c8' : '#ffd67a') : '#3a3a3a'; c.fillRect(x + 4, y - 16, 2, 3); }
+  function reeds(c, x, y, t, wilt){ const m = SW, sw = Math.round(Math.sin(t * 1.3 + x) * .8);
+    if(wilt){ c.fillStyle = '#5a4c32'; for(let k = -2; k <= 2; k++) line(c, x + k * 2, y, x + k * 2 + 4 + k, y - 6); c.fillStyle = '#3e3224'; c.fillRect(x + 5, y - 6, 3, 2); return; }
+    for(let k = -2; k <= 2; k++){ c.fillStyle = m.reed[0]; line(c, x + k * 2, y, x + k * 2 + sw, y - 9 - Math.abs(k)); } c.fillStyle = m.reed[1]; c.fillRect(x - 1 + sw, y - 14, 2, 4); }
+  // the canoe tied to a post; it rocks when a swimmer passes close by
+  function canoe(c, t, S){ const m = SW, [x, y, px, py] = SW_CANOE, k = Math.max(0, 1 - (t - S.kick) / 2.5), dy = Math.round(Math.sin(t * 1.5) * .6 + Math.sin((t - S.kick) * 7) * 1.8 * k), Y = y + dy;
+    c.fillStyle = m.wood[0]; c.fillRect(px, py - 6, 2, 8); c.fillStyle = '#9a8c70'; line(c, px + 1, py - 4, x - 11, Y - 3);
+    c.fillStyle = m.wood[2]; c.fillRect(x - 13, Y - 4, 27, 1); c.fillRect(x - 15, Y - 6, 2, 2); c.fillRect(x + 14, Y - 6, 2, 2); c.fillStyle = '#1a120a'; c.fillRect(x - 11, Y - 3, 23, 1);
+    c.fillStyle = m.wood[1]; c.fillRect(x - 12, Y - 2, 25, 2); c.fillStyle = m.wood[0]; c.fillRect(x - 9, Y, 19, 2); c.fillStyle = m.wood[2]; line(c, x - 3, Y - 3, x + 7, Y - 9); c.fillRect(x + 7, Y - 11, 2, 3);
+    c.fillStyle = m.sheen; c.fillRect(x - 12, Y + 2, 25, 1); }
+  // under the Pokémon: lily pads (they bob when a swimmer is near), toxic bubbles, the fishing line, rings and sludge pools
+  function swAnim(c, t, S, ox){ const m = SW, sw = S.swim, w = W + 2 * ox;
+    SW_LILIES.forEach(([x, y]) => { const b = sw.some(([a, e]) => Math.hypot(a - x, e - y) < 16) ? Math.round(Math.sin(t * 12)) : 0; c.fillStyle = m.lily; disc(c, x, y + b, 3, 1); c.fillStyle = shade(m.lily, .6); c.fillRect(x + 1, y + b - 1, 2, 1); });
+    for(let i = 0, n = Math.round(14 * w / W); i < n; i++){ const p = (t * .5 + hash(i, 2)) % 1, cy = Math.floor(t * .5 + hash(i, 2)), x = Math.round(hash(i, cy + 40) * w - ox), y = Math.round(84 + hash(cy + 40, i) * 90); if(!swOpen(x, y)) continue;
+      if(p < .75){ c.fillStyle = m.bubble[0]; disc(c, x, y - 1, 1 + p * 2.5, 1 + p * 2); c.fillStyle = m.bubble[1]; c.fillRect(x - 1, Math.round(y - 2 - p * 2), 1, 1); } else { c.fillStyle = 'rgba(190,220,140,.5)'; ring(c, x, y, 3 + (p - .75) * 16, 1 + (p - .75) * 4, 12); } }
+    const [rx, ry, bx, by] = SW_ROD, tx = rx - 10, ty = ry - 14, bb = Math.round(by + Math.sin(t * 2) * .6 + ((t % 9) < .5 ? 2 : 0));
+    c.fillStyle = m.wood[2]; line(c, rx, ry, tx, ty); c.fillStyle = 'rgba(220,220,200,.45)'; line(c, tx, ty, bx, bb - 2); c.fillStyle = '#c84030'; c.fillRect(bx, bb - 2, 2, 1); c.fillStyle = '#e0e0d8'; c.fillRect(bx, bb - 1, 2, 1);
+    const sh = hex(m.sheen).join(','); S.rings.forEach(r => { const a = t - r.at; if(a < 1.3){ c.fillStyle = `rgba(${sh},${(.8 * (1 - a / 1.3)).toFixed(2)})`; ring(c, r.x, r.y, 3 + a * 10, 1 + a * 3, 20); } });
+    S.sludge.forEach(o => { const r = S.sr(o), a = swFade(o, t); if(a <= 0) return; c.globalAlpha = a;
+      c.fillStyle = '#5a2a6a'; disc(c, o.x, o.y, r + 1, r * .4 + 1); c.fillStyle = '#8a3aa8'; disc(c, o.x, o.y, r, r * .4); c.fillStyle = '#b86ad0'; disc(c, o.x - r * .3, o.y - 1, r * .4, r * .15);
+      for(let i = 0; i < 3; i++){ const p = (t * .8 + i / 3 + o.x * .01) % 1; if(Math.sin(t * 5 + o.x + i) <= -.2) continue; const bx = Math.round(o.x + Math.sin(i * 2.4 + o.y) * r * .55);
+        if(p < .8){ c.fillStyle = '#e0a8f0'; disc(c, bx, o.y - 1, 1 + p, 1 + p * .6); } else { c.fillStyle = 'rgba(240,200,255,.5)'; ring(c, bx, o.y - 1, 3, 1, 8); } }
+      c.globalAlpha = 1; }); }
+  const swFade = (o, t) => Math.min(1, (22 - (t - o.at)) / 2) * (o.gone ? Math.max(0, 1 - (t - o.gone) / 1.5) : 1);
+  // the props, depth-sorted with the Pokémon; reeds near a fresh sludge pool wilt
+  function swItems(t, S){ const wilt = (x, y) => S.sludge.some(o => !o.gone && t - o.at > 1.5 && Math.hypot(o.x - x, (o.y - y) * 1.5) < 40);
+    return [...SW_TREES.map(([x, y, s]) => [y, c => cypress(c, x, y, s, t)]), [SW_HUT[1], c => swHut(c, t, S)], ...SW_LAMPS.map(([x, y], i) => [y, c => lampPost(c, x, y, S, t, i)]),
+      [134, c => crate(c, 278, 134)], [132, c => barrel(c, 226, 132)], [SW_CANOE[1], c => canoe(c, t, S)], ...SW_REEDS.map(([x, y]) => [y, c => reeds(c, x, y, t, wilt(x, y))])]; }
+  function swLights(t, S){ const g = swGreen(S, t), L = [[262, 116, 24, '255,214,122', .48]];
+    SW_LAMPS.forEach(([x, y], i) => { if(!g || Math.sin(t * 23 + i * 2) > -.5) L.push([x + 5, y - 15, 26, g ? '140,240,190' : '255,200,110', (.3 + .05 * Math.sin(t * 9 + i)) * .8 * (g ? 1.4 : 1)]); });
+    [[340, 136], [230, 150], [110, 140]].forEach(([x, y], i) => L.push([x, y, 70, '110,170,60', .1 + .03 * Math.sin(t * 1.3 + i * 2)]));   // the toxic water glows
+    S.sludge.forEach(o => { const a = .25 * swFade(o, t); if(a > 0) L.push([o.x, o.y, 24, '200,120,240', a]); });
+    const N = S.wisps; if(N){ const k = N.end ? Math.max(0, 1 - (t - N.end) / 1.6) : Math.min(1, (t - N.at) / 1.2); L.push([N.x, N.y + 4, 64, '120,230,190', .4 * k]); }   // the water lights up under the marsh lights
+    return L; }
+  // over everything: drifting mist, green fumes off the water, purple fumes off the sludge, and the marsh lights
+  // (the mist swirls in round them; when they end they scatter outwards and fade)
+  function swFront(c, t, S, ox){ const w = W + 2 * ox;
+    for(let i = 0, n = Math.ceil(4 * w / W); i < n; i++){ const y = 80 + (i % 4) * 24, x = ((t * (3 + i % 4) + i * 90) % (w + 160)) - 160 - ox; c.fillStyle = 'rgba(150,170,110,.1)'; disc(c, x + 80, y, 80, 6); }
+    for(let i = 0, n = Math.round(7 * w / W); i < n; i++){ const p = (t * .12 + i / 7) % 1, x = 30 - ox + i * 54 + Math.sin(p * 6 + i) * 8; c.fillStyle = `rgba(150,180,90,${(.14 * (1 - p)).toFixed(2)})`; disc(c, x, 150 - p * 80, 5 + p * 12, 2 + p * 4); }
+    S.sludge.forEach(o => { const age = t - o.at, f = swFade(o, t); if(f <= 0) return; for(let i = 0; i < 3; i++){ const p = (age * .35 + i / 3) % 1; c.fillStyle = `rgba(190,110,220,${(.22 * (1 - p) * f).toFixed(2)})`; disc(c, o.x + Math.sin(p * 5 + i) * 5, o.y - 4 - p * 30, 3 + p * 6, 2 + p * 3); } });
+    const N = S.wisps; if(!N) return; const a = t - N.at, out = N.end ? t - N.end : 0, k = N.end ? Math.max(0, 1 - out / 1.6) : Math.min(1, a / 1.5);
+    for(let i = 0; i < 10; i++){ const ang = i / 10 * Math.PI * 2 + a * .8, r = 60 - 24 * k; c.fillStyle = `rgba(150,170,110,${(.16 * k).toFixed(2)})`; disc(c, N.x + Math.cos(ang) * r, N.y + Math.sin(ang) * r * .3, 14, 4); }
+    for(let i = 0; i < 8; i++){ if(a < i * .4) continue; const ang = i / 8 * Math.PI * 2 + a * .3, rr = 34 + out * 70, al = N.end ? Math.max(0, .6 * (1 - out / 1.4)) : .6;
+      if(al > 0) wisp(c, N.x + Math.cos(ang) * rr, N.y - 10 + Math.sin(ang) * rr * .27 + Math.sin(a * 3 + i) * 2, '170,240,200', al); } }
   const islandBg = (cr, isl, bridge) => c => { crater(c, ...cr); c.fillStyle = '#4a4262'; c.fillRect(bridge[0] - 1, bridge[1], bridge[2] - bridge[0] + 3, bridge[3] - bridge[1] + 2); c.fillStyle = '#6e6484'; c.fillRect(bridge[0], bridge[1] - 1, bridge[2] - bridge[0] + 1, bridge[3] - bridge[1]); c.fillStyle = '#4a4262'; disc(c, isl[0], isl[1] + 3, isl[2] + 6, isl[3] + 2); c.fillStyle = '#5e5474'; disc(c, isl[0], isl[1], isl[2] + 4, isl[3] + 2); };
   const islandWalk = (cr, isl, bridge) => (x, y) => !inE(x, y, cr[0], cr[1], cr[2] + 2, cr[3] + 3) || inE(x, y, isl[0], isl[1], isl[2], isl[3]) || (x >= bridge[0] && x <= bridge[2] && y >= bridge[1] && y <= bridge[3]);
   const RING = [0, 1, 2, 3, 4, 5, 7].map(k => { const a = k / 8 * Math.PI * 2; return [Math.round(200 + Math.cos(a) * 124), Math.round(136 + Math.sin(a) * 30), 12 + (k * 5) % 9]; }).filter(([, y]) => y >= 110);
@@ -4354,18 +4449,18 @@ const ART = (() => {
   function qkLights(t){ return [[120, 70, 22, '255,210,120', .5 + .08 * Math.sin(t * 5)], [215, 89, 14, '255,210,120', .35 + .05 * Math.sin(t * 6)], [332, 46, 40, '255,180,100', .3 + .05 * Math.sin(t * .7)]]; }
   const QK_ITEMS = t => QK_PROPS.map(([y, f]) => [y, c => f(c, t)]);
   // the plans: everything that never moves
-  const SWAMP_SEGS = [[[30, 94], [150, 124]], [[150, 124], [262, 124]], [[328, 128], [380, 166]]], SWAMP_DECK = [[260, 114, 330, 132]];
   const plans = {
     graveyard(c){ graveSky(c, -99, -99); graveHill(c); graveGround(c); graveFence(c, 296, 326); c.fillStyle = '#0c0a10'; c.fillRect(293, 74, 3, 22); c.fillRect(326, 74, 3, 22); line(c, 296, 84, 306, 90); line(c, 296, 92, 306, 96); line(c, 306, 90, 306, 96);
       for(let y = 96; y < H; y++){ const [cx, hw] = willowPath(y); c.fillStyle = '#2a2622'; c.fillRect(Math.round(cx - hw - 1), y, Math.round(2 * hw + 2), 1); c.fillStyle = y % 3 ? '#3a3630' : '#423e36'; c.fillRect(Math.round(cx - hw), y, Math.round(2 * hw), 1); } },
     peak: peakPlan,
-    swamp(c){ swampBase(c, [[60, 70, 30], [200, 72, 24]]); bogPool(c, 200, 128, 190, 30); lilies(c, [[100, 140], [200, 150], [230, 106]]); [[16, 100], [120, 168], [240, 166], [386, 110]].forEach(([x, y]) => cattails(c, x, y)); drawBoards(c, SWAMP_SEGS, SWAMP_DECK); },
+    swamp: swampPlan,
     shrine: shrineGroveBg, quarry: quarryPlan,
   };
   // moons are drawn each frame rather than in the plan, so the mirrored sides don't repeat them
   const moon = {graveyard(c){ c.fillStyle = 'rgba(240,236,210,.15)'; disc(c, 330, 26, 20); c.fillStyle = '#f0ecd2'; disc(c, 330, 26, 13); c.fillStyle = '#d8d2b6'; disc(c, 326, 22, 3); }};
-  return {W, H, moon, hash, disc, ring, line, glow, glowOff, plans, SWAMP_SEGS, SWAMP_DECK, willowPath, inPools, onBoards, islandWalk, RING, colBlocks,
-    graveStone, graveLantern, willow, well, dragonPillar, brazier, brokenColumn, steam, pkAnim, pkItems, pkLights, pkFront, PK_BLOCKS, hut, hokora, stoneLantern, bellFrame, boulder, shrineGroveAnim, qkAnim, qkFront, qkLights, qkCart, QK_ITEMS, QK_BLOCKS, QK_ROCK};
+  return {W, H, moon, hash, disc, ring, line, glow, glowOff, plans, willowPath, inPools, islandWalk, RING, colBlocks,
+    graveStone, graveLantern, willow, well, dragonPillar, brazier, brokenColumn, steam, pkAnim, pkItems, pkLights, pkFront, PK_BLOCKS, hokora, stoneLantern, bellFrame, boulder, shrineGroveAnim, qkAnim, qkFront, qkLights, qkCart, QK_ITEMS, QK_BLOCKS, QK_ROCK,
+    SW_POOL, SW_ISLE, SW_BLOCKS, swWet, swDry, swAnim, swItems, swLights, swFront};
 })();
 // the still background for a canvas this size: the plan in the middle, mirrored
 // copies out to either side, and its top row stretched up into any extra sky.
@@ -4454,16 +4549,22 @@ const ACT = {
     start(S, m, t){ const [wx, wy] = S.water, st = {m, stage: 'go', watch: []}; return goPx(m, wx + rand(-30, 30), wy + rand(-4, 4), st) ? st : null; },
     step(S, st, t){ const m = st.m, [wx, wy, rx, ry] = S.water;
       if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'lights'; st.at = t; S.wisps = {at: t, x: m.x * 1.5, y: m.y * 1.5}; holdAct(m, animOf(m, ['Charge', 'Idle']));
-        SCENE.mons.filter(q => q !== m && taskFree(q) && !q.ghost).slice(0, 3).forEach(q => { for(let k = 0; k < 16; k++){ const a = rand(0, Math.PI * 2), w = {watch: true}; if(goPx(q, wx + Math.cos(a) * (rx + rand(14, 60)), wy + Math.sin(a) * (ry + rand(10, 30)), w)){ st.watch.push([q, w]); break; } } }); return true; }
+        SCENE.mons.filter(q => q !== m && taskFree(q) && !q.ghost).slice(0, 3).forEach(q => { for(let k = 0; k < 16; k++){ const w = {watch: true}, a = rand(0, Math.PI * 2), [x, y] = S.bank ? S.bank() : [wx + Math.cos(a) * (rx + rand(14, 60)), wy + Math.sin(a) * (ry + rand(10, 30))]; if(goPx(q, x, y, w)){ st.watch.push([q, w]); break; } } });
+        hopAll(m, m.x * 1.5, m.y * 1.5, 260); return true; }
       st.watch.forEach(([q, w]) => { if(q.task === w && parkedAt(q)) faceX(q, wx / 1.5); });
       return t - st.at < 6.5; },
-    stop(S, st){ S.wisps = null; st.watch.forEach(([q, w]) => { if(q.task === w) releaseTask(q); }); }},
+    stop(S, st, t){ if(S.wisps) S.wisps.end = t; st.watch.forEach(([q, w]) => { if(q.task === w) releaseTask(q); }); }},
   // Poison: oozes a pool of purple sludge onto the bank; it bubbles, then seeps away (three at most)
   sludge: {id: 'sludge', type: 'Poison', gap: [5, 8],
     start(S, m, t){ for(let k = 0; k < 14; k++){ const x = rand(24, 360), y = rand(S.yMin + 4, S.yMax - 2), ax = x + 16; if(!S.okPx(x, y, m, false) || !S.okPx(ax, y, m, false) || S.sludge.some(o => Math.hypot(o.x - ax, o.y - y) < 40)) continue;
       const st = {m, stage: 'go', at: {x: ax, y}}; if(goPx(m, x, y, st)) return st; } return null; },
     step(S, st, t){ const m = st.m; if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'ooze'; st.t0 = t; faceX(m, st.at.x / 1.5); holdAct(m, animOf(m, ['Charge', 'Shoot', 'Attack']));
       S.sludge.push({x: st.at.x, y: st.at.y, at: t}); const live = S.sludge.filter(o => !o.gone); if(live.length > 3) live[0].gone = t; return true; } return t - st.t0 < 2; }},
+  // Water (Swamp): swims a stretch of the loop through the channels; rings spread behind it and the lily pads bob
+  wade: {id: 'wade', type: 'Water', gap: [8, 12],
+    start(S, m, t){ const n = S.loop.length, i0 = Math.floor(rand(0, n)), st = {m, k: 0, pts: [0, 1, 2].map(k => S.loop[(i0 + k) % n])}; if(!goPx(m, ...st.pts[0], st)) return null; S.wader = m; return st; },
+    step(S, st, t){ if(!parkedAt(st.m)) return true; if(++st.k >= st.pts.length) return false; return goPx(st.m, ...st.pts[st.k], st); },
+    stop(S){ S.wader = null; }},
   // Psychic: a pink glow, and pebbles lift off the ground, circle it, then settle in a ring that stays a while
   stones: {id: 'stones', type: 'Psychic', gap: [9, 13],
     start(S, m, t){ const st = {m, at: t}; m.task = st; holdAct(m, animOf(m, ['Charge', 'Idle'])); S.rings.push({x: m.x * 1.5, y: m.y * 1.5, at: t}); S.rings = S.rings.slice(-2); return st; },
@@ -5567,28 +5668,33 @@ const SCENERY = {
     lights(t){ return ART.pkLights(t, this.roar); },
     front(c, t){ px(() => ART.pkFront(c, t, OX)); if(t - this.roar < 1.6) px(() => { const a = t - this.roar; for(let k = 0; k < 3; k++){ const p = a - k * .3; if(p > 0 && p < 1.2){ c.fillStyle = `rgba(255,240,220,${(.7 * (1 - p / 1.2)).toFixed(2)})`; ART.ring(c, this.crag[0], this.crag[1] - 14, 10 + p * 120, 4 + p * 40, 60); } }
       if(Math.random() < .4) SCENE.fx.push({col: '#5a5274', x: rand(20 - OX, 380 + OX), y: rand(30, 70), vx: 0, vy: 40, g: 150, at: t, life: .9, size: 2}); }); }}),
-  // Swamp: murky bog water under a hazy sky, crossed by a boardwalk that runs out to
-  // a hut on stilts; Water types wade in, Ghost types hover over it (and call up
-  // marsh lights), Poison types ooze sludge pools onto the banks.
-  swamp: planScene({key: 'swamp', sky: '#3a4a3a', yMin: 76, yMax: 172, sleep: .1,
-    pools: [[200, 128, 190, 30]], water: [200, 128, 120, 22], blocks: [[295, 118, 20, 3]], sludge: [], wisps: null,
-    activities: [ACT.marsh, ACT.sludge], ripple: ['#8aa070', '#5a7a48'],
-    dry(x, y){ return ART.onBoards(x, y, ART.SWAMP_SEGS, ART.SWAMP_DECK); },
-    okPx(x, y, m, side){ if(m.ghost) return true; if(ART.inPools(this.pools, x, y, 4, 3) && !this.dry(x, y)) return !!m.water;
-      return side || (!this.blocks.some(([bx, by, rx, ry]) => inE(x, y, bx, by, rx, ry)) && !this.sludge.some(o => !o.gone && inE(x, y, o.x, o.y, this.sr(o) + 3, this.sr(o) * .4 + 2))); },
-    depth(x, y){ const X = fold(x * 1.5), Y = y * 1.5; if(this.dry(X, Y)) return 0; const [px, py, rx, ry] = this.pools[0], k = ((X - px) / rx) ** 2 + ((Y - py) / ry) ** 2; return k < 1 ? Math.min(1, (1 - Math.sqrt(k)) * 4) : 0; },
+  // Swamp: one big island in a murky olive bog under a dark, heavy sky. Bald cypress trees stand
+  // in the channels with moss hanging off them, and a hut on stilts sits on the island with a
+  // canoe tied up, lantern posts, crates and a fishing line. Water types swim a loop through the
+  // channels, Ghost types call up marsh lights (the lanterns flicker green), Poison types ooze
+  // sludge pools that bubble, fume and wilt the reeds.
+  swamp: planScene({key: 'swamp', sky: '#0e100c', yMin: 76, yMax: 172, sleep: .1, dim: .15,
+    water: [340, 140, 36, 14], blocks: ART.SW_BLOCKS, sludge: [], wisps: null, rings: [], swim: [], kick: -9, wader: null,
+    loop: [[70, 140], [110, 108], [230, 100], [340, 128], [300, 162], [200, 164], [100, 160]],
+    activities: [ACT.marsh, ACT.sludge, ACT.wade], ripple: ['#90ac44', '#4e7020'],
+    okPx(x, y, m, side){ if(m.ghost) return true; const free = side || !this.blocks.some(([bx, by, rx, ry]) => inE(x, y, bx, by, rx, ry));
+      if(ART.swWet(x, y, 4, 3) && !ART.swDry(x, y)) return !!m.water && free;
+      return free && (side || !this.sludge.some(o => !o.gone && inE(x, y, o.x, o.y, this.sr(o) + 3, this.sr(o) * .4 + 2))); },
+    depth(x, y){ const X = fold(x * 1.5), Y = y * 1.5; if(ART.swDry(X, Y)) return 0; const [px, py, rx, ry] = ART.SW_POOL, [ix, iy, irx, iry] = ART.SW_ISLE, k = ((X - px) / rx) ** 2 + ((Y - py) / ry) ** 2;
+      return k < 1 ? Math.max(0, Math.min(1, (1 - Math.sqrt(k)) * 4, (Math.hypot((X - ix) / irx, (Y - iy) / iry) - 1) * 4)) : 0; },
+    bank(){ const a = rand(-1.3, 1.3); return [210 + Math.cos(a) * 74, 132 + Math.sin(a) * 14]; },   // where the others watch the marsh lights from (the island)
     sr(o){ return Math.min(11, 4 + (this.t - o.at) * 3.5); },
-    clear(){ this.sludge = []; this.wisps = null; },
-    every(t){ this.sludge = this.sludge.filter(o => t - o.at < 22 && !(o.gone && t - o.gone > 1.5)); },
-    anim(c, t){ this.sludge.forEach(o => { const r = this.sr(o), a = Math.min(1, (22 - (t - o.at)) / 2) * (o.gone ? Math.max(0, 1 - (t - o.gone) / 1.5) : 1); c.globalAlpha = a;
-      c.fillStyle = '#5a2a6a'; ART.disc(c, o.x, o.y, r + 1, r * .4 + 1); c.fillStyle = '#8a3aa8'; ART.disc(c, o.x, o.y, r, r * .4); c.fillStyle = '#b86ad0'; ART.disc(c, o.x - r * .3, o.y - 1, r * .4, r * .15);
-      if(Math.sin(t * 5 + o.x) > .6){ c.fillStyle = '#e0a8f0'; c.fillRect(Math.round(o.x + Math.sin(t * 3 + o.y) * r * .5), Math.round(o.y - 2), 2, 2); } c.globalAlpha = 1; }); },
-    items(){ return [[118, c => ART.hut(c, 295, 118)]]; },
-    lights(t){ return [[305, 106, 18, '255,214,122', .4], ...this.sludge.filter(o => !o.gone).map(o => [o.x, o.y, 16, '200,120,240', .25])]; },
-    front(c, t){ px(() => { const w = 400 + 2 * OX;
-      for(let i = 0; i < 4; i++){ const y = 80 + i * 24, x = ((t * (3 + i) + i * 90) % (w + 160)) - 160 - OX; c.fillStyle = 'rgba(220,228,210,.12)'; ART.disc(c, x + 80, y, 80, 6); }
-      const N = this.wisps; if(N){ const a = t - N.at; for(let i = 0; i < 8; i++){ if(a < i * .4 || a > 6 + i * .1) continue; const ang = i / 8 * Math.PI * 2 + a * .3; wisp(c, N.x + Math.cos(ang) * 34, N.y - 12 + Math.sin(ang) * 9 + Math.sin(a * 3 + i) * 2, '170,240,200', .6); } }
-    }); }}),
+    clear(){ this.sludge = []; this.wisps = null; this.rings = []; this.swim = []; this.kick = -9; this.wader = null; },
+    every(t){ this.sludge = this.sludge.filter(o => t - o.at < 22 && !(o.gone && t - o.gone > 1.5));
+      if(this.wisps && this.wisps.end && t - this.wisps.end > 1.6) this.wisps = null;
+      this.rings = this.rings.filter(r => t - r.at < 1.3 && r.at <= t);
+      this.swim = SCENE.mons.filter(m => m.ready && !m.ghost && inWater(m)).map(m => { const x = m.x * 1.5, y = m.y * 1.5, gap = m === this.wader ? .3 : m.act && m.act.kind === 'walk' ? .6 : 1.4;   // rings spread behind swimmers
+        if(!(m.ringAt <= t) || t - m.ringAt > gap){ m.ringAt = t; this.rings.push({x, y, at: t}); }
+        if(Math.hypot(fold(x) - 104, y - 152) < 26 && t - this.kick > 2.5) this.kick = t; return [x, y]; }); },
+    anim(c, t){ ART.swAnim(c, t, this, OX); },
+    items(t){ return ART.swItems(t, this); },
+    lights(t){ return ART.swLights(t, this); },
+    front(c, t){ px(() => ART.swFront(c, t, this, OX)); }}),
   // Shrine: a clearing in an old forest at the roots of a giant tree tied with a
   // sacred rope, a moss-roofed stone shrine at its foot, shafts of light and motes.
   shrine: planScene({key: 'shrine', sky: '#d9efb0', yMin: 108, yMax: 172, sleep: .12, ...shrineState(),
