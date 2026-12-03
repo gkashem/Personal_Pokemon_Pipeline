@@ -3789,7 +3789,7 @@ const SCENE_LOOK = {
   graveyard: {hz: 92, haze: '#3a2456',                  grade: '120,110,220', glow: .04},
   peak:      {hz: 104, haze: '#a8a0d0',                 grade: '170,150,255', glow: .04},
   swamp:     {hz: 70, haze: '#46482e',                  grade: '120,128,98', glow: .03},
-  shrine:    {hz: 96, haze: '#b8dc8c', sun: [150, 0],   grade: '255,240,170', glow: .04, sunA: .05},
+  shrine:    {hz: 96, haze: '#eecc8c', sun: [150, 0],   grade: '255,226,150', glow: .04, sunA: .05},
   quarry:    {hz: 100, haze: '#c08a58', sun: [332, 46],  grade: '255,170,100', glow: .03, sunA: .05},
 };
 // shared strengths: haze alpha, sunlight
@@ -3944,7 +3944,7 @@ const ART = (() => {
   function boulder(c, [x, y, r], i, t, S){ if(S.broken && S.broken[i]){ const k = t - S.broken[i]; if(k > 10){ S.broken[i] = 0; return; } c.fillStyle = S.sc.rock ? S.sc.rock[3] : '#8a8478'; for(let j = 0; j < 14; j++) c.fillRect(Math.round(x + (hash(j, i) - .5) * r * 2.2), Math.round(y - hash(i, j) * 4), 2, 2); return; }
     const sh = S.hit && S.hit.i === i && t - S.hit.at < .15 ? Math.round(Math.sin(t * 60)) : 0; c.fillStyle = 'rgba(0,0,0,.25)'; disc(c, x + 2, y, r + 3, 3); c.fillStyle = S.sc.rock ? S.sc.rock[0] : '#7a746a'; disc(c, x + sh, y - r * .8, r, r * .85); c.fillStyle = S.sc.rock ? S.sc.rock[1] : '#9a9488'; disc(c, x - 3 + sh, y - r, r * .55, r * .45);
     if(S.cracks && S.cracks[i]){ c.fillStyle = S.sc.rock ? S.sc.rock[2] : '#3a3630'; for(let j = 0; j < S.cracks[i]; j++) line(c, x + sh, y - r, x + sh + (j - 1) * 5, y - r * .3); } }
-  function stoneLantern(c, x, y, S){ c.fillStyle = '#8e918c'; c.fillRect(x - 4, y - 3, 9, 3); c.fillRect(x - 1, y - 10, 3, 7); c.fillRect(x - 4, y - 18, 9, 8); c.fillStyle = S.fairyGlow && S.t - S.fairyGlow < 6 ? '#ffc8f0' : '#ffd67a'; c.fillRect(x - 2, y - 16, 5, 4); c.fillStyle = '#5e615c'; c.fillRect(x - 6, y - 20, 13, 2); }
+  function stoneLantern(c, x, y, S){ c.fillStyle = '#8e918c'; c.fillRect(x - 4, y - 3, 9, 3); c.fillRect(x - 1, y - 10, 3, 7); c.fillRect(x - 4, y - 18, 9, 8); c.fillStyle = S.fairyGlow && S.t - S.fairyGlow < 6 ? '#ffc8f0' : S.ring && S.t - S.ring < 1.2 ? '#fff4c0' : '#ffd67a'; c.fillRect(x - 2, y - 16, 5, 4); c.fillStyle = '#5e615c'; c.fillRect(x - 6, y - 20, 13, 2); }
   function bellFrame(c, x, y, S){ const a = S.ring ? S.t - S.ring : 9, sw = a < 2.5 ? Math.sin(a * 9) * (1 - a / 2.5) * 3 : 0;
     c.fillStyle = 'rgba(0,0,0,.25)'; disc(c, x, y, 13, 2); c.fillStyle = '#6a3a24'; c.fillRect(x - 11, y - 28, 3, 28); c.fillRect(x + 9, y - 28, 3, 28); c.fillStyle = '#3a3448'; c.fillRect(x - 14, y - 31, 29, 3); c.fillStyle = '#d8402e'; c.fillRect(x - 12, y - 28, 25, 2);
     c.fillStyle = '#3a2a20'; c.fillRect(x, y - 26, 1, 3); for(let i = 0; i < 11; i++){ const w = 3 + Math.round(i * .45); c.fillStyle = i === 10 ? '#8a5a24' : '#b8863a'; c.fillRect(Math.round(x - w + sw * i / 10), y - 23 + i, 2 * w + 1, 1); } c.fillStyle = '#e0b060'; c.fillRect(Math.round(x - 2 + sw * .5), y - 20, 1, 5); }
@@ -4093,21 +4093,52 @@ const ART = (() => {
   function roofCurve(c, x, y, w, h, [hi, base, dk]){ for(let i = 0; i < h; i++){ const ww = Math.round(w / 2 - i * (w / 2 - 6) / h - Math.pow(1 - i / h, 3) * 6); c.fillStyle = i === h - 1 ? dk : i < 2 ? hi : base; c.fillRect(x - ww, y - i, 2 * ww, 1); } c.fillStyle = dk; c.fillRect(x - w / 2 - 3, y - 1, 4, 2); c.fillRect(x + w / 2 - 1, y - 1, 4, 2); }
   function groveTree(c, x, base, w){ c.fillStyle = '#2a2018'; c.fillRect(x - w / 2, 0, w, base); c.fillStyle = '#4a3a2a'; c.fillRect(x - w / 2, 0, Math.round(w * .35), base); c.fillStyle = '#5e4b36'; c.fillRect(x - w / 2 + 1, 0, 2, base);
     for(let y = 6; y < base; y += 9){ c.fillStyle = '#33281d'; c.fillRect(Math.round(x - w / 2 + w * .5 + hash(y, x) * w * .3), y, 1, 6); } c.fillStyle = '#4f6b34'; c.fillRect(x - w / 2, Math.round(base * .4), Math.round(w * .3), 6); }
-  function shrineGroveBg(c){ dsky(c, 0, 40, ['#d9efb0', '#b8dc8c']); ridgeFill(c, 30, 10, 30, 3, '#3f6a34', '#5d8a44', 100); ridgeFill(c, 46, 8, 22, 6, '#2f5428', '#477236', 100);
+  // ----- the Shrine: a forest clearing in golden autumn, carpeted in fallen leaves -----
+  // (ported from the Shrine mockups: Leaf carpet in Golden, with stepping stones and no gate)
+  const SH_GOLD = ['#a86a10', '#d09a20', '#f0c030', '#f8e070'], SH_LEAF = ['#d09a20', '#f0c030', '#f8e070'];
+  const SH_PATH = [y => 200 + (y - 116) * 1.45, 116, 180, y => 6 + (y - 116) * .1];   // the stepping stones: centre x, top, bottom, half width
+  function shrineGroveBg(c){ grad(c, 0, 44, ['#e4bc6c', '#eecc8c', '#f4dfae', '#f8ecca']); ridgeFill(c, 30, 10, 30, 3, '#c0a050', '#d0b462', 100); ridgeFill(c, 46, 8, 22, 6, '#a08440', '#b4984e', 100);
     [[20, 96, 22], [90, 92, 14], [330, 94, 18], [385, 96, 24], [140, 90, 10], [262, 90, 10]].forEach(([x, b, w]) => groveTree(c, x, b, w));
-    for(let y = 92; y < H; y++){ const k = (y - 92) / 88; c.fillStyle = rgb([92 + 20 * k, 140 + 18 * k, 64 + 10 * k]); c.fillRect(0, y, W, 1); }
-    for(let x = 0; x < W; x += 7){ const r = 5 + hash(x, 33) * 6; c.fillStyle = '#2f5a2a'; disc(c, x, 94, r, r * .6); c.fillStyle = '#467a36'; disc(c, x - 1, 92, r * .6, r * .35); }
-    for(let i = 0; i < 9; i++){ const x = 20 + i * 45 + Math.round(hash(i, 34) * 12); if(Math.abs(x - 200) < 34) continue; for(let k = -3; k <= 3; k++){ c.fillStyle = k % 2 ? '#3d7a34' : '#5a9a44'; line(c, x, 100, x + k * 3, 93 + Math.abs(k)); } }
-    for(let i = 0; i < 70; i++){ const x = hash(i, 31) * W, y = 96 + hash(i, 32) * 80; c.fillStyle = i % 3 ? '#4f8a3a' : '#9cc86a'; c.fillRect(Math.round(x), Math.round(y), 2, 1); c.fillRect(Math.round(x) + 1, Math.round(y) - 1, 1, 1); }
-    [[90, 128, 22, 4], [250, 150, 30, 5], [330, 126, 18, 3], [150, 160, 20, 4]].forEach(([x, y, rx, ry]) => { c.fillStyle = '#b6d98a'; disc(c, x, y, rx, ry); c.fillStyle = '#cbe6a0'; disc(c, x - 3, y, rx * .5, ry * .5); });
+    for(let i = 0; i < 26; i++){ const x = i * 16 + hash(i, 2) * 8, y = 4 + hash(i, 3) * 14; c.fillStyle = SH_GOLD[i % 2]; disc(c, x, y, 10 + hash(i, 4) * 6, 5 + hash(i, 5) * 3); c.fillStyle = SH_GOLD[2]; disc(c, x - 2, y - 2, 5, 2.5); c.fillStyle = SH_GOLD[3]; disc(c, x - 3, y - 3, 2, 1); }
+    grad(c, 92, H, ['#a3933b', '#ac9d41', '#b29f46']);
+    for(let x = 0; x < W; x += 7){ const r = 5 + hash(x, 33) * 6; c.fillStyle = '#7e8040'; disc(c, x, 94, r, r * .6); c.fillStyle = '#9c9a48'; disc(c, x - 1, 92, r * .6, r * .35); }
+    for(let i = 0; i < 9; i++){ const x = 20 + i * 45 + Math.round(hash(i, 34) * 12); if(Math.abs(x - 200) < 34) continue; for(let k = -3; k <= 3; k++){ c.fillStyle = k % 2 ? '#7e8040' : '#9c9a48'; line(c, x, 100, x + k * 3, 93 + Math.abs(k)); } }
+    for(let i = 0; i < 70; i++){ const x = hash(i, 31) * W, y = 96 + hash(i, 32) * 80; c.fillStyle = i % 2 ? '#7e8040' : '#c0b468'; c.fillRect(Math.round(x), Math.round(y), 2, 1); c.fillRect(Math.round(x) + 1, Math.round(y) - 1, 1, 1); }
+    for(let i = 0; i < 460; i++){ c.fillStyle = SH_LEAF[i % 3]; c.fillRect(Math.round(hash(i, 41) * W), Math.round(98 + hash(i, 42) * 80), 2, 1); }
     c.fillStyle = '#2a2018'; c.fillRect(176, 0, 48, 104); c.fillStyle = '#4a3a2a'; c.fillRect(176, 0, 16, 104); c.fillStyle = '#6a5440'; c.fillRect(177, 0, 2, 104); for(let y = 8; y < 100; y += 11){ c.fillStyle = '#33281d'; c.fillRect(200 + Math.round(hash(y, 4) * 16), y, 1, 8); }
     [[-34, 112], [-20, 108], [28, 108], [42, 113]].forEach(([dx, y]) => { c.fillStyle = '#3a2d20'; line(c, 200 + dx * .3, 96, 200 + dx, y); line(c, 201 + dx * .3, 96, 201 + dx, y); c.fillStyle = '#5a4632'; line(c, 199 + dx * .3, 96, 199 + dx, y - 1); });
-    c.fillStyle = '#e9dfc6'; c.fillRect(176, 52, 48, 4); c.fillStyle = '#c8b994'; c.fillRect(176, 55, 48, 1); [182, 194, 206, 218].forEach(x => { c.fillStyle = '#ffffff'; c.fillRect(x, 56, 3, 3); c.fillRect(x + 1, 59, 3, 3); }); }
+    c.fillStyle = '#e9dfc6'; c.fillRect(176, 52, 48, 4); c.fillStyle = '#c8b994'; c.fillRect(176, 55, 48, 1); [182, 194, 206, 218].forEach(x => { c.fillStyle = '#ffffff'; c.fillRect(x, 56, 3, 3); c.fillRect(x + 1, 59, 3, 3); });
+    const [f, y0, y1, hw] = SH_PATH; for(let y = y0 + 3, i = 0; y < y1; y += 10, i++){ const cx = f(y) + (i % 2 ? 3 : -3), r = hw(y) * .8; c.fillStyle = 'rgba(0,0,0,.2)'; disc(c, cx + 1, y + 1, r, r * .4); c.fillStyle = '#a89c88'; disc(c, cx, y, r, r * .4); c.fillStyle = '#c4b8a0'; disc(c, cx - 1, y - 1, r * .5, r * .2); } }
   function hokora(c, x, y){ c.fillStyle = 'rgba(0,0,0,.25)'; disc(c, x + 2, y, 18, 3); c.fillStyle = '#6e6a60'; c.fillRect(x - 15, y - 5, 30, 5); c.fillStyle = '#9a958a'; c.fillRect(x - 15, y - 5, 30, 1);
     c.fillStyle = '#8a857a'; c.fillRect(x - 10, y - 18, 20, 13); c.fillStyle = '#a8a294'; c.fillRect(x - 10, y - 18, 6, 13); c.fillStyle = '#2a2622'; c.fillRect(x - 4, y - 14, 8, 9); c.fillStyle = '#ffd37a'; c.fillRect(x - 1, y - 10, 2, 3);
-    roofCurve(c, x, y - 18, 30, 7, ['#7f8f64', '#5f6f48', '#3a4630']); c.fillStyle = '#9cc86a'; c.fillRect(x - 8, y - 24, 6, 1); c.fillStyle = '#d8402e'; c.fillRect(x + 12, y - 4, 3, 3); }
-  function shrineGroveAnim(c, t){ for(let b = 0; b < 4; b++){ const x0 = 40 + b * 90 + Math.sin(t * .3 + b) * 4, a = .1 + .04 * Math.sin(t * .8 + b * 2); c.fillStyle = `rgba(255,246,200,${a.toFixed(3)})`; for(let y = 0; y < 170; y += 2){ const xx = x0 + y * .45, w = 12 + y * .08; c.fillRect(Math.round(xx), y, Math.round(w), 2); } }
-    for(let i = 0; i < 14; i++){ const p = (t * .05 + i / 14) % 1, x = 60 + i * 23 + Math.sin(t + i) * 6, y = 160 - p * 140; c.fillStyle = `rgba(255,250,210,${(.8 * Math.sin(p * Math.PI)).toFixed(2)})`; c.fillRect(Math.round(x), Math.round(y), 1, 1); } }
+    roofCurve(c, x, y - 18, 30, 7, ['#8f8a5a', '#6f6a48', '#3a3a30']); c.fillStyle = '#f0c030'; c.fillRect(x - 8, y - 24, 3, 1); c.fillRect(x + 5, y - 23, 2, 1); c.fillStyle = '#d8402e'; c.fillRect(x + 12, y - 4, 3, 3); }
+  // light shafts, motes and drifting leaves (they blow faster for a moment after the bell)
+  function shrineGroveAnim(c, t, S, ox){ for(let b = 0; b < 4; b++){ const x0 = 40 + b * 90 + Math.sin(t * .3 + b) * 4, a = .1 + .04 * Math.sin(t * .8 + b * 2); c.fillStyle = `rgba(255,236,170,${a.toFixed(3)})`; for(let y = 0; y < 170; y += 2){ const xx = x0 + y * .45, w = 12 + y * .08; c.fillRect(Math.round(xx), y, Math.round(w), 2); } }
+    for(let i = 0; i < 14; i++){ const p = (t * .05 + i / 14) % 1, x = 60 + i * 23 + Math.sin(t + i) * 6, y = 160 - p * 140; c.fillStyle = `rgba(255,240,190,${(.8 * Math.sin(p * Math.PI)).toFixed(2)})`; c.fillRect(Math.round(x), Math.round(y), 1, 1); }
+    const sway = S.gust ? Math.max(0, 1 - (t - S.gust) / 2) : 0, w = W + 2 * ox + 40, n = Math.round(16 * w / (W + 40));
+    for(let i = 0; i < n; i++){ const sp = 10 + hash(i, 5) * 10, x = ((hash(i, 6) * w + t * sp * (1 + sway * 3)) % w) - 20 - ox, y = (hash(i, 7) * H + t * (8 + hash(i, 8) * 6)) % H, d = Math.sin(t * 2 + i) * 3; c.fillStyle = SH_LEAF[i % 3]; c.fillRect(Math.round(x + d), Math.round(y), 2, 1); if(i % 2) c.fillRect(Math.round(x + d) + 1, Math.round(y) + 1, 1, 1); } }
+  // the stone water basin: a bamboo spout drips into it; the Psychic's power lifts its water in a spiral
+  function shBasin(c, x, y, S, t){ c.fillStyle = 'rgba(0,0,0,.25)'; disc(c, x + 2, y, 15, 2.5); c.fillStyle = '#6e716c'; c.fillRect(x - 13, y - 8, 26, 8); c.fillStyle = '#9a9d98'; c.fillRect(x - 13, y - 8, 26, 1); c.fillStyle = '#585b56'; c.fillRect(x - 13, y - 2, 26, 2);
+    c.fillStyle = '#4a7ab0'; c.fillRect(x - 11, y - 7, 22, 2); c.fillStyle = '#9ac8f0'; c.fillRect(x - 8 + Math.round(Math.sin(t * 2) * 2), y - 7, 5, 1); c.fillStyle = '#f0c030'; c.fillRect(x + 3, y - 7, 2, 1);
+    c.fillStyle = '#5a4630'; c.fillRect(x + 14, y - 20, 3, 20); c.fillStyle = '#8aa848'; line(c, x + 15, y - 18, x + 4, y - 15); c.fillStyle = '#a8c860'; line(c, x + 15, y - 19, x + 4, y - 16);
+    const d = (t * 1.3) % 1; c.fillStyle = '#bfe0ff'; c.fillRect(x + 4, Math.round(y - 14 + d * 7), 1, 2); c.fillStyle = '#c4a476'; c.fillRect(x - 12, y - 10, 12, 1); c.fillStyle = '#a88a5a'; c.fillRect(x - 14, y - 12, 3, 3);
+    if(S.psy && t - S.psy.at < 3.2){ const a = t - S.psy.at, k = Math.sin(Math.min(1, a / 3) * Math.PI); c.fillStyle = 'rgba(170,215,255,.85)'; for(let i = 0; i < 8; i++){ const ang = a * 3 + i * .8, r = 4 + i * .6; c.fillRect(Math.round(x + Math.cos(ang) * r), Math.round(y - 8 - k * (6 + i * 2.2)), 2, 2); } } }
+  // a rack of wooden prayer plaques: they swing in the bell's gust and sway under the Psychic's power
+  function shEma(c, x, y, S, t){ const g = S.gust ? Math.max(0, 1 - (t - S.gust) / 2.5) : 0, p = S.psy && t - S.psy.at < 3.2 ? 1 : 0;
+    c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(x - 16, y - 1, 34, 2); c.fillStyle = '#5a3e28'; c.fillRect(x - 15, y - 20, 2, 20); c.fillRect(x + 14, y - 20, 2, 20); c.fillStyle = '#3a3a30'; c.fillRect(x - 17, y - 23, 35, 3); c.fillStyle = '#6a3a24'; c.fillRect(x - 14, y - 18, 29, 1); c.fillRect(x - 14, y - 10, 29, 1);
+    [-18, -10].forEach((ry, r) => { for(let k = 0; k < 6; k++){ const sw = Math.round(Math.sin(t * 9 + k + r) * 1.5 * g + Math.sin(t * 4 + k * 2) * p), X = x - 13 + k * 5 + sw; c.fillStyle = '#7a5a3a'; c.fillRect(X, y + ry + 1, 4, 4); c.fillStyle = '#d8b07a'; c.fillRect(X, y + ry + 1, 4, 3); c.fillStyle = k % 2 ? '#c8402e' : '#3a5a8a'; c.fillRect(X + 1, y + ry + 2, 1, 1); } }); }
+  // paper charms tied to a frame: they flutter in the bell's gust
+  function shCharms(c, x, y, S, t){ const g = S.gust ? Math.max(0, 1 - (t - S.gust) / 2.5) : 0;
+    c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(x - 13, y - 1, 28, 2); c.fillStyle = '#5a3e28'; c.fillRect(x - 12, y - 16, 2, 16); c.fillRect(x + 11, y - 16, 2, 16); c.fillStyle = '#8a6a44'; c.fillRect(x - 12, y - 14, 25, 1); c.fillRect(x - 12, y - 8, 25, 1);
+    [-14, -8].forEach((ry, r) => { for(let k = 0; k < 8; k++){ const f = Math.round(Math.sin(t * 14 + k * 1.7 + r) * 1.4 * g); c.fillStyle = '#ffffff'; c.fillRect(x - 10 + k * 3, y + ry - 1 + f, 2, 2); c.fillStyle = '#e0dcd0'; c.fillRect(x - 10 + k * 3, y + ry + 1, 1, 1 + Math.round(g)); } }); }
+  // the great golden maple: it sways in the bell's gust and its leaves light up after the Fairy's sparkle (burst 0 to 1)
+  function shMaple(c, x, y, s, t, burst, sway){ const R = v => Math.round(v * s), [l0, l1, l2, l3] = SH_GOLD, sx = Math.round(Math.sin(t * 7) * sway);
+    c.fillStyle = 'rgba(0,0,0,.22)'; disc(c, x + 2, y, R(16), 3); c.fillStyle = '#3a2a20'; c.fillRect(x - R(3), y - R(24), R(6) + 1, R(24)); c.fillStyle = '#5a4232'; c.fillRect(x - R(3), y - R(24), 2, R(24));
+    c.fillStyle = '#3a2a20'; line(c, x, y - R(18), x - R(10), y - R(28)); line(c, x + 1, y - R(20), x + R(11), y - R(30));
+    const cx = x + sx; c.fillStyle = l0; disc(c, cx, y - R(34), R(20), R(13)); disc(c, cx - R(14), y - R(28), R(9), R(7)); disc(c, cx + R(15), y - R(29), R(9), R(7));
+    c.fillStyle = l1; disc(c, cx - R(3), y - R(37), R(15), R(9)); disc(c, cx + R(10), y - R(31), R(7), R(5)); c.fillStyle = l2; disc(c, cx - R(7), y - R(41), R(9), R(5)); c.fillStyle = l3; disc(c, cx - R(9), y - R(43), R(4), R(2));
+    for(let i = 0; i < R(16); i++){ c.fillStyle = i % 3 ? l3 : l2; c.fillRect(Math.round(cx + (hash(i, x) - .5) * R(36)), Math.round(y - R(34) + (hash(x, i) - .5) * R(22)), 2, 1); }
+    if(burst > 0){ c.globalAlpha = burst; for(let i = 0; i < R(22); i++){ c.fillStyle = i % 2 ? '#fff4c0' : l3; c.fillRect(Math.round(cx + (hash(i, x + 7) - .5) * R(40)), Math.round(y - R(34) + (hash(x + 7, i) - .5) * R(26)), 2, 2); } c.globalAlpha = 1; } }
   const glowOff = fn => { glowOn = false; fn(); glowOn = true; };
 
   // ----- the Peak: a stormy old battlefield on a smooth summit, under four carved rock spires -----
@@ -4421,7 +4452,7 @@ const ART = (() => {
   // moons are drawn each frame rather than in the plan, so the mirrored sides don't repeat them
   const moon = {graveyard(c){ c.fillStyle = 'rgba(240,236,210,.15)'; disc(c, 330, 26, 20); c.fillStyle = '#f0ecd2'; disc(c, 330, 26, 13); c.fillStyle = '#d8d2b6'; disc(c, 326, 22, 3); }};
   return {moon, disc, ring, line, glow, glowOff, plans, islandWalk, graveStone, graveLantern, willow, well, pkAnim, pkItems, pkLights, pkFront, PK_BLOCKS, hokora,
-    stoneLantern, bellFrame, boulder, shrineGroveAnim, qkAnim, qkFront, qkLights, qkCart, QK_ITEMS, QK_BLOCKS, QK_ROCK, SW_POOL, SW_ISLE, SW_BLOCKS, swWet, swDry,
+    stoneLantern, bellFrame, boulder, shrineGroveAnim, shBasin, shEma, shCharms, shMaple, SH_PATH, SH_LEAF, qkAnim, qkFront, qkLights, qkCart, QK_ITEMS, QK_BLOCKS, QK_ROCK, SW_POOL, SW_ISLE, SW_BLOCKS, swWet, swDry,
     swAnim, swItems, swLights, swFront};
 })();
 // the still background for a canvas this size: the plan in the middle, mirrored
@@ -4527,26 +4558,32 @@ const ACT = {
     start(S, m, t){ const n = S.loop.length, i0 = Math.floor(rand(0, n)), st = {m, k: 0, pts: [0, 1, 2].map(k => S.loop[(i0 + k) % n])}; if(!goPx(m, ...st.pts[0], st)) return null; S.wader = m; return st; },
     step(S, st, t){ if(!parkedAt(st.m)) return true; if(++st.k >= st.pts.length) return false; return goPx(st.m, ...st.pts[st.k], st); },
     stop(S){ S.wader = null; }},
-  // Psychic: a pink glow, and pebbles lift off the ground, circle it, then settle in a ring that stays a while
+  // Psychic: a pink glow and a swirl of leaves; pebbles lift off the ground, circle it, then settle in a ring that stays a while.
+  // The basin's water lifts in a spiral and the prayer plaques sway
   stones: {id: 'stones', type: 'Psychic', gap: [9, 13],
-    start(S, m, t){ const st = {m, at: t}; m.task = st; holdAct(m, animOf(m, ['Charge', 'Idle'])); S.rings.push({x: m.x * 1.5, y: m.y * 1.5, at: t}); S.rings = S.rings.slice(-2); return st; },
+    start(S, m, t){ const st = {m, at: t}; m.task = st; holdAct(m, animOf(m, ['Charge', 'Idle'])); S.rings.push({x: m.x * 1.5, y: m.y * 1.5, at: t}); S.rings = S.rings.slice(-2); S.psy = {x: m.x * 1.5, y: m.y * 1.5, at: t}; return st; },
     step(S, st, t){ return t - st.at < 3; }},
-  // Steel: swings its head into the bell; it rings out in waves, petals drift down and everyone turns to look
+  // Steel: swings its head into the bell; it rings out in waves, a gust of leaves blows out from it, the charms
+  // and plaques flutter, the maple sways, the lanterns flare and everyone hops
   bell: {id: 'bell', type: 'Steel', gap: [9, 13],
     start(S, m, t){ const [bx, by] = S.bell, d0 = bx < 200 ? -1 : 1, st = {m, stage: 'go'}; for(const d of [d0, -d0]) if(goPx(m, bx - d * 20, by + 2, st)) return st; return null; },
     step(S, st, t){ const m = st.m, [bx, by] = S.bell;
       if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'hit'; st.at = t; faceX(m, bx / 1.5); holdAct(m, animOf(m, ['Attack', 'Strike', 'Shoot'])); return true; }
       if(!(S.ring > st.at) && t - st.at > .9){ S.ring = t;
-        SCENE.mons.forEach(q => { if(q !== m && q.ready && !q.task && q.act && q.act.kind === 'idle') q.dir = dirTo(bx / 1.5 - q.x, by / 1.5 - q.y); });
-        for(let k = 0; k < 24; k++) SCENE.fx.push({col: pickOne(['#f8b8d0', '#ffd8e8', '#ffffff']), x: rand(-OX, 400 + OX), y: rand(-OY - 10, 50), vx: rand(-15, 5), vy: rand(12, 26), at: t, life: rand(3, 5), size: 2}); }
+        S.gust = t; SCENE.mons.forEach(q => { if(q !== m && q.ready && !q.task && !q.z && q.act && ['idle', 'walk'].includes(q.act.kind)) setAct(q, {kind: 'hop', anim: 'Hop', ms: 900}); });
+        for(let k = 0; k < 70; k++){ const a = rand(-Math.PI, 0), v = rand(30, 90); SCENE.fx.push({col: pickOne(ART.SH_LEAF), x: bx + rand(-10, 10), y: by - 20 + rand(-6, 6), vx: Math.cos(a) * v + (bx < 200 ? 30 : -30), vy: Math.sin(a) * v * .5, g: 10, at: t, life: rand(2.5, 4), size: 2}); } }
       return t - st.at < 1.8; }},
-  // Fairy: twirls in a spiral of pastel sparkles; flowers bloom round it, the lanterns glow pink and a rainbow arcs over
+  // Fairy: twirls in a spiral of sparkles; flowers bloom round it and along the stepping stones, the maple's
+  // leaves light up, the lanterns glow pink and a rainbow arcs over
   sparkle: {id: 'sparkle', type: 'Fairy', gap: [8, 12],
     start(S, m, t){ const st = {m, at: t}; m.task = st; setAct(m, {kind: 'spin', anim: animOf(m, ['Pose', 'Idle']), ms: Infinity}); return st; },
     step(S, st, t){ const m = st.m, X = m.x * 1.5, Y = m.y * 1.5;
       if(t - st.at < 2.4){ const a = t * 8; SCENE.fx.push({col: pickOne(['#ffc8f0', '#c8e0ff', '#fff8c8']), x: X + Math.cos(a) * 10, y: Y - 8 + Math.sin(a) * 4, vx: 0, vy: -14, at: t, life: .8}); return true; }
       S.bow = {x: X, y: Y - 30, at: t}; S.fairyGlow = t;
-      for(let k = 0; k < 8; k++) S.blooms.push({x: X + rand(-24, 24), y: Y + rand(-6, 6), at: t, col: pickOne(['#f8a8c8', '#c8a8f8', '#ffffff', '#f8e0a0'])}); S.blooms = S.blooms.slice(-40); return false; }},
+      const FL = ['#f0c040', '#f08a30', '#ffffff', '#e05a40'], [fx, y0, y1, hw] = ART.SH_PATH;
+      for(let k = 0; k < 8; k++) S.blooms.push({x: X + rand(-24, 24), y: Y + rand(-6, 6), at: t, col: pickOne(FL)});
+      for(let y = y0 + 4; y < y1; y += 9) for(const d of [-1, 1]) S.blooms.push({x: fx(y) + d * (hw(y) + 3 + rand(0, 3)), y, at: t + (y - y0) * .02, col: pickOne(FL)});
+      S.blooms = S.blooms.slice(-70); return false; }},
   // Ground: digs down in a spray of dirt; a bulge races along under the floor, then it bursts up somewhere else
   tunnel: {id: 'tunnel', type: 'Ground', gap: [6, 9],
     start(S, m, t){ const p = scenePoint(m); if(Math.hypot(p.x - m.x, p.y - m.y) < 30) return null; const st = {m, p, at: t, stage: 'dig'}; m.task = st; holdAct(m, animOf(m, ['Attack', 'Strike', 'Charge'])); return st; },
@@ -4576,17 +4613,19 @@ const ACT = {
 const shrineOk = (S, x, y) => ![...S.lanterns.map(([a, b]) => [a, b, 7, 3]), [S.bell[0], S.bell[1], 14, 4], ...S.blocks].some(([bx, by, rx, ry]) => inE(x, y, bx, by, rx, ry));
 function shrineUnder(S, c, t){
   S.rings = S.rings.filter(o => t - o.at < 22); S.blooms = S.blooms.filter(o => t - o.at < 16);
-  S.blooms.forEach(o => { const g = Math.min(1, (t - o.at) / .5), h = Math.round(4 * g); c.fillStyle = '#4f9a3c'; c.fillRect(Math.round(o.x), Math.round(o.y) - h, 1, h); c.fillStyle = o.col; c.fillRect(Math.round(o.x) - 1, Math.round(o.y) - h - 2, 3, 2); });
+  S.blooms.forEach(o => { if(t < o.at) return; const g = Math.min(1, (t - o.at) / .5), h = Math.round(4 * g); c.fillStyle = '#4f9a3c'; c.fillRect(Math.round(o.x), Math.round(o.y) - h, 1, h); c.fillStyle = o.col; c.fillRect(Math.round(o.x) - 1, Math.round(o.y) - h - 2, 3, 2); });
 }
 function shrineFront(S, c, t){
   S.rings.forEach(o => { const a = t - o.at, up = a < 3 ? Math.sin(Math.min(1, a / 1.2) * Math.PI / 2) * (a > 2.4 ? 1 - (a - 2.4) / .6 : 1) : 0, fade = Math.min(1, (22 - a) / 2);
-    for(let i = 0; i < 6; i++){ const ang = i / 6 * Math.PI * 2 + (a < 3 ? a * 2 : 6), x = o.x + Math.cos(ang) * 14, y = o.y + Math.sin(ang) * 5 - up * 16; c.globalAlpha = fade; c.fillStyle = '#7a7480'; c.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 2); c.fillStyle = '#9a94a0'; c.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 1); c.globalAlpha = 1; if(up > .1) ART.glow(c, x, y, 5, '255,120,200', .4); } });
+    for(let i = 0; i < 6; i++){ const ang = i / 6 * Math.PI * 2 + (a < 3 ? a * 2 : 6), x = o.x + Math.cos(ang) * 14, y = o.y + Math.sin(ang) * 5 - up * 16; c.globalAlpha = fade; c.fillStyle = '#7a7480'; c.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 2); c.fillStyle = '#9a94a0'; c.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 1); c.globalAlpha = 1; if(up > .1) ART.glow(c, x, y, 5, '255,120,200', .4); else if(a > 3) ART.glow(c, x, y, 4, '220,140,255', .18 * fade); } });
+  if(S.psy && t - S.psy.at < 3.4){ const a = t - S.psy.at, k = Math.sin(Math.min(1, a / 3.4) * Math.PI); ART.glow(c, S.psy.x, S.psy.y - 8, 40, '230,120,255', .3 * k);   // a swirl of leaves round the Psychic
+    for(let i = 0; i < 22; i++){ const ang = i / 22 * Math.PI * 2 + a * (2 + (i % 3) * .4), r = 18 + (i % 4) * 6 - a * 2; c.globalAlpha = k; c.fillStyle = ART.SH_LEAF[i % 3]; c.fillRect(Math.round(S.psy.x + Math.cos(ang) * r), Math.round(S.psy.y - 6 - (i % 5) * 4 * k + Math.sin(ang) * r * .3), 2, 1); c.globalAlpha = 1; } }
   if(S.ring && t - S.ring < 2.4){ const a = t - S.ring, [bx, by] = S.bell; for(let k = 0; k < 3; k++){ const p = a - k * .4; if(p > 0 && p < 1.6){ c.fillStyle = `rgba(255,230,170,${(.8 * (1 - p / 1.6)).toFixed(2)})`; ART.ring(c, bx, by - 18, 8 + p * 50, 5 + p * 26, 40); } } }
   const B = S.bow; if(B && t - B.at < 5){ const a = t - B.at, al = Math.min(1, a / .5) * (a > 3.5 ? 1 - (a - 3.5) / 1.5 : 1);
     ['#f8a0b0', '#f8c890', '#f8f0a0', '#a8e8a8', '#a8c8f8', '#c8a8f0'].forEach((col, i) => { c.fillStyle = col; c.globalAlpha = al * .85; for(let k = 0; k <= 40; k++){ const ang = Math.PI + k / 40 * Math.PI; c.fillRect(Math.round(B.x + Math.cos(ang) * (26 - i)), Math.round(B.y + 14 + Math.sin(ang) * (18 - i * .7)), 1, 1); } }); c.globalAlpha = 1; }
 }
-const shrineState = () => ({rings: [], blooms: [], bow: null, ring: 0, fairyGlow: -99});
-const shrineLanternGlow = (S, x, y) => [x, y - 14, 24, S.t - S.fairyGlow < 6 ? '255,150,220' : '255,214,122', .4];
+const shrineState = () => ({rings: [], blooms: [], bow: null, ring: 0, fairyGlow: -99, psy: null, gust: 0});
+const shrineLanternGlow = (S, x, y) => { const flare = S.ring && S.t - S.ring < 1.2; return [x, y - 14, flare ? 34 : 24, S.t - S.fairyGlow < 6 ? '255,150,220' : '255,214,122', flare ? .6 : .4]; };
 
 const SCENERY = {
   // Meadow: rolling hills and wildflowers, with grass and flowers bending in a light breeze
@@ -5657,16 +5696,22 @@ const SCENERY = {
     items(t){ return ART.swItems(t, this); },
     lights(t){ return ART.swLights(t, this); },
     front(c, t){ px(() => ART.swFront(c, t, this, OX)); }}),
-  // Shrine: a clearing in an old forest at the roots of a giant tree tied with a
-  // sacred rope, a moss-roofed stone shrine at its foot, shafts of light and motes.
-  shrine: planScene({key: 'shrine', sky: '#d9efb0', yMin: 108, yMax: 172, sleep: .12, ...shrineState(),
-    lanterns: [[130, 122], [276, 122]], bell: [350, 150], blocks: [[200, 112, 24, 5], [168, 110, 10, 3], [234, 110, 10, 3]],
+  // Shrine: a forest clearing in golden autumn, carpeted in fallen leaves, at the roots of a giant tree
+  // tied with a sacred rope. Stepping stones lead in from the front right to a small stone shrine, with
+  // a water basin, a rack of prayer plaques, paper charms, a great golden maple, shafts of light and motes.
+  shrine: planScene({key: 'shrine', sky: '#e4bc6c', yMin: 108, yMax: 172, sleep: .12, ...shrineState(),
+    lanterns: [[150, 122], [252, 122]], bell: [376, 160], basin: [124, 142], ema: [346, 120], charms: [150, 170], maple: [58, 152, 1.3],
+    blocks: [[200, 112, 24, 5], [168, 110, 10, 3], [234, 110, 10, 3], [124, 142, 15, 4], [346, 120, 17, 3], [150, 170, 14, 3], [58, 152, 9, 3]],
     activities: [ACT.stones, ACT.bell, ACT.sparkle],
     okPx(x, y, m, side){ return side || shrineOk(this, x, y); },
     clear(){ Object.assign(this, shrineState()); },
-    anim(c, t){ ART.shrineGroveAnim(c, t); shrineUnder(this, c, t); },
-    items(t){ return [[112, c => ART.hokora(c, 200, 112)], ...this.lanterns.map(([x, y]) => [y, c => ART.stoneLantern(c, x, y, this)]), [this.bell[1], c => ART.bellFrame(c, this.bell[0], this.bell[1], this)]]; },
-    lights(){ return [...this.lanterns.map(([x, y]) => shrineLanternGlow(this, x, y)), [200, 101, 12, '255,214,122', .4]]; },
+    burst(t){ return this.fairyGlow > 0 ? Math.max(0, 1 - (t - this.fairyGlow) / 6) : 0; },   // the maple's glow after the Fairy's sparkle
+    anim(c, t){ ART.shrineGroveAnim(c, t, this, OX); shrineUnder(this, c, t); },
+    items(t){ const [bx, by] = this.basin, [ex, ey] = this.ema, [cx, cy] = this.charms, [mx, my, ms] = this.maple, sway = this.gust ? Math.max(0, 1 - (t - this.gust) / 2) : 0;
+      return [[112, c => ART.hokora(c, 200, 112)], ...this.lanterns.map(([x, y]) => [y, c => ART.stoneLantern(c, x, y, this)]), [this.bell[1], c => ART.bellFrame(c, this.bell[0], this.bell[1], this)],
+        [by, c => ART.shBasin(c, bx, by, this, t)], [ey, c => ART.shEma(c, ex, ey, this, t)], [cy, c => ART.shCharms(c, cx, cy, this, t)], [my, c => ART.shMaple(c, mx, my, ms, t, this.burst(t), sway)]]; },
+    lights(t){ const [mx, my, ms] = this.maple, L = [...this.lanterns.map(([x, y]) => shrineLanternGlow(this, x, y)), [200, 101, 12, '255,214,122', .4]], b = this.burst(t);
+      if(b > 0) L.push([mx, my - 34 * ms, 30 * ms, '255,210,90', .35 * b]); return L; },
     front(c, t){ px(() => shrineFront(this, c, t)); }}),
   // Quarry: a busy working quarry in a golden dust storm: a timber-framed mine tunnel in the hillside,
   // scaffolding on the fresh-cut face, a tall derrick, a stone saw, stacks of cut stone and a spoil heap.

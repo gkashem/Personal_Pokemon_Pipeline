@@ -468,7 +468,7 @@ random team and scene; changing one keeps the other.
 | Graveyard | A moonlit churchyard: a dirt path winds in through the gate past a weeping willow and an old well, between gravestones and lanterns |
 | Peak | A stormy old battlefield on a summit above a sea of clouds: broken columns round a smooth steaming crater, an island dais, a dragon pillar and two blue flames in iron braziers, under four carved rock spires (a ruined watchtower, a stairway, a dragon head and claw marks), with a half-buried dragon skull, spears, shields, a war standard, mist and wind |
 | Swamp | One big island in a murky olive bog under a dark sky: cypress trees with hanging moss in the channels, a hut on stilts with a canoe, lanterns and crates, and drifting mist |
-| Shrine | A clearing at the roots of a giant roped tree, with a moss-roofed stone shrine, stone lanterns, a bell, and shafts of light |
+| Shrine | A forest clearing in golden autumn, carpeted in fallen leaves, at the roots of a giant roped tree: stepping stones to a small stone shrine, a water basin, prayer plaques, paper charms, a great golden maple, stone lanterns, a bell, and shafts of light |
 | Quarry | A busy working quarry in a golden dust storm: a timber-framed mine tunnel with scaffolding on the cut rock face, a tall derrick swinging a cut block, a stone saw, stacks of cut stone, crates and timber, a spoil heap, three boulders, and dust and grit blowing across |
 
 **How the Pokémon behave**
@@ -584,10 +584,13 @@ random team and scene; changing one keeps the other.
   bank. It bubbles and gives off fumes, nearby reeds wilt, and it seeps away
   after 22 seconds, three at most. Everyone walks round it.
 - **Shrine:** a Psychic type makes pebbles lift, circle it and settle
-  in a ring. A Steel type swings into the bell: it rings in waves, petals
-  drift down and everyone turns to look. A Fairy type twirls in sparkles:
-  flowers bloom round it, the stone lanterns glow pink and a rainbow arcs
-  over.
+  in a ring. Leaves swirl round it, the basin's water lifts in a spiral
+  and the prayer plaques sway. A Steel type swings into the bell: it rings
+  in waves, a gust of leaves blows out from it, the charms and plaques
+  flutter, the maple sways, the lanterns flare and everyone hops. A Fairy
+  type twirls in sparkles: flowers bloom round it and along the stepping
+  stones, the maple's leaves light up, the stone lanterns glow pink and a
+  rainbow arcs over.
 - **Quarry:** a Ground type digs down and a bulge races under the floor,
   leaving a ridge, until it bursts up somewhere else, throwing up a cloud of
   dust where it dives in and where it comes out. A Rock type headbutts a
