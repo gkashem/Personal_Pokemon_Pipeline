@@ -52,13 +52,6 @@
   .view{display:none;}
   .view.active{display:block;}
   .controls{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;}
-  .mon-chip-list{display:flex; flex-wrap:wrap; gap:6px;}
-  .mon-chip{
-    display:inline-flex; align-items:center; gap:5px; font-size:12px;
-    background:var(--panel2); border:1px solid var(--border); border-radius:99px;
-    padding:2px 8px 2px 2px; white-space:nowrap;
-  }
-  .mon-chip img{width:20px; height:20px; object-fit:contain; flex-shrink:0;}
   .empty-state{color:var(--muted); font-size:13px; padding:30px; text-align:center;}
   .count-tag{color:var(--muted); font-size:12px; margin-bottom:10px;}
 
@@ -602,7 +595,6 @@
 
   .legend{display:flex; gap:16px; margin-bottom:14px; font-size:12px; color:var(--muted);}
   .legend span{display:inline-flex; align-items:center; gap:6px;}
-  .legend .swatch{width:12px; height:12px; border-radius:3px; display:inline-block;}
   .clustered-chart[hidden], .lu-grid[hidden], .tab-head [hidden]{display:none;}
   .clustered-chart{
     background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:14px 16px 10px;
@@ -652,11 +644,6 @@
     background:linear-gradient(90deg, var(--tc) 50%, var(--tc2) 50%);
     box-shadow:0 0 0 2px var(--panel), -1px 0 0 3.5px var(--tc), 1px 0 0 3.5px var(--tc2);
   }
-  /* legend swatches (Moves): hollow ring, solid dot, ringed solid dot */
-  .swatch.dot{border-radius:50%;}
-  .swatch.ring{background:transparent; box-shadow:inset 0 0 0 2px var(--muted);}
-  .swatch.solid{background:var(--muted);}
-  .swatch.solid-ring{background:var(--muted); box-shadow:0 0 0 1.5px var(--bg), 0 0 0 2.5px var(--muted);}
   .bb-val{
     position:absolute; top:4px; line-height:12px; font-size:11px; color:var(--text);
     white-space:nowrap; font-variant-numeric:tabular-nums; transform:translateX(-50%);
@@ -673,7 +660,6 @@
     font-size:10px; color:var(--muted); font-variant-numeric:tabular-nums;
   }
   .bb-axis-title{text-align:center; font-size:10px; color:var(--muted); margin-top:2px; letter-spacing:.3px;}
-  .legend .legend-note{color:var(--muted); font-style:italic;}
 
   /* Types / Generations Lineup: a card per type or generation, with its
      counts and its Ace + 5 (--c1 / --c2: the type's colour, or the Ace's two
@@ -1397,14 +1383,6 @@ function splitIcon(split, color){
   const body = SPLIT_ICON_SVG[split];
   if(!body) return '<span class="split-icon"></span>';
   return `<svg class="split-icon" viewBox="0 0 16 16" aria-hidden="true" style="color:${color}">${body}</svg>`;
-}
-// small sprite + name chip (Types / Generations tables); id = its data-flip-id
-function monChip(m, id){
-  if(!m) return '';
-  return `<span class="mon-chip"${id ? flipId(id) : ''}>
-    <img src="${spriteSrc(m)}" alt="${m.name}" loading="lazy" onerror="handleSpriteError(this, '${m.sprite}', 'display')">
-    ${m.name}
-  </span>`;
 }
 // ===========================================================================
 // 2. Sprites
@@ -3810,7 +3788,7 @@ const SCENE_LOOK = {
   arena:    {hz: 76, haze: '#6a4428',                   grade: '255,190,120', glow: .04},
   graveyard: {hz: 92, haze: '#3a2456',                  grade: '120,110,220', glow: .04},
   peak:      {hz: 104, haze: '#a8a0d0',                 grade: '170,150,255', glow: .04},
-  swamp:     {hz: 70, haze: '#3a3e26',                  grade: '104,112,84', glow: .03},
+  swamp:     {hz: 70, haze: '#46482e',                  grade: '120,128,98', glow: .03},
   shrine:    {hz: 96, haze: '#b8dc8c', sun: [150, 0],   grade: '255,240,170', glow: .04, sunA: .05},
   quarry:    {hz: 100, haze: '#c08a58', sun: [332, 46],  grade: '255,170,100', glow: .03, sunA: .05},
 };
@@ -3951,9 +3929,7 @@ const ART = (() => {
   const glow = (c, x, y, r, col, a) => { if(a <= 0 || !glowOn) return; const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); c.globalCompositeOperation = 'source-over'; };
   const tri = (c, col, x, yb, w, h) => { c.fillStyle = col; for(let i = 0; i < h; i++){ const ww = Math.round(w * (1 - i / h)); c.fillRect(Math.round(x - ww / 2), Math.round(yb - i), ww, 1); } };
   const pick = a => a[Math.floor(Math.random() * a.length)];
-  const FLOWERS = ['#ffffff', '#f6e27a', '#f4a4c0', '#c9a7f2', '#ff8a5a'];
   function pine(c, x, base, h, col){ c.fillStyle = col; for(let k = 0; k < h; k++){ const w = Math.max(1, Math.round(k * .62)); c.fillRect(Math.round(x - w / 2), base - h + k, w, 1); } }
-  function roundTree(c, x, y, cols = ['#3f8f45', '#347a3a', '#4fa555'], s = 1){ c.fillStyle = 'rgba(0,0,0,.2)'; disc(c, x + 2, y, 14 * s, 3); c.fillStyle = '#6b4428'; c.fillRect(x - 3, y - 24 * s, 6, 24 * s); c.fillStyle = cols[0]; disc(c, x, y - 34 * s, 17 * s, 13 * s); c.fillStyle = cols[1]; disc(c, x + 4, y - 30 * s, 11 * s, 8 * s); c.fillStyle = cols[2]; disc(c, x - 5, y - 39 * s, 9 * s, 7 * s); }
   function stone(c, x, y, w = 7, h = 10){ c.fillStyle = 'rgba(0,0,0,.3)'; disc(c, x + 1, y, w + 2, 2); c.fillStyle = '#5e6070'; c.fillRect(x - w, y - h, 2 * w, h); disc(c, x, y - h, w, 3); c.fillStyle = '#7a7c8e'; c.fillRect(x - w + 1, y - h, 3, h); c.fillStyle = '#4a4c5a'; c.fillRect(x - 3, y - h + 3, 6, 1); c.fillRect(x - 1, y - h + 1, 2, 5); }
   function graveSky(c, mx, my){ grad(c, 0, 92, ['#120c24', '#22163c', '#3a2456', '#56346a']); for(let i = 0; i < 50; i++){ c.fillStyle = 'rgba(230,220,255,.8)'; c.fillRect(Math.round(hash(i, 61) * W), Math.round(hash(i, 62) * 70), 1, 1); }
     c.fillStyle = 'rgba(240,236,210,.15)'; disc(c, mx, my, 20); c.fillStyle = '#f0ecd2'; disc(c, mx, my, 13); c.fillStyle = '#d8d2b6'; disc(c, mx - 4, my - 4, 3); }
@@ -3972,7 +3948,6 @@ const ART = (() => {
   function bellFrame(c, x, y, S){ const a = S.ring ? S.t - S.ring : 9, sw = a < 2.5 ? Math.sin(a * 9) * (1 - a / 2.5) * 3 : 0;
     c.fillStyle = 'rgba(0,0,0,.25)'; disc(c, x, y, 13, 2); c.fillStyle = '#6a3a24'; c.fillRect(x - 11, y - 28, 3, 28); c.fillRect(x + 9, y - 28, 3, 28); c.fillStyle = '#3a3448'; c.fillRect(x - 14, y - 31, 29, 3); c.fillStyle = '#d8402e'; c.fillRect(x - 12, y - 28, 25, 2);
     c.fillStyle = '#3a2a20'; c.fillRect(x, y - 26, 1, 3); for(let i = 0; i < 11; i++){ const w = 3 + Math.round(i * .45); c.fillStyle = i === 10 ? '#8a5a24' : '#b8863a'; c.fillRect(Math.round(x - w + sw * i / 10), y - 23 + i, 2 * w + 1, 1); } c.fillStyle = '#e0b060'; c.fillRect(Math.round(x - 2 + sw * .5), y - 20, 1, 5); }
-  function blossom(c, x, y){ roundTree(c, x, y, ['#e898b8', '#d878a0', '#f8b8d0'], .9); }
   function peakSky(c, crags = true){ grad(c, 0, 110, ['#1e2a5a', '#3a4a8a', '#6a70b0', '#a8a0d0', '#e0c8e0']);
     if(crags) [[40, 30, 60], [110, 50, 40], [300, 20, 70], [370, 46, 40]].forEach(([x, top, w], i) => { c.fillStyle = i % 2 ? '#3a3450' : '#2e2a44'; for(let k = 0; k < 110 - top; k++){ const ww = Math.round(w * .2 + w * (k / (110 - top)) * .8); c.fillRect(x - ww / 2 + Math.round(Math.sin(k * .3 + i) * 2), top + k, ww, 1); } c.fillStyle = '#5a5274'; c.fillRect(x - 2, top, 4, 6); }); }
   function peakGround(c){ c.fillStyle = '#5a5070'; for(let x = 0; x < W; x++){ const t = Math.round(104 - Math.sin(x / 40) * 4 - Math.sin(x / 13) * 2); c.fillRect(x, t, 1, H - t); } grad(c, 108, H, ['#5e5474', '#665c7c', '#6e6484']);
@@ -3998,14 +3973,11 @@ const ART = (() => {
   function steam(c, t, x, y){ for(let i = 0; i < 5; i++){ const p = (t * .15 + i / 5) % 1; c.fillStyle = `rgba(220,210,240,${(.25 * (1 - p)).toFixed(2)})`; disc(c, x - 30 + i * 14 + Math.sin(p * 6 + i) * 4, y - p * 40, 4 + p * 8, 2 + p * 3); } }
   const segD = (x, y, [ax, ay], [bx, by]) => { const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy))); return Math.hypot(x - ax - t * dx, y - ay - t * dy); };
   // ----- Swamp: one big island in a murky olive bog; cypress trees stand in the channels round it -----
-  const SW0 = {sky: ['#0e100c', '#1c2018', '#2c3020', '#3a3e26', '#4a4a2a'], far: '#161a12', ground: ['#24221c', '#2a2620', '#2e2a22'], speck: ['#1e1c16', '#3a3628'], mud: '#14120c',
+  const SW = {sky: ['#161a12', '#262a1e', '#363a28', '#46482e', '#565432'], far: '#1e2218', ground: ['#2e2b23', '#343028', '#38332a'], speck: ['#1e1c16', '#3a3628'], mud: '#14120c',
     water: ['#4e7020', '#42601a', '#364e16'], sheen: '#90ac44', trunk: ['#121410', '#22241c'], leaf: ['#1a1e14', '#24281a', '#30341e'], moss: ['#3e4a2a', '#56603a'],
     reed: ['#3a4a24', '#4a3420'], lily: '#5a5a26', wood: ['#22180e', '#3a2a1e', '#4a382a'], wall: ['#3a2a1e', '#4a382a'], roof: '#2e3420', win: '#e8e890', bubble: ['#a8c860', '#d8e8a0']};
   const toHex = a => '#' + a.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
   const shade = (h, k) => toHex(hex(h).map(v => v * k));
-  // the things drawn each frame get the same murk the plan gets (a fifth of the way to a dark olive)
-  const murk = h => toHex(hex(h).map((v, i) => v * .8 + [16, 20, 10][i] * .2));
-  const SW = Object.fromEntries(Object.entries(SW0).map(([k, v]) => [k, Array.isArray(v) ? v.map(murk) : murk(v)]));
   const SW_POOL = [200, 132, 214, 46], SW_ISLE = [210, 132, 92, 20], SW_LOGS = [[[150, 116], [132, 88]], [[290, 142], [330, 172]]];
   const SW_TREES = [[160, 131, 1.3], [40, 140, .9], [372, 110, .9], [300, 98, .7]], SW_LAMPS = [[180, 120], [292, 130], [160, 146]];
   const SW_LILIES = [[60, 120], [346, 150], [90, 162], [330, 104]], SW_REEDS = [[124, 134], [298, 138], [200, 150], [40, 100], [372, 164]];
@@ -4015,9 +3987,9 @@ const ART = (() => {
   const swDry = (x, y) => inE(x, y, ...SW_ISLE) || SW_LOGS.some(([a, b]) => segD(x, y, a, b) <= 4);   // the island and the two logs
   const swOpen = (x, y) => { const f = fold(x); return swWet(f, y) && !swDry(f, y); };
   const swGreen = (S, t) => !!(S.wisps && t - S.wisps.at > .6 && (!S.wisps.end || t - S.wisps.end < 1));   // the lanterns turn green while the marsh lights are out
-  function swDead(c, x, y, h){ const m = SW0; c.fillStyle = m.trunk[0]; c.fillRect(x, y - h, 3, h); line(c, x, y - h * .6, x - 9, y - h * .9); line(c, x + 2, y - h * .7, x + 11, y - h);
+  function swDead(c, x, y, h){ const m = SW; c.fillStyle = m.trunk[0]; c.fillRect(x, y - h, 3, h); line(c, x, y - h * .6, x - 9, y - h * .9); line(c, x + 2, y - h * .7, x + 11, y - h);
     c.fillStyle = m.moss[0]; [[x - 8, y - h * .88], [x + 10, y - h * .98], [x - 4, y - h * .74]].forEach(([a, b], i) => c.fillRect(Math.round(a), Math.round(b), 1, 3 + i * 2)); }
-  function swampPlan(c){ const m = SW0;
+  function swampPlan(c){ const m = SW;
     grad(c, 0, 74, m.sky);
     c.fillStyle = m.far; for(let x = 0; x < W; x++){ const t = Math.round(60 - Math.sin(x / 40) * 4); c.fillRect(x, t, 1, 74 - t); }
     for(let i = 0; i < 16; i++){ const x = Math.round(i * 26 + hash(i, 5) * 14), h = Math.round(12 + hash(i, 6) * 16), base = 64; c.fillRect(x, base - h, 2, h); disc(c, x + 1, base - h, 6 + hash(i, 4) * 5, 2.5); for(let k = -4; k <= 4; k += 2) c.fillRect(x + k, base - h + 2, 1, 2 + Math.round(hash(i, k + 9) * 4)); }
@@ -4034,8 +4006,7 @@ const ART = (() => {
     for(let i = 0; i < 14; i++){ c.fillStyle = m.speck[i % 2]; c.fillRect(Math.round(ix + (hash(i, ix) - .5) * rx * 1.3), Math.round(iy + (hash(ix, i) - .5) * ry * 1.1), 2, 1); }
     SW_LOGS.forEach(([a, b]) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3);   // fallen logs over the channels
       for(let k = 0; k <= n; k++){ const x = Math.round(a[0] + (b[0] - a[0]) * k / n), y = Math.round(a[1] + (b[1] - a[1]) * k / n); c.fillStyle = m.wood[0]; c.fillRect(x - 3, y, 7, 3); c.fillStyle = m.wood[1]; c.fillRect(x - 3, y - 2, 7, 2); c.fillStyle = m.wood[2]; c.fillRect(x - 3, y - 2, 7, 1); }
-      c.fillStyle = m.leaf[1]; c.fillRect(Math.round((a[0] + b[0]) / 2) - 3, Math.round((a[1] + b[1]) / 2) - 3, 6, 1); });
-    c.fillStyle = 'rgba(16,20,10,.2)'; c.fillRect(0, 0, W, H); }
+      c.fillStyle = m.leaf[1]; c.fillRect(Math.round((a[0] + b[0]) / 2) - 3, Math.round((a[1] + b[1]) / 2) - 3, 6, 1); }); }
   // a bald cypress: flared base, knees poking out of the water, a flat crown and hanging moss that sways
   function cypress(c, x, y, s, t){ const m = SW, R = v => Math.round(v * s), [dk, hi] = m.trunk;
     c.fillStyle = 'rgba(0,0,0,.22)'; disc(c, x + 2, y + 1, R(20), 3);
@@ -4119,13 +4090,6 @@ const ART = (() => {
   function dband(c, x0, x1, y0, y1, col, a0, a1 = a0){ c.fillStyle = col; for(let y = y0; y < y1; y++){ const a = a0 + (a1 - a0) * (y - y0) / Math.max(1, y1 - y0 - 1); for(let x = x0; x < x1; x++) if(a * 16 > bay(x, y) + .5) c.fillRect(x, y, 1, 1); } }
   const ridgeY = (x, base, amp, f, seed) => Math.round(base - amp * (.55 * Math.sin(x / f + seed) + .3 * Math.sin(x / (f * .37) + seed * 2.1) + .15 * Math.sin(x / (f * .13) + seed * 3.7)));
   function ridgeFill(c, base, amp, f, seed, col, rim, bottom = H){ for(let x = 0; x < W; x++){ const t = ridgeY(x, base, amp, f, seed); c.fillStyle = col; c.fillRect(x, t, 1, bottom - t); if(rim && ridgeY(x - 1, base, amp, f, seed) >= t){ c.fillStyle = rim; c.fillRect(x, t, 1, 1); } } }
-  function pineR(c, x, base, h, [dk, mid, hi]){ for(let k = 0; k < h; k++){ const w = Math.max(1, Math.round(k * .55 * (1 - (k % 6) / 14))); const y = base - h + k; c.fillStyle = dk; c.fillRect(Math.round(x - w / 2), y, w, 1); c.fillStyle = mid; c.fillRect(Math.round(x - w / 2), y, Math.ceil(w * .55), 1); if(k % 6 === 1){ c.fillStyle = hi; c.fillRect(Math.round(x - w / 2), y, Math.max(1, Math.round(w * .3)), 1); } } c.fillStyle = dk; c.fillRect(x - 1, base, 2, 3); }
-  function rockWall(c, x0, x1, top, bottom, [hi, base, sh, dk], seed, strata){ for(let x = x0; x < x1; x++){ const t = top(x); if(t >= bottom) continue; c.fillStyle = base; c.fillRect(x, t, 1, bottom - t);
-      if(strata) strata.forEach(([y, col]) => { const yy = y + Math.round(Math.sin(x / 23 + seed) * 2); if(yy > t + 2 && yy < bottom){ c.fillStyle = col; c.fillRect(x, yy, 1, 3); } });
-      for(let y = t + 3; y < bottom; y++){ const n = Math.sin(x * .11 + y * .07 + seed) + Math.sin(x * .043 - y * .19 + seed * 2) + .8 * Math.sin((x + y * .6) * .27 + seed * 3);
-        if(n > 1.1){ c.fillStyle = sh; c.fillRect(x, y, 1, 1); if(n > 2.1){ c.fillStyle = dk; c.fillRect(x, y, 1, 1); } } else if(n < -1.9){ c.fillStyle = hi; c.fillRect(x, y, 1, 1); } }
-      c.fillStyle = hi; c.fillRect(x, t, 1, top(x - 1) > t ? 3 : 1); }
-    dband(c, x0, x1, bottom - 8, bottom, dk, 0, .55); }
   function roofCurve(c, x, y, w, h, [hi, base, dk]){ for(let i = 0; i < h; i++){ const ww = Math.round(w / 2 - i * (w / 2 - 6) / h - Math.pow(1 - i / h, 3) * 6); c.fillStyle = i === h - 1 ? dk : i < 2 ? hi : base; c.fillRect(x - ww, y - i, 2 * ww, 1); } c.fillStyle = dk; c.fillRect(x - w / 2 - 3, y - 1, 4, 2); c.fillRect(x + w / 2 - 1, y - 1, 4, 2); }
   function groveTree(c, x, base, w){ c.fillStyle = '#2a2018'; c.fillRect(x - w / 2, 0, w, base); c.fillStyle = '#4a3a2a'; c.fillRect(x - w / 2, 0, Math.round(w * .35), base); c.fillStyle = '#5e4b36'; c.fillRect(x - w / 2 + 1, 0, 2, base);
     for(let y = 6; y < base; y += 9){ c.fillStyle = '#33281d'; c.fillRect(Math.round(x - w / 2 + w * .5 + hash(y, x) * w * .3), y, 1, 6); } c.fillStyle = '#4f6b34'; c.fillRect(x - w / 2, Math.round(base * .4), Math.round(w * .3), 6); }
@@ -4144,8 +4108,6 @@ const ART = (() => {
     roofCurve(c, x, y - 18, 30, 7, ['#7f8f64', '#5f6f48', '#3a4630']); c.fillStyle = '#9cc86a'; c.fillRect(x - 8, y - 24, 6, 1); c.fillStyle = '#d8402e'; c.fillRect(x + 12, y - 4, 3, 3); }
   function shrineGroveAnim(c, t){ for(let b = 0; b < 4; b++){ const x0 = 40 + b * 90 + Math.sin(t * .3 + b) * 4, a = .1 + .04 * Math.sin(t * .8 + b * 2); c.fillStyle = `rgba(255,246,200,${a.toFixed(3)})`; for(let y = 0; y < 170; y += 2){ const xx = x0 + y * .45, w = 12 + y * .08; c.fillRect(Math.round(xx), y, Math.round(w), 2); } }
     for(let i = 0; i < 14; i++){ const p = (t * .05 + i / 14) % 1, x = 60 + i * 23 + Math.sin(t + i) * 6, y = 160 - p * 140; c.fillStyle = `rgba(255,250,210,${(.8 * Math.sin(p * Math.PI)).toFixed(2)})`; c.fillRect(Math.round(x), Math.round(y), 1, 1); } }
-  const inPools = (pools, x, y, a = 8, b = 7) => pools.some(([px, py, rx, ry]) => inE(x, y, px, py, rx + a, ry + b));
-  const polyD = (x, y, pts) => { let d = 1e9; for(let i = 1; i < pts.length; i++) d = Math.min(d, segD(x, y, pts[i - 1], pts[i])); return d; };
   const glowOff = fn => { glowOn = false; fn(); glowOn = true; };
 
   // ----- the Peak: a stormy old battlefield on a smooth summit, under four carved rock spires -----
@@ -4415,7 +4377,7 @@ const ART = (() => {
   const QK_ROCK = ['#7a746a', '#9a9488', '#3a3630', '#8a8478'].map(qc);
   // the derrick: its boom rises and falls, swinging a cut block; del (seconds into a delivery, or -1)
   // swings the boom over the waiting cart, lowers the block into it and swings back empty; held: no block left
-  const QK_CART = [185, 134], qkA0 = t => -.78 + .14 * Math.sin(t * .35), QK_AL = -(Math.PI - .31);
+  const qkA0 = t => -.78 + .14 * Math.sin(t * .35), QK_AL = -(Math.PI - .31);
   function qkDerrick(c, t, del, held){ let a = qkA0(t), L = 22 + 5 * Math.sin(t * .5), block = !held, sway = Math.sin(t * .9) * 2;
     if(del >= 0){ sway = 0;
       if(del < 1.2) a = a + (QK_AL - a) * qEase(del / 1.2);
@@ -4458,9 +4420,9 @@ const ART = (() => {
   };
   // moons are drawn each frame rather than in the plan, so the mirrored sides don't repeat them
   const moon = {graveyard(c){ c.fillStyle = 'rgba(240,236,210,.15)'; disc(c, 330, 26, 20); c.fillStyle = '#f0ecd2'; disc(c, 330, 26, 13); c.fillStyle = '#d8d2b6'; disc(c, 326, 22, 3); }};
-  return {W, H, moon, hash, disc, ring, line, glow, glowOff, plans, willowPath, inPools, islandWalk, RING, colBlocks,
-    graveStone, graveLantern, willow, well, dragonPillar, brazier, brokenColumn, steam, pkAnim, pkItems, pkLights, pkFront, PK_BLOCKS, hokora, stoneLantern, bellFrame, boulder, shrineGroveAnim, qkAnim, qkFront, qkLights, qkCart, QK_ITEMS, QK_BLOCKS, QK_ROCK,
-    SW_POOL, SW_ISLE, SW_BLOCKS, swWet, swDry, swAnim, swItems, swLights, swFront};
+  return {moon, disc, ring, line, glow, glowOff, plans, islandWalk, graveStone, graveLantern, willow, well, pkAnim, pkItems, pkLights, pkFront, PK_BLOCKS, hokora,
+    stoneLantern, bellFrame, boulder, shrineGroveAnim, qkAnim, qkFront, qkLights, qkCart, QK_ITEMS, QK_BLOCKS, QK_ROCK, SW_POOL, SW_ISLE, SW_BLOCKS, swWet, swDry,
+    swAnim, swItems, swLights, swFront};
 })();
 // the still background for a canvas this size: the plan in the middle, mirrored
 // copies out to either side, and its top row stretched up into any extra sky.
@@ -5673,7 +5635,7 @@ const SCENERY = {
   // canoe tied up, lantern posts, crates and a fishing line. Water types swim a loop through the
   // channels, Ghost types call up marsh lights (the lanterns flicker green), Poison types ooze
   // sludge pools that bubble, fume and wilt the reeds.
-  swamp: planScene({key: 'swamp', sky: '#0e100c', yMin: 76, yMax: 172, sleep: .1, dim: .15,
+  swamp: planScene({key: 'swamp', sky: '#161a12', yMin: 76, yMax: 172, sleep: .1, dim: .08,
     water: [340, 140, 36, 14], blocks: ART.SW_BLOCKS, sludge: [], wisps: null, rings: [], swim: [], kick: -9, wader: null,
     loop: [[70, 140], [110, 108], [230, 100], [340, 128], [300, 162], [200, 164], [100, 160]],
     activities: [ACT.marsh, ACT.sludge, ACT.wade], ripple: ['#90ac44', '#4e7020'],
