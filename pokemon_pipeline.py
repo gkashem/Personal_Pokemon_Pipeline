@@ -11,6 +11,8 @@ Keep these files in the same folder:
   pokemon_ui.html           <- generated, open this in a browser
   manifest.json, sw.js, icons/  <- generated, make the page installable as
                                an app ("Poke Tracker") that works offline
+  make.html, lookup.js, Pokemon_template.xlsx  <- generated, the public
+                               "Make your own" upload page (see the end of this file)
 
 USAGE
 -----
@@ -478,6 +480,9 @@ def build_data():
         "moves": moves,
         "movesPivots": pivots,
     }
+    # for the public upload page: your Preference and Moves rows, as the template's
+    # sheets and the fallback when a visitor's file leaves them out
+    owner = {"preference": raw_rows(wb["Preference"]), "moves": raw_rows(wb["Moves"], 3)}
     wb.close()
     print(f"[1/2] Parsed {len(teams)} teams, {len(mons)} Pokemon rows, "
           f"{len(data['typeUsage'])} types, {len(data['genUsage'])} gens, {len(moves)} moves")
@@ -485,10 +490,10 @@ def build_data():
         print("      No sprite match for (add to NAME_OVERRIDES): " + ", ".join(sorted(sprites.unmatched)))
     if sprites.pmd.missing:
         print("      No Mystery Dungeon sprite (the Scene uses Pixel Art): " + ", ".join(sorted(sprites.pmd.missing)))
-    return data
+    return data, owner, sprites
 
 
-def build_html(data):
+def build_html(data, owner, sprites):
     if not TEMPLATE_FILE.exists():
         raise SystemExit(f"{TEMPLATE_FILE.name} not found next to this script.")
     template = TEMPLATE_FILE.read_text(encoding="utf-8")
@@ -497,7 +502,217 @@ def build_html(data):
     html = template.replace("__DATA_JSON__", payload)
     HTML_OUTPUT_FILE.write_text(html, encoding="utf-8")
     print(f"[2/2] Wrote {HTML_OUTPUT_FILE.name} - open this in your browser")
-    build_app_files(html)
+    public = build_public_files(template, owner, sprites)
+    build_app_files(html, public)
+
+
+# ===========================================================================
+# Public upload page (make.html)
+# ===========================================================================
+# Anyone can make their own dashboard on the website: make.html takes an Excel
+# file, and the visitor's browser builds the same dashboard from it with
+# pipeline.js (a JavaScript copy of the data steps above). Nothing is sent to
+# a server; upload.js keeps the file in the visitor's browser. Your own page,
+# pokemon_ui.html, always has your data.
+#   make.html               this template, with the visitor's data built in the browser
+#   lookup.js               PokeAPI's Pokemon list, the Mystery Dungeon sprite
+#                           index, the override tables and your Preference and
+#                           Moves rows (used when a visitor's file leaves them out)
+#   Pokemon_template.xlsx   the download: a blank Teams sheet, plus your
+#                           Preference and Moves sheets for the visitor to change
+# pipeline.js, upload.js and xlsx.mini.min.js (SheetJS 0.20.3, Apache-2.0,
+# sheetjs.com) are hand-written / copied files, not written here.
+
+MAKE_FILE = HERE / "make.html"
+LOOKUP_FILE = HERE / "lookup.js"
+XLSX_TEMPLATE_FILE = HERE / "Pokemon_template.xlsx"
+PUBLIC_SCRIPTS = ["xlsx.mini.min.js", "lookup.js", "pipeline.js", "upload.js"]
+TEMPLATE_TEAMS_HEADERS = ["Region", "Team", "Pokemon", "Type", "Type",
+                          "Move", "Move", "Move", "Move", "Generation", "Rating"]
+
+
+def raw_rows(ws, width=None):
+    """Every row of a sheet as cleaned text, trailing blanks dropped."""
+    rows = []
+    for row in ws.iter_rows(values_only=True):
+        row = [_clean(v) for v in (row[:width] if width else row)]
+        while row and row[-1] is None:
+            row.pop()
+        rows.append(row)
+    while rows and not rows[-1]:
+        rows.pop()
+    return rows
+
+
+def lookup_js(sprites, owner):
+    rows = sprites.rows.values()
+    lookup = {
+        "pokemon": [[r["identifier"], r["id"], r["species_id"], int(r["is_default"])] for r in rows],
+        "species": {r["species_id"]: r["species"] for r in rows},
+        "pmd": sprites.pmd.index,
+        "nameOverrides": NAME_OVERRIDES,
+        "pmdOverrides": PMD_OVERRIDES,
+        "showdownOverrides": SHOWDOWN_OVERRIDES,
+        "pokeapiSprites": POKEAPI_SPRITES,
+        "showdownAnimated": SHOWDOWN_ANIMATED,
+        "bwAnimatedMaxId": BW_ANIMATED_MAX_ID,
+        "owner": owner,
+    }
+    return ("// Written by pokemon_pipeline.py for make.html - edit the pipeline, not this file.\n"
+            "window.POKE_LOOKUP = " + json.dumps(lookup, ensure_ascii=False, separators=(",", ":")) + ";\n")
+
+
+def template_xlsx(owner):
+    """The visitor's download: Teams (headers only), then your Preference and
+    Moves sheets. Saved with fixed dates so it only changes when its content does."""
+    from datetime import datetime
+    from openpyxl.styles import Font, PatternFill
+    wb = openpyxl.Workbook()
+    head = Font(bold=True)
+    fill = PatternFill("solid", fgColor="FFCB05")
+    sheets = [("Teams", [TEMPLATE_TEAMS_HEADERS]), ("Preference", owner["preference"]), ("Moves", owner["moves"])]
+    for i, (title, rows) in enumerate(sheets):
+        ws = wb.active if i == 0 else wb.create_sheet()
+        ws.title = title
+        for row in rows:
+            ws.append(row)
+        for c in ws[1]:
+            c.font, c.fill = head, fill
+        ws.freeze_panes = "A2"
+        for col in ws.columns:
+            width = max(len(str(c.value or "")) for c in col)
+            ws.column_dimensions[col[0].column_letter].width = min(max(width + 2, 10), 24)
+    stamp = datetime(2024, 1, 1)
+    wb.properties.created = wb.properties.modified = stamp
+    wb.properties.creator = wb.properties.lastModifiedBy = "pokemon_pipeline.py"
+    buf = io.BytesIO()
+    wb.save(buf)
+    # openpyxl stamps each zip entry with today's time: rewrite with a fixed one
+    import zipfile
+    src, out = zipfile.ZipFile(io.BytesIO(buf.getvalue())), io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for info in src.infolist():
+            data = src.read(info.filename)
+            if info.filename == "docProps/core.xml":   # openpyxl writes the save time here too
+                data = re.sub(rb"<dcterms:modified([^>]*)>[^<]*<", rb"<dcterms:modified\1>2024-01-01T00:00:00Z<", data)
+            z.writestr(zipfile.ZipInfo(info.filename, (2024, 1, 1, 0, 0, 0)), data, zipfile.ZIP_DEFLATED)
+    return out.getvalue()
+
+
+MAKE_STYLE = """<style>
+  /* make.html only: the upload screen, and the notes over a visitor's dashboard */
+  body.mk-none > :not(#mk){display:none !important;}
+  #mk{min-height:100vh; display:flex; flex-direction:column;}
+  #mk[hidden], #mk [hidden]{display:none !important;}
+  .mk-hdr{padding:10px 24px; border-bottom:3px solid var(--accent); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;}
+  .mk-hdr h1{margin:0; font-size:19px; letter-spacing:.3px;} .mk-hdr h1 span{color:var(--accent);}
+  .mk-hdr .mk-links{display:flex; gap:8px; flex-wrap:wrap;}
+  #mk .hdr-make{width:auto; padding:0 10px;} #mk .hdr-make span{display:inline;}
+  .mk-body{display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr); gap:20px; padding:22px 24px; max-width:1100px; width:100%; margin:0 auto; flex:1;}
+  @media (max-width:760px){ .mk-body{grid-template-columns:1fr; padding:16px;} .mk-hdr{padding:10px 16px;} }
+  .mk-box{border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:14px;}
+  .mk-box h2{margin:0 0 6px; font-size:17px; display:flex; align-items:center; gap:8px;}
+  .mk-box h2 b{display:inline-grid; place-items:center; width:24px; height:24px; border-radius:50%; background:var(--accent); color:#111; font-size:13px;}
+  .mk-box p{margin:6px 0 12px; color:var(--muted); font-size:14px; line-height:1.5;}
+  .mk-btn{display:inline-flex; align-items:center; min-height:44px; border-radius:9px; padding:9px 16px; border:1px solid var(--accent); background:var(--accent); color:#111; font-weight:600; font-size:14px; text-decoration:none;}
+  .mk-btn:hover{filter:brightness(1.08);}
+  .mk-drop{border:2px dashed #4a4f60; border-radius:14px; min-height:220px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; text-align:center; padding:24px; cursor:pointer; transition:border-color .2s, background .2s;}
+  .mk-drop:hover, .mk-drop:focus-visible, .mk-drop.hot{border-color:var(--accent); background:color-mix(in srgb, var(--accent) 7%, transparent); outline:none;}
+  .mk-drop b{font-size:18px;} .mk-drop span{color:var(--muted); font-size:13px;}
+  .mk-drop.busy{pointer-events:none; opacity:.6;}
+  .mk-err{border:1px solid #6b2a2a; background:#220f0f; color:#ffb4b4; border-radius:10px; padding:12px 14px; margin-bottom:12px; font-size:14px;}
+  .mk-priv{display:flex; gap:10px; align-items:flex-start; color:var(--muted); font-size:13px; margin:4px 2px;}
+  .mk-priv svg{flex:none; margin-top:2px;}
+  .mk-foot{border-top:1px solid var(--border); padding:12px 24px; color:var(--muted); font-size:12px;}
+  .mk-foot a{color:var(--muted);}
+  .hdr-make.arm{border-color:#ff6b6b; color:#ff6b6b;}
+  #mkNotes:empty{display:none;}
+  .mk-note{display:flex; gap:12px; align-items:flex-start; border-radius:10px; padding:12px 14px; margin:0 0 14px; font-size:14px; line-height:1.5;}
+  .mk-note.warn{background:#2a2110; border:1px solid #6b5420;} .mk-note.warn b{color:#f5b041;}
+  .mk-note.info{background:#10241a; border:1px solid #23573a;} .mk-note.info b{color:#5fd08a;}
+  .mk-note button{margin-left:auto; background:none; border:0; color:var(--muted); font-size:20px; line-height:1; min-width:32px; min-height:32px; cursor:pointer;}
+</style>
+"""
+
+MAKE_SCREEN = """<section id="mk" hidden>
+  <div class="mk-hdr">
+    <h1>Make your own <span>Pokémon</span> Tracker</h1>
+    <div class="mk-links">
+      <button type="button" class="hdr-ctl hdr-make" id="mkBack" hidden><span>Back to my dashboard</span></button>
+      <a class="hdr-ctl hdr-make" href="pokemon_ui.html"><span>See the owner's dashboard</span></a>
+    </div>
+  </div>
+  <div class="mk-body">
+    <div>
+      <div class="mk-box">
+        <h2><b>1</b>Download the template</h2>
+        <p>Fill in the Teams sheet with your Pokémon. Preference and Moves come filled in with the owner's data, and you can change them.</p>
+        <a class="mk-btn" href="Pokemon_template.xlsx" download>Download Pokemon_template.xlsx</a>
+      </div>
+      <div class="mk-box">
+        <h2><b>2</b>Fill it in</h2>
+        <p>One row per Pokémon on the Teams sheet, under the headers in row 1. A team is a run of rows with the same Region and Team. Type and Move can be left blank where a Pokémon has fewer. Generation is a number such as 1 or 9. Rating is MVP, HM or blank.</p>
+        <p>Preference only breaks ties when Pokémon are ranked. Add any new move to the Moves sheet, with its type and split, to get its STAB and Moves tab counts.</p>
+      </div>
+    </div>
+    <div>
+      <div class="mk-box">
+        <h2><b>3</b>Drop your file here</h2>
+        <div class="mk-err" id="mkErr" role="alert" hidden></div>
+        <label class="mk-drop" id="mkDrop" tabindex="0">
+          <input type="file" id="mkFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+          <svg width="54" height="54" viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="25" fill="#fff" stroke="#111" stroke-width="3"/><path d="M2 27a25 25 0 0 1 50 0z" fill="#e3350d" stroke="#111" stroke-width="3"/><path d="M2 27h50" stroke="#111" stroke-width="4"/><circle cx="27" cy="27" r="7" fill="#fff" stroke="#111" stroke-width="3"/></svg>
+          <b id="mkDropTitle">Drop your .xlsx file</b><span>or click to choose one</span>
+        </label>
+      </div>
+      <p class="mk-priv"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5fd08a" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+        <span>Your file stays in this browser. It is never uploaded to a server, and the owner of this site cannot see it.</span></p>
+    </div>
+  </div>
+  <div class="mk-foot">A free, non-commercial fan project. Mystery Dungeon sprites: <a href="https://sprites.pmdcollab.org/">PMDCollab SpriteCollab</a> (CC BY-NC 4.0). Other sprites: PokeAPI and Pokémon Showdown. Excel files are read with SheetJS. Pokémon and its names belong to Nintendo, Game Freak and The Pokémon Company.</div>
+</section>
+"""
+
+MAKE_HEADER_BUTTONS = """<button type="button" class="hdr-ctl hdr-make" id="mkChange" title="Choose another Excel file"><svg class="hdr-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><span>Change file</span></button>
+    <button type="button" class="hdr-ctl hdr-make" id="mkRemove" title="Delete your saved file from this browser"><svg class="hdr-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span>Remove my data</span></button>"""
+
+
+def _swap(html, old, new):
+    if html.count(old) != 1:
+        raise SystemExit(f"{TEMPLATE_FILE.name}: expected one '{old[:40]}' for make.html, found {html.count(old)}.")
+    return html.replace(old, new)
+
+
+def make_page(template):
+    """make.html: the template with no data built in. Its dashboard code is kept
+    as text and started by upload.js once the visitor's file is built."""
+    html = _swap(template, "<title>Pokémon Tracker</title>", "<title>Make your own Pokémon Tracker</title>")
+    html = _swap(html, "</head>", MAKE_STYLE + "</head>")
+    a = html.index("<!--make-link-->")
+    b = html.index("<!--/make-link-->") + len("<!--/make-link-->")
+    html = html[:a] + MAKE_HEADER_BUTTONS + html[b:]
+    html = _swap(html, "<body>\n", "<body>\n" + MAKE_SCREEN)
+    html = _swap(html, "<main>\n", '<main>\n<div id="mkNotes"></div>\n')
+    marker = "const DATA = __DATA_JSON__;"
+    at = html.index(marker)
+    start = html.rindex("<script>", 0, at)
+    end = html.index("</script>", at) + len("</script>")
+    code = html[start + len("<script>"):end - len("</script>")].replace(marker, "const DATA = window.VISITOR_DATA;")
+    scripts = "".join(f'<script src="{s}"></script>\n' for s in PUBLIC_SCRIPTS)
+    return (html[:start] + '<script type="text/x-dashboard" id="dashCode">' + code + "</script>\n"
+            + scripts + html[end:])
+
+
+def build_public_files(template, owner, sprites):
+    files = {
+        MAKE_FILE: make_page(template).encode("utf-8"),
+        LOOKUP_FILE: lookup_js(sprites, owner).encode("utf-8"),
+        XLSX_TEMPLATE_FILE: template_xlsx(owner),
+    }
+    for path, data in files.items():
+        _write_if_changed(path, data)
+    print(f"      Wrote the public upload page: {MAKE_FILE.name}, {LOOKUP_FILE.name}, {XLSX_TEMPLATE_FILE.name}")
+    return files
 
 
 # ===========================================================================
@@ -539,7 +754,9 @@ const SPRITE_CACHE = 'sprites-v1';
 const SPRITE_MAX = __SPRITE_MAX__;
 const SPRITE_HOSTS = ['raw.githubusercontent.com', 'play.pokemonshowdown.com'];
 const APP_FILES = ['./pokemon_ui.html', './manifest.json',
-  './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
+  './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
+  './make.html', './upload.js', './pipeline.js', './lookup.js', './xlsx.mini.min.js',
+  './Pokemon_template.xlsx'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(PAGE_CACHE).then(c => c.addAll(APP_FILES.map(u => new Request(u, {cache: 'reload'}))))
@@ -648,7 +865,7 @@ def _write_if_changed(path, data):
         path.write_bytes(data)
 
 
-def build_app_files(html):
+def build_app_files(html, public):
     ICON_DIR.mkdir(exist_ok=True)
     for name, size, maskable in ICONS:
         path = ICON_DIR / name
@@ -668,14 +885,21 @@ def build_app_files(html):
                   for name, size, maskable in ICONS if name != "apple-touch-icon.png"],
     }
     _write_if_changed(MANIFEST_FILE, json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
-    version = hashlib.sha256(html.encode("utf-8")).hexdigest()[:12]
+    # the version changes whenever any cached app file does
+    h = hashlib.sha256(html.encode("utf-8"))
+    for data in public.values():
+        h.update(data)
+    for name in PUBLIC_SCRIPTS:
+        if (HERE / name).exists() and name != LOOKUP_FILE.name:
+            h.update((HERE / name).read_bytes())
+    version = h.hexdigest()[:12]
     _write_if_changed(SERVICE_WORKER_FILE, SERVICE_WORKER.replace("__VERSION__", version)
                       .replace("__SPRITE_MAX__", str(SPRITE_CACHE_MAX)))
     print(f"      Wrote the app files: {MANIFEST_FILE.name}, {SERVICE_WORKER_FILE.name}, {ICON_DIR.name}/")
 
 
 def main():
-    build_html(build_data())
+    build_html(*build_data())
 
 
 if __name__ == "__main__":

@@ -5,6 +5,10 @@ which types, generations and moves, and how my teams overlap.
 
 **Live dashboard:** https://gkashem.github.io/Personal_Pokemon_Pipeline/pokemon_ui.html
 
+**Make your own:** https://gkashem.github.io/Personal_Pokemon_Pipeline/make.html
+(anyone can drop in their own Excel file and get this dashboard for their
+Pokémon; see [Make your own](#make-your-own))
+
 **How it works, step by step:** https://gkashem.github.io/Personal_Pokemon_Pipeline/dashboard_explainer.html
 (an interactive guide that follows one spreadsheet row, Gengar, through the
 script, the template and every tab; see [The explainer](#the-explainer))
@@ -18,7 +22,7 @@ script, the template and every tab; see [The explainer](#the-explainer))
 
    ```bash
    python pokemon_pipeline.py
-   git add pokemon_ui.html manifest.json sw.js icons pokemon_pipeline.py pokemon_ui_template.html README.md dashboard_explainer.html
+   git add pokemon_ui.html manifest.json sw.js icons make.html lookup.js Pokemon_template.xlsx pokemon_pipeline.py pokemon_ui_template.html README.md dashboard_explainer.html
    git commit -m "Update made"
    git push
    ```
@@ -64,6 +68,48 @@ opening `pokemon_ui.html` straight from your computer works as before.
 
 ---
 
+## Make your own
+
+`make.html` lets anyone build this dashboard for their own Pokémon, for free.
+My page, `pokemon_ui.html`, always shows my data.
+
+1. The visitor downloads `Pokemon_template.xlsx`: a blank Teams sheet, plus my
+   Preference and Moves sheets, which they can change.
+2. They fill in the Teams sheet and drop the file on `make.html`.
+3. Their browser reads it with SheetJS and builds the dashboard with
+   `pipeline.js`, a JavaScript copy of the pipeline's data steps. Every tab
+   works, the Scene included.
+
+| What happens | When |
+|---|---|
+| The file stays in their browser and opens again on their next visit | Always. Nothing is sent to a server, and I can't see it |
+| The upload stops with a message | No Teams sheet, or a Teams column missing |
+| A warning, then the dashboard | A Pokémon name with no sprite match, or a move not on the Moves sheet |
+| My sheet is used instead | No Preference or no Moves sheet |
+
+"Change file" picks another file; "Remove my data" (click twice) deletes the
+saved one. The site's bare address (`index.html`) opens my dashboard, which
+has a "Make your own" link in the header.
+
+| File | What it is | Written by |
+|---|---|---|
+| `make.html` | The upload page: the template with no data built in | The pipeline |
+| `lookup.js` | PokeAPI's Pokémon list, the Mystery Dungeon index, the override tables, and my Preference and Moves rows | The pipeline |
+| `Pokemon_template.xlsx` | The visitor's download | The pipeline |
+| `pipeline.js` | The JavaScript copy of the data steps | By hand |
+| `upload.js` | The upload screen: reading, saving and removing the file | By hand |
+| `xlsx.mini.min.js` | SheetJS 0.20.3, the Excel reader (Apache-2.0) | Copied once |
+| `index.html` | Sends the bare address to my dashboard | By hand |
+
+**Keeping the two pipelines the same:** after changing how the data is worked
+out in `pokemon_pipeline.py`, make the same change in `pipeline.js`. To check,
+serve the folder (`python -m http.server`), open `make.html` and run
+`await PokePipeline.checkParity()` in the browser console. It builds my
+`Pokemon.xlsx` in the browser and compares the result with the data in
+`pokemon_ui.html`; it should say `PASS`.
+
+---
+
 ## How it works
 
 ```
@@ -83,6 +129,8 @@ spreadsheet.
 | `pokemon_ui_template.html` | The page's layout, styles and behaviour | Only to change how the page looks or works |
 | `pokemon_ui.html` | The finished dashboard | No, it's rebuilt on every run |
 | `manifest.json`, `sw.js`, `icons/` | The app files (see [Install it as an app](#install-it-as-an-app)) | No, written by the script |
+| `make.html`, `lookup.js`, `Pokemon_template.xlsx` | The public upload page (see [Make your own](#make-your-own)) | No, written by the script |
+| `pipeline.js`, `upload.js`, `xlsx.mini.min.js`, `index.html` | The upload page's code, the Excel reader and the site's front door | Only to change the upload page |
 | `dashboard_explainer.html` | An interactive guide to how everything works (see [The explainer](#the-explainer)) | Only when the dashboard changes |
 | `pokeapi_pokemon.csv`, `pokeapi_pokemon_species.csv` | PokeAPI's list of Pokémon, used to find sprites | No, downloaded once and kept |
 | `pmd_sprites.json` | Which Pokémon have Mystery Dungeon sprites (Scene tab) | No, downloaded once and kept |
@@ -168,13 +216,14 @@ top right.
 | **Types** | Per type: how many different Pokémon I used (Mons) and how many times (Used), as a Lineup or a Chart (see below) |
 | **Generations** | The same as Types, per generation. The Generation filter also has **No Gen 1** |
 | **Moves** | Every move as a List (open a row to see who used it) or a Chart by type and split (see below) |
-| **Mons** | Pokémon I used more than once, ranked |
+| **Mons** | Pokémon I used more than once, ranked (on `make.html`, every Pokémon when none is used twice) |
 | **Overlap** | How teams link through the Pokémon they share |
 | **Grid** | Type × generation, showing the Pokémon I've used in each |
 | **Scene** | A team of six roaming a pixel-art scene (see [Scene tab](#scene-tab)) |
 
 ### Header buttons
 
+- **Make your own:** opens `make.html` (see [Make your own](#make-your-own)).
 - **Sprite style:** Pixel Art (default), Idle Animation, Official Static.
 - **Type badge:** how type badges look on the Types, Moves and Grid tabs.
   Teams and Mons draw their own type icons, so it doesn't change them.
