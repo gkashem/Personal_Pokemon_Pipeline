@@ -28,9 +28,8 @@ WORKBOOK LAYOUT (row 1 = headers)
   Preference : Specialise | Ace | 2 | 3 | ... | 10
           One row per type ("Bug", "Dark", ...) and per generation ("Gen1",
           "Gen2", ...), listing that row's Pokemon in order of preference.
-          The first 6 (Ace + 5) are the "Show from Preference" tables on the
-          Types / Generations tabs; the whole row is the tie-breaker wherever
-          the dashboard ranks tied Pokemon.
+          The whole row is the tie-breaker wherever the dashboard ranks tied
+          Pokemon (the Types / Generations lineups always come from the data).
   Moves : Move | Type | Split   (every move used on the Teams sheet)
 
 Columns on the Teams sheet are found by their header text, so they can be
@@ -342,7 +341,8 @@ def read_preference(wb):
 
 
 def picks_from(pref, top=6):
-    """The "Show from Preference" rows: (key, Ace, next 5) from each Preference row."""
+    """(key, Ace, next 5) from each Preference row: the usage rows' starting Ace + 5,
+    which the page replaces with the Ace + 5 from the data."""
     return [(key, names[0] if names else None, names[1:top]) for key, names in pref.items()]
 
 

@@ -1088,7 +1088,6 @@
         <button type="button" data-uview="chart">Chart</button>
         <button type="button" data-uview="lineup">Lineup</button>
       </div>
-      <button type="button" id="typeTableModeToggle" class="btn-clear">Show from Preference</button>
     </div>
     <div class="controls">
       <select id="typeFilterSelect"><option value="">All Types</option></select>
@@ -1115,7 +1114,6 @@
         <button type="button" data-uview="chart">Chart</button>
         <button type="button" data-uview="lineup">Lineup</button>
       </div>
-      <button type="button" id="genTableModeToggle" class="btn-clear">Show from Preference</button>
     </div>
     <div class="controls">
       <select id="genFilterSelect"><option value="">All Generations</option><option value="no1">No Gen 1</option></select>
@@ -1582,7 +1580,7 @@ function starMatches(p, v){
 }
 
 // Points for one use of a Pokémon: MVP 3, HM 1.5, unrated 0.5. Used to rank
-// the Types / Generations tables ("Show from Data") and the Teams Rating sort.
+// the Types / Generations Lineups and the Teams Rating sort.
 // (The pipeline uses the same points to order the Grid.)
 const POINTS = {mvp: 3, hm: 1.5, none: 0.5};
 const usePoints = p => POINTS[p.star] ?? POINTS.none;
@@ -2310,9 +2308,8 @@ renderTeams();
 //     Without cross filters they come from the pipeline (DATA.typeUsage /
 //     DATA.genUsage); with any cross filter (Generation / Type, Region,
 //     Rating) everything is recalculated from the uses that match.
-//   - Table: "Show from Data" (default) ranks each row's Pokémon by points,
-//     "Show from Preference" shows the first 6 on the Preference sheet. With
-//     a cross filter on, the table is always from data.
+//   - Lineup: each row's Pokémon ranked by points from the data; the
+//     Preference sheet only breaks ties.
 
 // Ranking for one table row: most points first; ties go to that row of the
 // Preference sheet, then more uses, then first on the Teams sheet. #1 is the
@@ -2434,25 +2431,20 @@ function renderBarbell({containerEl, rows, labelFmt, labelOut, labelW = 76, rowC
 // whether a row passes it (default: the row's label equals the value).
 // crossFilters: extra filters that, when any is set, switch from the
 // pipeline's rows to crossFilteredRows() (recalculated).
-// dataRows(): the "Show from Data" rows with no cross filter.
+// dataRows(): the Ace + 5 from the data, with no cross filter.
 // labelFmt: plain-text label; labelHtml: what's shown, if different.
 // markColors(row) -> [colour, colour]: the row's two colours, chart and card.
-// tableModeToggleEl: the Preference / Data button (shown with Lineup).
-function renderUsageTab({containerEl, lineupEl, viewSwitchEl, baseRows, labelKey, labelFmt, labelHtml, filterEl, showRow, sortEl, sortFn, crossFilters = [], crossFilteredRows, dataRows, tableModeToggleEl, clearBtn, barbellLabelW, markColors, cardLabel}){
+function renderUsageTab({containerEl, lineupEl, viewSwitchEl, baseRows, labelKey, labelFmt, labelHtml, filterEl, showRow, sortEl, sortFn, crossFilters = [], crossFilteredRows, dataRows, clearBtn, barbellLabelW, markColors, cardLabel}){
   const labelOut = labelHtml || labelFmt;
   const passes = showRow || ((r, v) => String(r[labelKey]) === v);
   const viewByMode = {phone: 'lineup', desktop: 'lineup'};
   const view = () => viewByMode[cardMode()];
-  // 'data' (default) or 'pref'. Only the Ace + 5 change between them (and
-  // with them the Generations colours). The switch records it as data-mode,
-  // which the Scene tab follows.
-  let tableMode = 'data';
-  tableModeToggleEl.textContent = 'Show from Preference';
-  tableModeToggleEl.dataset.mode = tableMode;
   const activeCrossFilters = () => crossFilters.filter(el => el.value);
   const currentRows = () => activeCrossFilters().length ? crossFilteredRows() : baseRows;
+  // the pipeline's rows give the counts; the Ace + 5 (and with them the
+  // Generations colours) always come from the data
   function withMode(rows){
-    if(tableMode !== 'data' || activeCrossFilters().length || !dataRows) return rows;
+    if(activeCrossFilters().length || !dataRows) return rows;
     const byLabel = new Map(dataRows().map(r => [String(r[labelKey]), r]));
     return rows.map(r => { const d = byLabel.get(String(r[labelKey])); return d ? {...r, ace: d.ace, team: d.team} : r; });
   }
@@ -2463,15 +2455,15 @@ function renderUsageTab({containerEl, lineupEl, viewSwitchEl, baseRows, labelKey
       <div class="lu-six">${r.ace ? mon(r.ace, true) : ''}${r.team.slice(0, TABLE_TEAM_MAX).map(m => mon(m)).join('')}</div>
     </div>`; };
 
-  // animate = true when a filter, sort or the Preference / Data switch changed
+  // animate = true when a filter or sort changed
   // (Lineup cards slide to their new places; the chart is just redrawn)
   function draw(animate){
     const v = view(), selected = filterEl.value;
     viewSwitchEl.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.uview === v));
     containerEl.hidden = v !== 'chart';
-    lineupEl.hidden = tableModeToggleEl.hidden = v !== 'lineup';
-    // Preference / Data only swaps each row's Ace + 5; the chart uses the same
-    // rows so its colours (Generations: the Ace's types) match the cards
+    lineupEl.hidden = v !== 'lineup';
+    // the chart uses the same rows, so its colours (Generations: the Ace's
+    // types) match the cards
     const rows = withMode(sortFn(currentRows().filter(r => !selected || passes(r, selected)), sortEl.value));
     if(v === 'chart') renderBarbell({containerEl, rows, labelFmt, labelOut, labelW: barbellLabelW, rowColor: markColors});
     else flipRender(lineupEl, () => {
@@ -2481,11 +2473,6 @@ function renderUsageTab({containerEl, lineupEl, viewSwitchEl, baseRows, labelKey
   [filterEl, ...crossFilters].forEach(el => el.addEventListener('input', () => draw(true)));
   // a new sort order regrows the chart
   sortEl.addEventListener('input', () => { draw(true); growCharts(containerEl); });
-  tableModeToggleEl.addEventListener('click', () => {
-    tableMode = tableModeToggleEl.dataset.mode = tableMode === 'pref' ? 'data' : 'pref';
-    tableModeToggleEl.textContent = tableMode === 'data' ? 'Show from Preference' : 'Show from Data';
-    draw(true);
-  });
   viewSwitchEl.addEventListener('click', e => {
     const b = e.target.closest('button[data-uview]');
     if(!b || b.dataset.uview === view()) return;
@@ -2539,7 +2526,6 @@ chartDrawFns.push(renderUsageTab({
     return r.sort((a,b)=>b.used_count-a.used_count);
   },
   crossFilters: [typeGenFilter, typeRegionFilter, typeRatingFilter],
-  tableModeToggleEl: document.getElementById('typeTableModeToggle'),
   dataRows: () => rowsFromRoster({labelKey: 'type', labelValues: types, matches: (p, t) => p.types.includes(t),
     pref: v => prefNames('types', v)}),
   crossFilteredRows: () => rowsFromRoster({
@@ -2589,7 +2575,6 @@ chartDrawFns.push(renderUsageTab({
     return r.sort((a,b)=>Number(a.generation)-Number(b.generation));
   },
   crossFilters: [genTypeFilter, genRegionFilter, genRatingFilter],
-  tableModeToggleEl: document.getElementById('genTableModeToggle'),
   dataRows: () => rowsFromRoster({labelKey: 'generation', labelValues: gens, matches: (p, g) => p.generation === g,
     pref: v => prefNames('gens', v)}),
   crossFilteredRows: () => rowsFromRoster({
@@ -3432,13 +3417,10 @@ const sceneCtx = sceneCanvas.getContext('2d');
 sceneCtx.imageSmoothingEnabled = false;
 
 // ----- the teams: Top 6, every team, every type and generation -----
-// Types / Generations use whichever list their tab shows (Data or Preference).
+// Types / Generations use the same Ace + 5 as their tab's Lineup (from the data).
 function tableTeam(kind, key){
   const isType = kind === 'type';
-  const toggle = document.getElementById(isType ? 'typeTableModeToggle' : 'genTableModeToggle');
-  let row = toggle.dataset.mode === 'pref'
-    ? (isType ? DATA.typeUsage : DATA.genUsage).find(r => String(isType ? r.type : r.generation) === key) : null;
-  if(!row || !row.ace) row = rowsFromRoster({labelKey: 'key', labelValues: [key], pref: v => prefNames(isType ? 'types' : 'gens', v),
+  const row = rowsFromRoster({labelKey: 'key', labelValues: [key], pref: v => prefNames(isType ? 'types' : 'gens', v),
     matches: isType ? (p, t) => p.types.includes(t) : (p, g) => p.generation === g})[0];
   return row ? [row.ace, ...row.team].filter(Boolean) : [];
 }

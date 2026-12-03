@@ -136,14 +136,14 @@ Row 1 of each sheet holds the headers.
 - Columns are found by their header name, so their order doesn't matter.
 - `Violet (2)` counts as the same game as `Violet` for Games Played.
 
-### Preference: my favourite order for each type and generation
+### Preference: my tie-breaker order for each type and generation
 
 | Specialise | Ace | 2 | 3 | … | 10 |
 |---|---|---|---|---|---|
 
 - One row per type (`Bug`, `Dark`, …) and per generation (`Gen1`, `Gen2`, …).
-- The first 6 names (Ace + 5) are the "Show from Preference" lineups.
-- The whole row breaks ties whenever Pokémon are level in a ranking.
+- The dashboard never shows these rows as lineups. The whole row only breaks
+  ties whenever Pokémon are level in a ranking.
 
 ### Moves: every move used on the Teams sheet
 
@@ -248,8 +248,7 @@ pick is remembered separately for phone and desktop view.
 | Lineup | A card per type or generation: its Mons and Used counts, the Ace (large) and the next 5 Pokémon, with names |
 | Chart | A barbell per type or generation: the hollow dot is Mons, the solid dot is Used, each labelled (e.g. "19 Mons", "26 Used", or "14 Mons = Used" when they match) |
 
-- **Show from Preference / Show from Data** (Lineup only) switches the Ace + 5
-  between my Preference sheet and what I actually used.
+- The Ace + 5 always come from what I actually used (most points first).
 - On Generations, the card and chart colours follow the Ace's two types.
 - The Type, Generation, Region and Rating filters recount everything from the
   matching uses.
@@ -310,13 +309,10 @@ list its shared Pokémon below.
 
 | Where | Ranked by | Ties go to |
 |---|---|---|
-| Types / Generations Lineup, "Show from Data" (default) | Most points | Preference row, then more uses, then first on the Teams sheet |
-| Types / Generations Lineup, "Show from Preference" | The first 6 names of the Preference row | — |
+| Types / Generations Lineup | Most points | Preference row, then more uses, then first on the Teams sheet |
 | Teams, Rating sort | The team's total points | Latest team first |
 | Mons tab | Most uses, then most MVPs, then the best average Preference position across the Pokémon's type and generation rows, then most HMs | First on the Teams sheet |
 | Grid | The same as the Mons tab: most uses, then most MVPs, then the best average Preference position, then most HMs | First on the Teams sheet |
-
-When a Types or Generations filter is on, the Lineup always ranks from data.
 
 **Average Preference position (Mons and Grid tabs):** the Pokémon's position on each of
 its type rows and its generation row (1 = Ace), averaged. A row it isn't on
