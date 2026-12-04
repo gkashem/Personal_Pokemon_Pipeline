@@ -3873,7 +3873,7 @@ const SCENE_LOOK = {
   volcano:  {hz: 63, haze: '#5a1610',                   grade: '255,90,40'},
   rain:     {hz: 64, haze: '#56606e',                   grade: '140,160,200', glow: .02},
   arena:    {hz: 76, haze: '#6a4428',                   grade: '255,190,120', glow: .04},
-  graveyard: {hz: 92, haze: '#3a2456',                  grade: '120,110,220', glow: .04},
+  graveyard: {hz: 92, haze: '#36465e',                  grade: '150,170,220', glow: .04},
   peak:      {hz: 104, haze: '#a8a0d0',                 grade: '170,150,255', glow: .04},
   swamp:     {hz: 70, haze: '#46482e',                  grade: '120,128,98', glow: .03},
   shrine:    {hz: 96, haze: '#eecc8c', sun: [150, 0],   grade: '255,226,150', glow: .04, sunA: .05},
@@ -4019,17 +4019,35 @@ const ART = (() => {
   const tri = (c, col, x, yb, w, h) => { c.fillStyle = col; for(let i = 0; i < h; i++){ const ww = Math.round(w * (1 - i / h)); c.fillRect(Math.round(x - ww / 2), Math.round(yb - i), ww, 1); } };
   const pick = a => a[Math.floor(Math.random() * a.length)];
   function pine(c, x, base, h, col){ c.fillStyle = col; for(let k = 0; k < h; k++){ const w = Math.max(1, Math.round(k * .62)); c.fillRect(Math.round(x - w / 2), base - h + k, w, 1); } }
-  function stone(c, x, y, w = 7, h = 10){ c.fillStyle = 'rgba(0,0,0,.3)'; disc(c, x + 1, y, w + 2, 2); c.fillStyle = '#5e6070'; c.fillRect(x - w, y - h, 2 * w, h); disc(c, x, y - h, w, 3); c.fillStyle = '#7a7c8e'; c.fillRect(x - w + 1, y - h, 3, h); c.fillStyle = '#4a4c5a'; c.fillRect(x - 3, y - h + 3, 6, 1); c.fillRect(x - 1, y - h + 1, 2, 5); }
-  function graveSky(c, mx, my){ grad(c, 0, 92, ['#120c24', '#22163c', '#3a2456', '#56346a']); for(let i = 0; i < 50 * (XR - XL) / W; i++){ c.fillStyle = 'rgba(230,220,255,.8)'; c.fillRect(Math.round(XL + hash(i, 61) * (XR - XL)), Math.round(hash(i, 62) * 70), 1, 1); }
+  function stone(c, x, y, w = 7, h = 10){ c.fillStyle = 'rgba(0,0,0,.3)'; disc(c, x + 1, y, w + 2, 2); c.fillStyle = '#626a7a'; c.fillRect(x - w, y - h, 2 * w, h); disc(c, x, y - h, w, 3); c.fillStyle = '#828a9a'; c.fillRect(x - w + 1, y - h, 3, h); c.fillStyle = '#4a5260'; c.fillRect(x - 3, y - h + 3, 6, 1); c.fillRect(x - 1, y - h + 1, 2, 5); }
+  function graveSky(c, mx, my){ grad(c, 0, 92, ['#161e2c', '#222e44', '#36465e', '#526480']); for(let i = 0; i < 20 * (XR - XL) / W; i++){ c.fillStyle = 'rgba(230,236,255,.75)'; c.fillRect(Math.round(XL + hash(i, 61) * (XR - XL)), Math.round(hash(i, 62) * 70), 1, 1); }
     c.fillStyle = 'rgba(240,236,210,.15)'; disc(c, mx, my, 20); c.fillStyle = '#f0ecd2'; disc(c, mx, my, 13); c.fillStyle = '#d8d2b6'; disc(c, mx - 4, my - 4, 3); }
-  function graveHill(c){ c.fillStyle = '#1a1424'; for(let x = XL; x < XR; x++){ const t = Math.round(80 - Math.sin(x / 50) * 5 - Math.sin(x / 17) * 2); c.fillRect(x, t, 1, 96 - t); } }
-  function graveGround(c){ grad(c, 92, H, ['#232a2a', '#28302c', '#2c342e']); for(let i = 0; i < 60 * (XR - XL) / W; i++){ c.fillStyle = i % 2 ? '#344036' : '#1c2220'; c.fillRect(Math.round(XL + hash(i, 63) * (XR - XL)), Math.round(98 + hash(i, 64) * 80), 2, 1); } }
-  function graveFence(c, a = -1, b = -1){ for(let x = Math.floor(XL / 8) * 8; x < XR; x += 8){ if(x > a && x < b) continue; c.fillStyle = '#0c0a10'; c.fillRect(x, 82, 1, 14); tri(c, '#0c0a10', x, 82, 3, 3); } c.fillStyle = '#0c0a10'; for(let x = XL; x < XR; x++) if(!(x > a && x < b)){ c.fillRect(x, 86, 1, 1); c.fillRect(x, 92, 1, 1); } }
+  function graveHill(c){ c.fillStyle = '#141a24'; for(let x = XL; x < XR; x++){ const t = Math.round(80 - Math.sin(x / 50) * 5 - Math.sin(x / 17) * 2); c.fillRect(x, t, 1, 96 - t); } }
+  function graveGround(c){ grad(c, 92, H, ['#1e262c', '#242c32', '#28323a']); for(let i = 0; i < 60 * (XR - XL) / W; i++){ c.fillStyle = i % 2 ? '#2e3a40' : '#161c22'; c.fillRect(Math.round(XL + hash(i, 63) * (XR - XL)), Math.round(98 + hash(i, 64) * 80), 2, 1); } }
+  function graveFence(c, a = -1, b = -1){ for(let x = Math.floor(XL / 8) * 8; x < XR; x += 8){ if(x > a && x < b) continue; c.fillStyle = '#0a0c12'; c.fillRect(x, 82, 1, 14); tri(c, '#0a0c12', x, 82, 3, 3); } c.fillStyle = '#0a0c12'; for(let x = XL; x < XR; x++) if(!(x > a && x < b)){ c.fillRect(x, 86, 1, 1); c.fillRect(x, 92, 1, 1); } }
   function graveStone(c, x, y, k = 0){ if(!k) return stone(c, x, y); c.fillStyle = 'rgba(0,0,0,.3)'; disc(c, x + 1, y, 10, 2);
-    if(k === 1){ c.fillStyle = '#5e6070'; c.fillRect(x - 9, y - 6, 18, 6); c.fillStyle = '#7a7c8e'; c.fillRect(x - 9, y - 6, 18, 1); c.fillStyle = '#4a4c5a'; c.fillRect(x - 5, y - 4, 10, 1); return; }
-    if(k === 2){ c.fillStyle = '#5e6070'; c.fillRect(x - 3, y - 18, 7, 18); tri(c, '#5e6070', x, y - 18, 7, 5); c.fillStyle = '#7a7c8e'; c.fillRect(x - 3, y - 18, 2, 18); c.fillStyle = '#4a4c5a'; c.fillRect(x - 4, y - 3, 9, 3); return; }
-    for(let i = 0; i < 12; i++){ const dx = Math.round(i * .35); c.fillStyle = '#5e6070'; c.fillRect(x - 6 + dx, y - i - 1, 12, 1); c.fillStyle = '#7a7c8e'; c.fillRect(x - 6 + dx, y - i - 1, 2, 1); } c.fillStyle = '#3a3c48'; line(c, x + 2, y - 11, x, y - 6); line(c, x, y - 6, x + 3, y - 2); }
-  function graveLantern(c, x, y, i, S){ const lit = !(S.snuff && S.snuff.i === i); c.fillStyle = '#2a2a32'; c.fillRect(x - 1, y - 16, 3, 16); c.fillRect(x - 4, y - 24, 9, 8); c.fillStyle = lit ? '#ffd67a' : '#3a3a44'; c.fillRect(x - 3, y - 23, 7, 6); }
+    if(k === 1){ c.fillStyle = '#626a7a'; c.fillRect(x - 9, y - 6, 18, 6); c.fillStyle = '#828a9a'; c.fillRect(x - 9, y - 6, 18, 1); c.fillStyle = '#4a5260'; c.fillRect(x - 5, y - 4, 10, 1); return; }
+    if(k === 2){ c.fillStyle = '#626a7a'; c.fillRect(x - 3, y - 18, 7, 18); tri(c, '#626a7a', x, y - 18, 7, 5); c.fillStyle = '#828a9a'; c.fillRect(x - 3, y - 18, 2, 18); c.fillStyle = '#4a5260'; c.fillRect(x - 4, y - 3, 9, 3); return; }
+    for(let i = 0; i < 12; i++){ const dx = Math.round(i * .35); c.fillStyle = '#626a7a'; c.fillRect(x - 6 + dx, y - i - 1, 12, 1); c.fillStyle = '#828a9a'; c.fillRect(x - 6 + dx, y - i - 1, 2, 1); } c.fillStyle = '#3a404c'; line(c, x + 2, y - 11, x, y - 6); line(c, x, y - 6, x + 3, y - 2); }
+  // the ruined chapel on the hill behind the fence, in the hill's own dark blues, two windows dimly lit
+  function graveChapel(c, x, y){ const s = .6, R = v => Math.round(v * s), [dk, md, hi] = ['#141a24', '#1a222f', '#202a3a'];
+    c.fillStyle = md; c.fillRect(x - R(30), y - R(34), R(60), R(34)); c.fillStyle = hi; c.fillRect(x - R(30), y - R(34), R(5), R(34)); c.fillStyle = dk; for(let r = 0; r < R(34); r += R(6)) c.fillRect(x - R(30), y - R(34) + r, R(60), 1);
+    c.fillStyle = md; for(let i = 0; i < R(22); i++){ const w = Math.round(R(32) * (1 - i / R(22))); if(i > R(12) && i < R(18)) continue; c.fillRect(x - w, y - R(34) - i, 2 * w, 1); }   // a broken gable
+    c.fillStyle = dk; c.fillRect(x + R(12), y - R(52), R(8), R(18)); c.fillStyle = md; c.fillRect(x + R(13), y - R(60), R(6), R(10)); tri(c, md, x + R(16), y - R(60), R(8), R(8));   // the bell tower
+    c.fillStyle = '#0a0810'; c.fillRect(x - R(6), y - R(16), R(12), R(16)); disc(c, x, y - R(16), R(6), R(4));
+    c.fillStyle = 'rgba(255,210,140,.45)'; c.fillRect(x - R(20), y - R(28), R(6), R(10)); c.fillRect(x + R(14), y - R(28), R(6), R(10)); }
+  // a bare, twisted tree: its branches split three times, swaying a little
+  function bareTree(c, x, y, s, t, seed){ c.fillStyle = 'rgba(0,0,0,.3)'; disc(c, x + 2, y, 12 * s, 2.5);
+    const br = (x0, y0, a, l, w, d) => { const sw = Math.sin(t * .9 + seed + d) * d * .6, x1 = x0 + Math.cos(a) * l + sw, y1 = y0 + Math.sin(a) * l; c.fillStyle = '#10141c'; for(let k = 0; k < w; k++) line(c, x0 + k - w / 2, y0, x1 + k * .4 - w / 4, y1);
+      if(d < 3) [-.5, .45].forEach((da, i) => br(x1, y1, a + da + (hash(seed, d * 3 + i) - .5) * .5, l * .66, Math.max(1, w - 1), d + 1)); };
+    br(x, y, -Math.PI / 2 + (hash(seed, 9) - .5) * .3, 26 * s, Math.round(4 * s), 0); }
+  // rolling ground fog: wide, flat, smooth patches drifting slowly across the whole width
+  // (under: thicker, behind the props; else a lighter layer over everything)
+  function graveFog(c, t, ox, under){ const span = W + 2 * ox + 200;
+    for(let i = 0, n = Math.round(12 * (W + 2 * ox) / W); i < n; i++){ const x = ((hash(i, 4) * span + t * (3 + hash(i, 5) * 4)) % span) - 100 - ox, y = 90 + hash(i, 6) * 90, r = 40 + hash(i, 7) * 40;
+      const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(190,200,215,${under ? .3 : .18})`); g.addColorStop(1, 'rgba(190,200,215,0)');
+      c.save(); c.translate(x, y); c.scale(1, .35); c.translate(-x, -y); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); c.restore(); } }
+  function graveLantern(c, x, y, i, S){ const lit = graveLit(S, i); c.fillStyle = '#2a2a32'; c.fillRect(x - 1, y - 16, 3, 16); c.fillRect(x - 4, y - 24, 9, 8); c.fillStyle = lit ? '#ffd67a' : '#3a3a44'; c.fillRect(x - 3, y - 23, 7, 6); }
   function boulder(c, [x, y, r], i, t, S){ if(S.broken && S.broken[i]){ const k = t - S.broken[i]; if(k > 10){ S.broken[i] = 0; return; } c.fillStyle = S.sc.rock ? S.sc.rock[3] : '#8a8478'; for(let j = 0; j < 14; j++) c.fillRect(Math.round(x + (hash(j, i) - .5) * r * 2.2), Math.round(y - hash(i, j) * 4), 2, 2); return; }
     const sh = S.hit && S.hit.i === i && t - S.hit.at < .15 ? Math.round(Math.sin(t * 60)) : 0; c.fillStyle = 'rgba(0,0,0,.25)'; disc(c, x + 2, y, r + 3, 3); c.fillStyle = S.sc.rock ? S.sc.rock[0] : '#7a746a'; disc(c, x + sh, y - r * .8, r, r * .85); c.fillStyle = S.sc.rock ? S.sc.rock[1] : '#9a9488'; disc(c, x - 3 + sh, y - r, r * .55, r * .45);
     if(S.cracks && S.cracks[i]){ c.fillStyle = S.sc.rock ? S.sc.rock[2] : '#3a3630'; for(let j = 0; j < S.cracks[i]; j++) line(c, x + sh, y - r, x + sh + (j - 1) * 5, y - r * .3); } }
@@ -4045,10 +4063,10 @@ const ART = (() => {
   const willowPath = y => { const t = (y - 96) / 84; return [310 - 240 * t + 26 * Math.sin(t * Math.PI * 2), 5 + 14 * t]; };
   function gate(c, x, y, w, h){ c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(x - w - 1, y - 1, 5, 2); c.fillRect(x + w - 1, y - 1, 5, 2); c.fillStyle = '#d8402e'; c.fillRect(x - w, y - h, 3, h); c.fillRect(x + w, y - h, 3, h); c.fillStyle = '#b8301e'; c.fillRect(x - w + 2, y - h, 1, h); c.fillRect(x + w + 2, y - h, 1, h);
     c.fillStyle = '#d8402e'; c.fillRect(x - w, y - h + 5, 2 * w + 3, 2); c.fillRect(x - w - 4, y - h - 2, 2 * w + 11, 2); c.fillStyle = '#3a3448'; c.fillRect(x - w - 6, y - h - 4, 2 * w + 15, 2); c.fillRect(x - w - 7, y - h - 5, 2, 1); c.fillRect(x + w + 8, y - h - 5, 2, 1); }
-  function willow(c, x, y, t){ c.fillStyle = 'rgba(0,0,0,.3)'; disc(c, x + 2, y, 18, 3); c.fillStyle = '#140e1c'; c.fillRect(x - 4, y - 44, 8, 44); line(c, x, y - 40, x - 16, y - 54); line(c, x + 2, y - 42, x + 18, y - 56);
-    c.fillStyle = '#1e2c30'; disc(c, x, y - 54, 30, 10); for(let k = -28; k <= 28; k += 2){ const len = Math.round(22 + hash(k, 4) * 22), sway = Math.sin(t * 1.2 + k * .2) * 2, top = y - 54 + Math.round(Math.sqrt(Math.max(0, 1 - (k / 30) ** 2)) * 6); c.fillStyle = k % 4 ? '#2a3c40' : '#22343a'; for(let i = 0; i < len; i += 2) c.fillRect(Math.round(x + k + sway * i / len), top + i, 1, 2); } }
-  function well(c, x, y){ c.fillStyle = 'rgba(0,0,0,.3)'; disc(c, x + 1, y, 16, 3); c.fillStyle = '#4a4c5a'; c.fillRect(x - 12, y - 10, 24, 10); c.fillStyle = '#5e6070'; for(let k = 0; k < 4; k++) c.fillRect(x - 12 + k * 6, y - 10 + (k % 2) * 5, 5, 4);
-    c.fillStyle = '#0a080e'; disc(c, x, y - 10, 11, 3); c.fillStyle = '#7a7c8e'; ring(c, x, y - 10, 12, 3, 24); c.fillStyle = '#3a2a20'; c.fillRect(x - 12, y - 30, 2, 20); c.fillRect(x + 11, y - 30, 2, 20); tri(c, '#2a2028', x, y - 30, 32, 8);
+  function willow(c, x, y, t){ c.fillStyle = 'rgba(0,0,0,.3)'; disc(c, x + 2, y, 18, 3); c.fillStyle = '#10141c'; c.fillRect(x - 4, y - 44, 8, 44); line(c, x, y - 40, x - 16, y - 54); line(c, x + 2, y - 42, x + 18, y - 56);
+    c.fillStyle = '#1a262c'; disc(c, x, y - 54, 30, 10); for(let k = -28; k <= 28; k += 2){ const len = Math.round(22 + hash(k, 4) * 22), sway = Math.sin(t * 1.2 + k * .2) * 2, top = y - 54 + Math.round(Math.sqrt(Math.max(0, 1 - (k / 30) ** 2)) * 6); c.fillStyle = k % 4 ? '#26363c' : '#203036'; for(let i = 0; i < len; i += 2) c.fillRect(Math.round(x + k + sway * i / len), top + i, 1, 2); } }
+  function well(c, x, y){ c.fillStyle = 'rgba(0,0,0,.3)'; disc(c, x + 1, y, 16, 3); c.fillStyle = '#4a5260'; c.fillRect(x - 12, y - 10, 24, 10); c.fillStyle = '#626a7a'; for(let k = 0; k < 4; k++) c.fillRect(x - 12 + k * 6, y - 10 + (k % 2) * 5, 5, 4);
+    c.fillStyle = '#0a080e'; disc(c, x, y - 10, 11, 3); c.fillStyle = '#828a9a'; ring(c, x, y - 10, 12, 3, 24); c.fillStyle = '#3a2a20'; c.fillRect(x - 12, y - 30, 2, 20); c.fillRect(x + 11, y - 30, 2, 20); tri(c, '#2a2028', x, y - 30, 32, 8);
     c.fillStyle = '#5a4a3a'; c.fillRect(x - 10, y - 24, 22, 1); c.fillRect(x, y - 24, 1, 8); c.fillStyle = '#3a3a44'; c.fillRect(x - 2, y - 16, 4, 3); }
   function dragonPillar(c, x, y, t){ c.fillStyle = 'rgba(0,0,0,.25)'; disc(c, x, y, 14, 3); c.fillStyle = '#4a4262'; c.fillRect(x - 10, y - 6, 20, 6); c.fillStyle = '#6e6484'; c.fillRect(x - 5, y - 46, 10, 40); c.fillStyle = '#5a5274'; c.fillRect(x + 3, y - 46, 2, 40);
     for(let i = 0; i < 40; i++){ const q = i / 40 * Math.PI * 3, xx = x + Math.round(Math.sin(q) * 8); c.fillStyle = Math.cos(q) > 0 ? '#9a90b4' : '#5a5274'; c.fillRect(xx - 2, y - 8 - i, 4, 1); }
@@ -4558,16 +4576,17 @@ const ART = (() => {
   const QK_ITEMS = t => qkProps().map(([y, f]) => [y, c => f(c, t)]);
   // the plans: everything that never moves
   const plans = {
-    graveyard(c){ const g = Math.round(sp(311)); graveSky(c, -99, -99); graveHill(c); graveGround(c); graveFence(c, g - 15, g + 15); c.fillStyle = '#0c0a10'; c.fillRect(g - 18, 74, 3, 22); c.fillRect(g + 15, 74, 3, 22);
+    graveyard(c){ const g = Math.round(sp(311)); graveSky(c, -99, -99); graveHill(c); graveChapel(c, Math.round(sp(206)), 88); graveGround(c); graveFence(c, g - 15, g + 15); c.fillStyle = '#0a0c12'; c.fillRect(g - 18, 74, 3, 22); c.fillRect(g + 15, 74, 3, 22);
       line(c, g - 15, 84, g - 5, 90); line(c, g - 15, 92, g - 5, 96); line(c, g - 5, 90, g - 5, 96);   // the open gate
-      for(let y = 96; y < H; y++){ const [x, hw] = willowPath(y), cx = sp(x); c.fillStyle = '#2a2622'; c.fillRect(Math.round(cx - hw - 1), y, Math.round(2 * hw + 2), 1); c.fillStyle = y % 3 ? '#3a3630' : '#423e36'; c.fillRect(Math.round(cx - hw), y, Math.round(2 * hw), 1); } },
+      for(let y = 96; y < H; y++){ const [x, hw] = willowPath(y), cx = sp(x); c.fillStyle = '#26282a'; c.fillRect(Math.round(cx - hw - 1), y, Math.round(2 * hw + 2), 1); c.fillStyle = y % 3 ? '#363a3c' : '#3e4244'; c.fillRect(Math.round(cx - hw), y, Math.round(2 * hw), 1); } },
     peak: peakPlan,
     swamp: swampPlan,
     shrine: shrineGroveBg, quarry: quarryPlan,
   };
   // moons are drawn each frame rather than in the plan, so the mirrored sides don't repeat them
-  const moon = {graveyard(c){ const x = sp(330); c.fillStyle = 'rgba(240,236,210,.15)'; disc(c, x, 26, 20); c.fillStyle = '#f0ecd2'; disc(c, x, 26, 13); c.fillStyle = '#d8d2b6'; disc(c, x - 4, 22, 3); }};
-  return {span, moon, disc, ring, line, glow, glowOff, plans, islandWalk, graveStone, graveLantern, willow, well, pkAnim, pkItems, pkLights, pkFront, pkBlocks, hokora,
+  const moon = {graveyard(c){ const x = sp(300), y = 34, g = c.createRadialGradient(x, y, 0, x, y, 57); g.addColorStop(0, 'rgba(230,236,255,.35)'); g.addColorStop(1, 'rgba(230,236,255,0)'); c.fillStyle = g; c.fillRect(x - 57, y - 57, 114, 114);
+    c.fillStyle = '#f4f2e6'; disc(c, x, y, 19); c.fillStyle = '#dcdad0'; disc(c, x - 6, y - 6, 5); disc(c, x + 7, y + 4, 3); }};
+  return {span, moon, disc, ring, line, glow, glowOff, plans, islandWalk, graveStone, graveLantern, willow, well, bareTree, graveFog, pkAnim, pkItems, pkLights, pkFront, pkBlocks, hokora,
     stoneLantern, bellFrame, boulder, shrineGroveAnim, shBasin, shEma, shCharms, shMaple, SH_PATH, SH_LEAF, qkAnim, qkFront, qkLights, qkCart, QK_ITEMS, qkBlocks, QK_ROCK, swL, swWet, swDry,
     swAnim, swItems, swLights, swFront};
 })();
@@ -4613,6 +4632,8 @@ function runActs(S, t){
     }
   });
 }
+// a graveyard lantern is out while a Dark type snuffs it, and flickers for a moment after one is snuffed
+const graveLit = (S, i) => !(S.snuff && S.snuff.i === i) && !(S.flick && S.t - S.flick < 1.5 && Math.sin(S.t * 40 + i * 3) < -.3);
 // a newer scene: positions are worked out in canvas px (x, y) from the live units.
 // o's getters are kept as getters (Object.assign would read them once), so props that
 // spread out on wide screens follow the canvas width
@@ -4636,11 +4657,19 @@ const ACT = {
   // Ghost: fades out, floats straight through the stones and fades back in somewhere else
   phase: {id: 'phase', type: 'Ghost', gap: [6, 10],
     start(S, m, t){ const p = scenePoint({x: m.x, y: m.y, types: []}); if(Math.hypot(p.x - m.x, p.y - m.y) < 20) return null; const st = {m, p, at: t}; m.task = st; holdAct(m, 'Idle'); return st; },
-    step(S, st, t){ const a = t - st.at, m = st.m; if(a < .8){ m.alpha = 1 - a / .8; return true; } if(!st.moved){ st.moved = true; m.x = st.p.x; m.y = st.p.y; } m.alpha = Math.min(1, (a - .8) / .8); return a < 1.6; }},
+    // the fog swirls where it vanishes and where it comes back, a trail of ghostly light runs between, the wisps gather
+    // round it, and anyone close by jumps when it reappears
+    step(S, st, t){ const a = t - st.at, m = st.m;
+      if(a < .8){ if(!st.out){ st.out = true; st.from = {x: m.x, y: m.y}; S.swirls = [...(S.swirls || []), {x: m.x * 1.5, y: m.y * 1.5, at: t}]; } m.alpha = 1 - a / .8; return true; }
+      if(!st.moved){ st.moved = true; m.x = st.p.x; m.y = st.p.y; const X = m.x * 1.5, Y = m.y * 1.5; S.trail = {from: [st.from.x * 1.5, st.from.y * 1.5], to: [X, Y], at: t}; S.swirls = [...S.swirls, {x: X, y: Y, at: t + .4}]; S.lure = {x: X, y: Y, at: t}; }
+      m.alpha = Math.min(1, (a - .8) / .8); if(a < 1.6) return true;
+      SCENE.mons.forEach(q => { if(q !== m && taskFree(q) && Math.hypot(q.x - m.x, q.y - m.y) < 34) setAct(q, {kind: 'hop', anim: 'Hop', ms: 900}); }); return false; }},
   // Dark: creeps up to a lantern, it goes out and darkness pools round it until only its eyes show
   snuff: {id: 'snuff', type: 'Dark', gap: [7, 10],
     start(S, m, t){ const st = {m, stage: 'go'}; for(const i of S.lanterns.map((l, i) => i).sort(() => Math.random() - .5)) for(const dx of [14, -14]){ const [lx, ly] = S.lanterns[i]; if(goPx(m, lx + dx, ly + 2, st)){ st.i = i; return st; } } return null; },
-    step(S, st, t){ if(st.stage === 'go'){ if(parkedAt(st.m)){ st.stage = 'lurk'; st.at = t; faceX(st.m, S.lanterns[st.i][0] / 1.5); S.snuff = {i: st.i, m: st.m, at: t}; } return true; } return t - st.at < 4; },
+    // the other lanterns flicker and the wisps flee; when it leaves, the lantern flares back up
+    step(S, st, t){ if(st.stage === 'go'){ if(parkedAt(st.m)){ st.stage = 'lurk'; st.at = t; faceX(st.m, S.lanterns[st.i][0] / 1.5); S.snuff = {i: st.i, m: st.m, at: t}; const [lx, ly] = S.lanterns[st.i]; S.scare = {x: lx, y: ly, at: t}; S.flick = t; } return true; }
+      if(t - st.at < 4) return true; S.flare = {i: st.i, at: t}; return false; },
     stop(S){ S.snuff = null; }},
   // Dragon: climbs onto the summit and roars; shockwaves ring out and everyone jumps
   roar: {id: 'roar', type: 'Dragon', gap: [7, 10],
@@ -5808,27 +5837,46 @@ const SCENERY = {
     },
   },
   // ----- the newer scenes: positions in canvas px on the 400 x 180 plan (see ART) -----
-  // Graveyard: a moonlit churchyard. A dirt path winds in through the gate past a
-  // weeping willow and an old well; Ghost types hover and pass through the stones
+  // Graveyard: a churchyard on a foggy full-moon night. A dirt path winds in through the gate past a
+  // weeping willow, an old well and two bare trees; a ruined chapel stands on the hill behind, fog rolls
+  // between the stones and two will-o'-wisps wander. Ghost types hover and pass through the stones
   // trailing wisps, and Dark types snuff out the lanterns.
-  graveyard: planScene({key: 'graveyard', sky: '#120c24', yMin: 96, yMax: 172, dim: .3, sleep: .08,
-    // gravestones, lanterns, the willow and the well, spread out (with more of each on wide screens)
+  graveyard: planScene({key: 'graveyard', sky: '#161e2c', yMin: 96, yMax: 172, dim: .25, sleep: .08,
+    // gravestones, lanterns, trees, the willow and the well, spread out (with more of each on wide screens)
     get stones(){ return spreadPts([[250, 106, 0], [340, 116, 2], [200, 122, 1], [300, 134, 3], [130, 136, 0], [230, 152, 1], [170, 166, 2], [50, 150, 3]],
       [[470, 20, 126, 1], [520, 382, 104, 3], [580, 150, 104, 2], [640, 392, 166, 0], [700, 290, 168, 1]]); },
     get lanterns(){ return spreadPts([[282, 124], [200, 144], [60, 166]], [[580, 24, 116], [700, 372, 138]]); },
+    get trees(){ return spreadPts([[150, 100, .9, 3], [366, 100, .9, 7]], [[640, 8, 138, 1.1, 5]]); },
     get willowAt(){ return [sp(90), 112]; }, get wellAt(){ return [sp(352), 158]; },
-    get blocks(){ return [[...this.willowAt, 12, 4], [...this.wellAt, 15, 5]]; }, snuff: null,
+    get wispHomes(){ return spreadPts([[120, 124], [290, 146]], [[640, 380, 124]]); },   // few wisps (one more on the widest screens)
+    get blocks(){ return [[...this.willowAt, 12, 4], [...this.wellAt, 15, 5], ...this.trees.map(([x, y, s]) => [x, y, Math.round(5 * s), 3])]; },
+    snuff: null, swirls: [], trail: null, lure: null, scare: null, flick: 0, flare: null, wisps: [], wt: 0,
     activities: [ACT.phase, ACT.snuff],
     okPx(x, y, m){ if(m.ghost) return true;
       return !this.stones.some(([sx, sy]) => inE(x, y, sx, sy, 11, 4)) && !this.lanterns.some(([lx, ly]) => inE(x, y, lx, ly, 7, 3)) && !this.blocks.some(([bx, by, rx, ry]) => inE(x, y, bx, by, rx, ry)); },
-    clear(){ this.snuff = null; },
-    anim(c){ ART.moon.graveyard(c); },
+    clear(){ Object.assign(this, {snuff: null, swirls: [], trail: null, lure: null, scare: null, flick: 0, flare: null}); },
+    // the wisps drift round their homes; they gather round a Ghost type where it reappears and flee from a snuffed lantern
+    every(t){ const dt = Math.min(.2, Math.max(0, t - this.wt)), H = this.wispHomes; this.wt = t; this.swirls = this.swirls.filter(o => t - o.at < 2.5);
+      this.wisps = H.map(([hx, hy], i) => { const w = this.wisps[i] || {x: hx, y: hy}; let tx = hx + Math.sin(t * .4 + i * 2) * 30, ty = hy + Math.sin(t * .6 + i) * 8;
+        if(this.lure && t - this.lure.at < 4){ const a = i / H.length * Math.PI * 2 + t; tx = this.lure.x + Math.cos(a) * 22; ty = this.lure.y - 14 + Math.sin(a) * 6; }
+        if(this.scare && t - this.scare.at < 4){ const dx = w.x - this.scare.x, dy = w.y - this.scare.y, d = Math.hypot(dx, dy) || 1; if(d < 110){ tx = this.scare.x + dx / d * 130; ty = w.y + dy / d * 20; } }
+        const k = Math.min(1, dt * 1.2); return {x: w.x + (tx - w.x) * k, y: Math.max(80, Math.min(170, w.y + (ty - w.y) * k))}; }); },
+    anim(c, t){ ART.moon.graveyard(c); ART.graveFog(c, t, OX, true);
+      if(this.snuff){ const [lx, ly] = this.lanterns[this.snuff.i], r = 64 * Math.min(1, (t - this.snuff.at) / .8), g = c.createRadialGradient(lx, ly - 6, 0, lx, ly - 6, r); g.addColorStop(0, 'rgba(4,2,8,.8)'); g.addColorStop(1, 'rgba(4,2,8,0)'); c.fillStyle = g; c.fillRect(lx - r, ly - 6 - r, 2 * r, 2 * r); } },
     items(t){ return [...this.stones.map(([x, y, k]) => [y, c => ART.graveStone(c, x, y, k)]), ...this.lanterns.map(([x, y], i) => [y, c => ART.graveLantern(c, x, y, i, this)]),
-      [112, c => ART.willow(c, ...this.willowAt, t)], [158, c => ART.well(c, ...this.wellAt)]]; },
-    lights(t){ return this.lanterns.filter((l, i) => !(this.snuff && this.snuff.i === i)).map(([x, y], i) => [x, y - 20, 40 + 2 * Math.sin(t * 7 + i), '255,200,110', .45]); },
+      ...this.trees.map(([x, y, s, seed]) => [y, c => ART.bareTree(c, x, y, s, t, seed)]), [112, c => ART.willow(c, ...this.willowAt, t)], [158, c => ART.well(c, ...this.wellAt)]]; },
+    lights(t){ const L = [];
+      this.lanterns.forEach(([x, y], i) => { if(!graveLit(this, i)) return; const fl = this.flare && this.flare.i === i && t - this.flare.at < .8 ? 1 - (t - this.flare.at) / .8 : 0; L.push([x, y - 20, 40 + 2 * Math.sin(t * 7 + i) + fl * 30, '255,210,140', .45 + fl * .4]); });
+      return [...L, [sp(206), 73, 18, '255,210,140', .25]]; },   // and the chapel's windows
     front(c, t){ px(() => {
+      ART.graveFog(c, t, OX, false);
+      if(this.snuff){ const [lx, ly] = this.lanterns[this.snuff.i], r = 50 * Math.min(1, (t - this.snuff.at) / .8), g = c.createRadialGradient(lx, ly - 6, 0, lx, ly - 6, r); g.addColorStop(0, 'rgba(4,2,8,.45)'); g.addColorStop(1, 'rgba(4,2,8,0)'); c.fillStyle = g; c.fillRect(lx - r, ly - 6 - r, 2 * r, 2 * r); }   // the fog round it turns black
+      this.swirls.forEach(o => { const e = t - o.at; if(e < 0) return; c.fillStyle = `rgba(200,210,225,${(.6 * Math.max(0, 1 - e / 2.5)).toFixed(2)})`; for(let k = 0; k < 3; k++){ const r = 8 + e * 16 + k * 6; ART.ring(c, o.x, o.y - 4, r, r * .3, 28); } });
+      const T = this.trail; if(T && t - T.at < 1.2){ const e = t - T.at; for(let k = 0; k <= 8; k++){ const p = k / 8, a = Math.max(0, .5 - e * .42) * (1 - Math.abs(p - e / 1.2)); if(a > 0) wisp(c, T.from[0] + (T.to[0] - T.from[0]) * p, T.from[1] + (T.to[1] - T.from[1]) * p - 14, '170,150,255', a); } }
+      this.wisps.forEach((w, i) => wisp(c, w.x, w.y, '150,210,255', .55 + .25 * Math.sin(t * 3 + i * 1.7)));
       SCENE.mons.filter(m => m.ready && m.ghost).forEach((m, j) => { for(let i = 0; i < 3; i++){ const a = t * 1.4 + i * 2.1 + j, h = headOf(m); c.globalAlpha = m.alpha ?? 1; wisp(c, h.x + Math.cos(a) * 14, h.y + 6 + Math.sin(a * 1.6) * 6, '120,170,255', .5); c.globalAlpha = 1; } });
-      const N = this.snuff; if(N){ const k = Math.min(1, (t - N.at) / .8), h = headOf(N.m); c.fillStyle = `rgba(4,2,10,${(.7 * k).toFixed(2)})`; ART.disc(c, N.m.x * 1.5, N.m.y * 1.5 - 10, 46 * k, 26 * k);
+      const N = this.snuff; if(N){ const k = Math.min(1, (t - N.at) / .8), h = headOf(N.m), X = N.m.x * 1.5, Y = N.m.y * 1.5 - 10, r = 60 * k + 1, g = c.createRadialGradient(X, Y, 0, X, Y, r);   // a soft pool of darkness
+        g.addColorStop(0, `rgba(4,2,10,${(.85 * k).toFixed(2)})`); g.addColorStop(.6, `rgba(4,2,10,${(.7 * k).toFixed(2)})`); g.addColorStop(1, 'rgba(4,2,10,0)'); c.save(); c.translate(X, Y); c.scale(1, .55); c.translate(-X, -Y); c.fillStyle = g; c.fillRect(X - r, Y - r, 2 * r, 2 * r); c.restore();
         const sx = N.m.dir >= 5 ? -1 : 1; c.fillStyle = '#ff4a5a'; c.fillRect(Math.round(h.x + sx), Math.round(h.y), 2, 1); c.fillRect(Math.round(h.x + sx * 5), Math.round(h.y), 2, 1); ART.glow(c, h.x + sx * 3, h.y, 7, '255,60,80', .35 * k); }
     }); }}),
   // Peak: a summit above a sea of clouds. Broken columns ring a steaming crater with

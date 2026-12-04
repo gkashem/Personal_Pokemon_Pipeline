@@ -465,7 +465,7 @@ random team and scene; changing one keeps the other.
 | Volcano | A night eruption: lava bombs from the crater and three vents, two lava pools and clusters of basalt columns |
 | Pond | A woodland pond in a thunderstorm: dark clouds, heavy slanted rain and lightning flickering in the clouds, a wooden shelter whose gutter pours rainwater, two lit lamp posts, a stream running into the pond, and puddles and rain rings |
 | Arena | An indoor dojo with a raised tatami ring, a crowd in silhouette on two balconies, camera flashes and paper lanterns |
-| Graveyard | A moonlit churchyard: a dirt path winds in through the gate past a weeping willow and an old well, between gravestones and lanterns |
+| Graveyard | A churchyard on a foggy full-moon night: a dirt path winds in through the gate past a weeping willow, an old well and two bare trees, between gravestones and lanterns; a ruined chapel stands on the hill behind, fog rolls between the stones and two will-o'-wisps wander |
 | Peak | A stormy old battlefield on a summit above a sea of clouds: broken columns round a smooth steaming crater, an island dais, a dragon pillar and two blue flames in iron braziers, under four carved rock spires (a ruined watchtower, a stairway, a dragon head and claw marks), with a half-buried dragon skull, spears, shields, a war standard, mist and wind |
 | Swamp | One big island in a murky olive bog under a dark sky: cypress trees with hanging moss in the channels, a hut on stilts with a canoe, lanterns and crates, and drifting mist |
 | Shrine | A forest clearing in golden autumn, carpeted in fallen leaves, at the roots of a giant roped tree: stepping stones to a small stone shrine, a water basin, prayer plaques, paper charms, a great golden maple, stone lanterns, a bell, and shafts of light |
@@ -585,8 +585,13 @@ random team and scene; changing one keeps the other.
   (`toSide`) also stop moving out at 720.
 - **Graveyard:** Ghost types hover, trailing blue wisps. Every few seconds one
   fades out, floats straight through the gravestones and fades back in
-  somewhere else. A Dark type creeps up to a lantern: it goes out and darkness
-  pools round it until only its red eyes show, then the lantern relights.
+  somewhere else: the fog swirls where it vanishes and where it comes back, a
+  trail of ghostly light runs between, the wisps gather round it and anyone
+  close by jumps. A Dark type creeps up to a lantern: it goes out, darkness
+  pools round it (the fog there turns black) until only its red eyes show, the
+  other lanterns flicker and the wisps flee. When it leaves, the lantern flares
+  back up. On wide screens the stones, lanterns, trees, willow and well spread
+  out, with more of them (and a third wisp) on the widest.
 - **Peak:** a Dragon type climbs the bridge onto the island dais and roars.
   Shockwaves ring out, pebbles fall, the clouds below are pushed back,
   the braziers' blue flames burst up to three times their height, the
