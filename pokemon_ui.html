@@ -4231,16 +4231,17 @@ const ART = (() => {
     for(let x = XL; x < XR; x++){ const st = pvSTop(x), gt = groundTop(x); for(let y = st; y < gt; y++) R6(c, x, y, 1, 1, '#5a5070');
       c.fillStyle = 'rgba(90,80,112,.45)'; c.fillRect(x, st - 1, 1, 1); R6(c, x, st, 1, 1, '#6e6488'); if(bay(x, st + 1) < 8) R6(c, x, st + 1, 1, 1, '#645a7e'); }
     for(let y = 103; y < 108; y++) for(let x = XL; x < XR; x++) if(y > pvSTop(x) + 1 && bay(x, y) < (y - 102) * 2.6) R6(c, x, y, 1, 1, '#5e5474');   // blend into the ground's gradient
-    for(let y = 104; y < 180; y++) for(let x = XL; x < XR; x++){ if(y < pvSTop(x) + 3 || inE(x, y, 200, 136, 100, 24) || (Math.abs(x - sp(60)) < 40 && y > 146)) continue; const n = nz(x * .09, y * .3, 7);
+    for(let y = 104; y < 180; y++) for(let x = XL; x < XR; x++){ if(y < pvSTop(x) + 3 || inE(x, y, 200, 136, 100 * K, 24) || (Math.abs(x - sp(60)) < 40 && y > 146)) continue; const n = nz(x * .09, y * .3, 7);
       if(n > 1 && bay(x, y) < (n - 1) * 22) R6(c, x, y, 1, 1, '#72688a'); else if(n < -1.1 && bay(x, y) < (-1.1 - n) * 22) R6(c, x, y, 1, 1, '#5c5276'); } }
+  // the pit (it widens with the scene on wide screens, by K)
   function pvCraterSmooth(c){ const R = ['#8a80a4', '#7a7094', '#6a6086', '#5a5274', '#4a4262', '#3a3450', '#2e2846', '#241e38'];
-    for(let y = 115; y < 158; y++) for(let x = 102; x < 299; x++){ const kk = ((x - 200) / 96) ** 2 + ((y - 136) / 20) ** 2; if(kk > 1) continue;
-      const u = ((x - 200) / 88) ** 2 + ((y - 140.5) / 15.5) ** 2, v = Math.min(1, Math.max(0, (kk - .5) / .5)); let idx;
+    for(let y = 115; y < 158; y++) for(let x = Math.floor(200 - 98 * K); x < Math.ceil(200 + 99 * K); x++){ const kk = ((x - 200) / (96 * K)) ** 2 + ((y - 136) / 20) ** 2; if(kk > 1) continue;
+      const u = ((x - 200) / (88 * K)) ** 2 + ((y - 140.5) / 15.5) ** 2, v = Math.min(1, Math.max(0, (kk - .5) / .5)); let idx;
       if(u >= 1) idx = y < 139 ? 3.2 - v * 2.4 : 2.2 + (1 - v) * 1.4;   // the lit far wall, and the near lip
       else idx = 3.4 + (1 - u) * 4;   // the pit, deepening to its centre
       R6(c, x, y, 1, 1, pvRamp(R, idx, x, y)); }
-    for(let k = 0; k <= 160; k++){ const an = Math.PI + k / 160 * Math.PI; R6(c, 200 + Math.cos(an) * 95.5, 136 + Math.sin(an) * 19.6, 1, 1, '#9a90b4'); }   // a soft lit edge along the back
-    for(let k = 0; k <= 160; k += 2){ const an = k / 160 * Math.PI; R6(c, 200 + Math.cos(an) * 92, 136 + Math.sin(an) * 18, 1, 1, '#4a4262'); }
+    for(let k = 0, n = Math.round(160 * K); k <= n; k++){ const an = Math.PI + k / n * Math.PI; R6(c, 200 + Math.cos(an) * 95.5 * K, 136 + Math.sin(an) * 19.6, 1, 1, '#9a90b4'); }   // a soft lit edge along the back
+    for(let k = 0, n = Math.round(160 * K); k <= n; k += 2){ const an = k / n * Math.PI; R6(c, 200 + Math.cos(an) * 92 * K, 136 + Math.sin(an) * 18, 1, 1, '#4a4262'); }
     for(let y = 111; y <= 134; y++){ const f = (y - 111) / 23; for(let x = 194; x <= 206; x++) R6(c, x, y, 1, 1, x === 194 ? '#8a80a4' : x >= 205 ? (x === 206 ? '#4a4262' : '#5a5274') : bay(x, y) < f * 9 ? '#6a6086' : '#74698e'); }
     c.fillStyle = 'rgba(20,16,36,.3)'; c.fillRect(207, 114, 2, 21);   // the causeway's shadow on the pit
     const I = ['#7a7094', '#6e6484', '#5e5474', '#544a6a'], SD = ['#5a5274', '#4a4262', '#3a3450', '#2e2846'];
@@ -4267,14 +4268,16 @@ const ART = (() => {
     return rows; }
   const pvRowAt = (rows, y) => { const r = rows.find(q => q.y === Math.round(y)) || rows[rows.length - 1]; return [r.segs[0][0], r.segs[r.segs.length - 1][1]]; };
   function pvSpires(c, SP){ const L = ['#625686', '#3e3660', '#30294c', '#252040', '#1a1630'].map(hex);
-    CRAGS.forEach(([x, top], i) => { c.save(); c.translate(Math.round(sp(x) - x), 0); const rows = pvSpireRows(i, SP.shape), far = i % 2 === 1, body = i % 2 ? '#3a3450' : '#2e2a44', lit = i % 2 ? '#4a4262' : '#3e3858';
+    const one = (i, X, extra) => { const [x, top] = CRAGS[i]; c.save(); c.translate(Math.round(X - x), 0); const rows = pvSpireRows(i, SP.shape), far = i % 2 === 1, body = i % 2 ? '#3a3450' : '#2e2a44', lit = i % 2 ? '#4a4262' : '#3e3858';
       rows.forEach(({y, segs}, k) => { const ledge = (k + i * 5) % 14 === 7, under = (k + i * 5) % 14 === 8;
         segs.forEach(([l, r]) => { for(let px = l; px <= r; px++){ const u = (px - l) / Math.max(1, r - l);
           if(SP.light){ let idx = u < .1 ? 0 : .9 + u * 3.1; if(ledge && u < .6) idx = .7; else if(under && u < .6) idx = 3.6; if(hash(px, y * 3 + i) > .97) idx = 4;
             const i0 = Math.min(4, Math.floor(idx)), col = L[Math.min(4, i0 + (bay(px, y) < (idx - i0) * 16 ? 1 : 0))];
-            const hz = (far ? .24 : .04) + (y > 88 ? (y - 88) / 22 * .22 : 0); R6(c, px, y, 1, 1, rgb(pvMix(col, pvSkyAt(y), Math.min(.8, hz)))); }
+            const hz = (far ? .24 : .04) + extra + (y > 88 ? (y - 88) / 22 * .22 : 0); R6(c, px, y, 1, 1, rgb(pvMix(col, pvSkyAt(y), Math.min(.8, hz)))); }
           else R6(c, px, y, 1, 1, px - l < Math.max(1, Math.round((r - l) * .18)) ? lit : r - px < 2 ? '#221e34' : ledge && u < .55 ? lit : under && u < .55 ? '#221e34' : hash(px, y * 3 + i) > .985 ? '#221e34' : body); } }); });
-      if(!SP.shape) R6(c, x - 2, top, 4, 6, '#5a5274'); c.restore(); }); }
+      if(!SP.shape) R6(c, x - 2, top, 4, 6, '#5a5274'); c.restore(); };
+    // on wide screens more spires stand further back (hazier) in the gap between them
+    spreadPts([], [[580, 168, 1], [640, 236, 3]]).forEach(([X, i]) => one(i, X, .22)); CRAGS.forEach(([x], i) => one(i, sp(x), 0)); }
   function pvSpireAnchors(better){ const R = [0, 1, 2, 3].map(i => pvSpireRows(i, better)), A = {};
     { const r = R[0], y0 = r[0].y, [l, rr] = pvRowAt(r, y0 + 3); A.tower = [Math.round((l + rr) / 2), y0 + 1]; }
     { const r = R[2], y = r[0].y + 26, [l] = pvRowAt(r, y); A.head = [l, y]; }
@@ -4308,7 +4311,7 @@ const ART = (() => {
   const pkBlocks = () => { if(pkBX !== SX){ pkBX = SX; const P = pkPlaces();
       pkB = [...colBlocks(pkRing()), ...P.drums.map(([x, y]) => [x, y, 11, 3]), ...P.cairns.map(([x, y]) => [x, y, 6, 3]), [...P.stump, 6, 3], [...P.bowl, 6, 3], [P.skull[0] - 4, P.skull[1] - 2, 22, 6], [...P.mark, 8, 3]]; }
     return pkB; };
-  function peakPlan(c){ peakSky(c, false); pvSpires(c, PK_SP); peakGround(c); islandBg([200, 136, 96, 20], [200, 138, 22, 6], [194, 112, 206, 134])(c); pvSmoothGround(c); shift(c, STEPS[0][0], () => { stairs(c, STEPS);
+  function peakPlan(c){ peakSky(c, false); pvSpires(c, PK_SP); peakGround(c); islandBg([200, 136, 96 * K, 20], [200, 138, 22, 6], [194, 112, 206, 134])(c); pvSmoothGround(c); shift(c, STEPS[0][0], () => { stairs(c, STEPS);
     STEPS.forEach(([x, y, hw], k) => { const x0 = Math.round(x - hw); R6(c, x0, y - 6, 1, 7, '#a8a0c4'); R6(c, x0 + 2 * hw - 1, y - 6, 1, 7, '#3a3450');   // worn stair steps
       for(let j = 0; j < 5; j++){ const px = x0 + 3 + Math.round(hash(k, j) * (2 * hw - 8)); R6(c, px, y - 2, 2, 1, '#3a3450'); if(j % 2 === 0) R6(c, px + 1, y - 4, 3, 1, '#7a7094'); } }); });
     for(let i = 0; i < 6; i++){ const x = Math.round(hash(i, 520) * W), y = Math.round(114 + hash(520, i) * 56); if(!pvFree(PK_P, x, y, 12)) continue; for(let j = 0; j < 7; j++) R6(c, sp(x) + Math.round((hash(i, j + 3) - .5) * 8), y + Math.round((hash(j + 3, i) - .5) * 3), 2, 1, MOSS[j % 2]); }   // moss
@@ -4533,9 +4536,11 @@ function runActs(S, t){
     }
   });
 }
-// a newer scene: positions are worked out in canvas px (x, y) from the live units
+// a newer scene: positions are worked out in canvas px (x, y) from the live units.
+// o's getters are kept as getters (Object.assign would read them once), so props that
+// spread out on wide screens follow the canvas width
 function planScene(o){
-  return Object.assign({
+  return Object.defineProperties({
     top: o.yMin / 1.5, bot: o.yMax / 1.5, sleep: .1, hover: true, acts: {}, next: {}, t: 0,
     ok(x, y, m = {}){ const X = x * 1.5, Y = y * 1.5; if(Y < this.yMin || Y > this.yMax || X < 6 - OX || X > 394 + OX) return false; return this.okPx(X, Y, m); },
     spot(){ return {x: rand(8 - OX, 392 + OX) / 1.5, y: rand(this.yMin, this.yMax) / 1.5}; },
@@ -4543,7 +4548,7 @@ function planScene(o){
     props(t){ return this.items(t).map(([y, d]) => ({y: y / 1.5, plain: true, draw: g => ART.glowOff(() => px(() => d(g)))})); },   // plain: their art has its own dark edges, so no extra outline
     tick(t){ this.t = t; if(this.every) this.every(t); runActs(this, t); },
     reset(){ Object.values(this.acts).forEach(st => { if(st){ st.m.alpha = 1; st.m.under = false; } }); this.acts = {}; this.next = {}; if(this.clear) this.clear(); },
-  }, o);
+  }, Object.getOwnPropertyDescriptors(o));
 }
 // a glowing will-o'-wisp: a soft light with a bright core
 const wisp = (c, x, y, rgb, a) => { ART.glow(c, x, y, 9, rgb, a); c.fillStyle = '#e8f4ff'; c.fillRect(Math.round(x), Math.round(y) - 1, 1, 2); };
@@ -5315,7 +5320,7 @@ const SCENERY = {
   // round the columns and vents.
   volcano: {
     sky: '#050307', top: 46, bot: 114, sleep: .08, night: .3,
-    get pools(){ return [[133, 81, 40, 8.5], [225 + SXU * .7, 60, 20, 5.3]]; },
+    get pools(){ return [[spU(133), 81, 40 * K, 8.5], [225 + SXU * .7, 60, 20, 5.3]]; },   // the big pool widens with the scene
     // basalt columns [x, y (base), width, height] and vents [x, y], in canvas pixels
     get cols(){ return [[60, 112, 8, 26], [69, 115, 8, 18], [51, 117, 8, 13], [300, 156, 8, 30], [309, 159, 8, 21], [291, 161, 8, 15], [120, 84, 7, 14], [128, 86, 7, 20], [248, 82, 7, 12], [380, 130, 8, 22], ...[[520, 20, 150, 8, 20], [520, 28, 153, 8, 13], [640, 176, 166, 7, 16], [700, 396, 100, 7, 12]].filter(([w]) => roomFor(w)).map(([, ...p]) => p)]
       .map(([x, ...r]) => { const a = [60, 124, 176, 248, 300, 380, 20, 396].reduce((b, v) => Math.abs(v - x) < Math.abs(b - x) ? v : b); return [x + sp(a) - a, ...r]; }); },   // each cluster moves as one
@@ -5454,9 +5459,10 @@ const SCENERY = {
     // Puddle jumping: every 10-15 s one Pokémon takes a run-up and jumps into one of the
     // puddles: a crown of droplets, rings, dark splash marks that soak away over 6 s, and
     // anyone close jumps back. puddles = [x, y, half-width] in units (as drawn in back)
-    puddles: [[30, 108, 8], [236, 104, 7], [100, 58, 6], [190, 112, 5]],
+    // on wide screens the pond and stream stretch out with the scene, and the puddles, shelter and lamps move apart
+    get puddles(){ return [[30, 108, 8], [236, 104, 7], [100, 58, 6], [190, 112, 5]].map(([x, ...r]) => [spU(x), ...r]); },
     jump: null, nextJump: 8, splats: [], amb: 4, ambAt: 0,
-    shelter: [54, 98], lamps: [[116, 92], [362, 106]],   // canvas px
+    get shelter(){ return [sp(54), 98]; }, get lamps(){ return [[sp(116), 92], [sp(362), 106]]; },   // canvas px
     reset(){ this.jump = null; },
     tick(t){
       this.splats = this.splats.filter(s => t - s.at < 6);
@@ -5483,17 +5489,17 @@ const SCENERY = {
         if(!this.jump) this.nextJump = t + 4;
       }
     },
-    pond: [137, 83, 75, 20],   // [cx, cy, rx, ry] in units, with a wobbly edge (pondK)
-    stream: [[222.7, 41.3], [212, 58.7], [198.7, 69.3]],   // the stream running in from the back right, in units
+    get pond(){ return [spU(137), 83, 75 * K, 20]; },   // [cx, cy, rx, ry] in units, with a wobbly edge (pondK)
+    get stream(){ return [[222.7, 41.3], [212, 58.7], [198.7, 69.3]].map(([x, y]) => [spU(x), y]); },   // the stream running in from the back right, in units
     ripple: ['#c8d8e6', '#8ea2b4'],
     // under 1 inside the pond (0 at its middle)
     pondK(x, y){ const [cx, cy, rx, ry] = this.pond, a = Math.atan2(y - cy, x - cx), w = 1 + .06 * Math.sin(a * 5 + 3) + .04 * Math.sin(a * 9 + 1); return ((x - cx) / (rx * w)) ** 2 + ((y - cy) / (ry * w)) ** 2; },
     // the stream: {k: under 1 inside, along: how far down it}
-    streamK(x, y){ const P = this.stream; let best = 1e9, al = 0, s0 = 0, tot = 0;
+    streamK(x, y, P = this.stream){ let best = 1e9, al = 0, s0 = 0, tot = 0;
       for(let i = 0; i < P.length - 1; i++) tot += Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]);
       for(let i = 0; i < P.length - 1; i++){ const [ax, ay] = P[i], [bx, by] = P[i + 1], l = Math.hypot(bx - ax, by - ay), u = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / (l * l))), d = Math.hypot(x - ax - u * (bx - ax), y - ay - u * (by - ay)); if(d < best){ best = d; al = s0 + u * l; } s0 += l; }
-      const hw = 2 + 2 * al / tot; return {k: (best / hw) ** 2, along: al}; },
-    waterK(x, y){ return Math.min(this.pondK(x, y), this.streamK(x, y).k); },
+      const hw = (2 + 2 * al / tot) * (1 + (K - 1) * .5); return {k: (best / hw) ** 2, along: al}; },   // a little wider on wide screens
+    waterK(x, y){ const P = this.stream; return Math.min(this.pondK(x, y), this.streamK(x, y, P).k); },
     depth(x, y){ const k = this.waterK(x, y); return k < 1 ? Math.min(1, (1 - Math.sqrt(k)) * 4) : 0; },
     spot(m){
       const r = Math.random();
@@ -5508,8 +5514,8 @@ const SCENERY = {
       return true;
     },
     // the water's cells (canvas px), worked out once: [x, y, k, along, stream?]
-    cells(){ if(this.cellCache) return this.cellCache; const L = [];
-      for(let y = 54; y < 158; y += 2) for(let x = 84; x < 348; x += 2){ const X = (x + 1) / 1.5, Y = (y + 1) / 1.5, pk = this.pondK(X, Y), sk = this.streamK(X, Y), st = sk.k < pk; const k = st ? sk.k : pk; if(k < 1.13 && y > 64) L.push([x, y, k, sk.along, st]); }
+    cells(){ if(this.cellCache && this.cellK === K) return this.cellCache; const L = [], P = this.stream; this.cellK = K;
+      for(let y = 54; y < 158; y += 2) for(let x = 2 * Math.floor(sp(84) / 2); x < sp(348); x += 2){ const X = (x + 1) / 1.5, Y = (y + 1) / 1.5, pk = this.pondK(X, Y), sk = this.streamK(X, Y, P), st = sk.k < pk; const k = st ? sk.k : pk; if(k < 1.13 && y > 64) L.push([x, y, k, sk.along, st]); }
       return (this.cellCache = L); },
     back(c, t){
       const T = this.tobj || {}, fl = T.bolt && t - T.bolt.at < .5 ? 1 - (t - T.bolt.at) / .5 : 0, amb = t - this.ambAt < .3;
@@ -5528,7 +5534,7 @@ const SCENERY = {
       // puddles, leaf litter and mushrooms
       this.puddles.forEach(([x, y, w]) => { oval(c, x, y, w, 1.6, '#34464e'); oval(c, x - 1, y - .4, w * .6, .7, '#4e626c'); });
       texture(c, 111, 47, 34, (x, y, i) => R(c, x, y, 2, 1, i % 2 ? '#243626' : '#4a4030'));
-      [[40, 106, '#a83a34'], [228, 108, '#a83a34'], [74, 54, '#8a6430']].forEach(([x, y, col]) => { R(c, x, y - 2, 1.4, 2, '#b0a690'); R(c, x - 1.4, y - 3.4, 4.2, 1.4, col); });
+      [[40, 106, '#a83a34'], [228, 108, '#a83a34'], [74, 54, '#8a6430']].forEach(([x0, y, col]) => { const x = spU(x0); R(c, x, y - 2, 1.4, 2, '#b0a690'); R(c, x - 1.4, y - 3.4, 4.2, 1.4, col); });
       // the pond and the stream: a muddy shore, then water (deeper in the middle), rippling, with rain rings;
       // the stream's ripples run down into the pond; lamplight shines in the water; it lights up in a lightning flash
       px(() => {
@@ -5541,7 +5547,7 @@ const SCENERY = {
           if(lit.some(([lx, ly]) => Math.abs(x - lx) < 3 && y > ly && y < ly + 40 && (y + Math.floor(t * 8)) % 6 < 2)){ c.fillStyle = 'rgba(255,214,140,.3)'; c.fillRect(x, y, 2, 1); }
         });
         const [cx, cy, rx, ry] = this.pond;
-        for(let i = 0; i < 26; i++){
+        for(let i = 0, n = Math.round(26 * K); i < n; i++){
           const per = .8, ph = ((t + i * .13) % per) / per, g = rng(i * 977 + Math.floor((t + i * .13) / per) + 1);
           const a = g() * Math.PI * 2, q = Math.sqrt(g()) * .85, x = (cx + Math.cos(a) * rx * q) * 1.5, y = (cy + Math.sin(a) * ry * q) * 1.5, rr = 1 + ph * 5;
           c.fillStyle = `rgba(200,215,230,${(.8 * (1 - ph)).toFixed(2)})`;
@@ -5752,7 +5758,7 @@ const SCENERY = {
   // an island dais (a bridge joins it to the back rim, under the dragon pillar and
   // two blue braziers); a Dragon type climbs onto the dais and roars.
   peak: planScene({key: 'peak', sky: '#1e2a5a', yMin: 108, yMax: 168, sleep: .08,
-    crag: [200, 138], via: [200, 108], get ways(){ return [[sp(60), 112], [sp(340), 112]]; }, get blocks(){ return ART.pkBlocks(); }, walk: ART.islandWalk([200, 136, 96, 20], [200, 138, 22, 6], [194, 106, 206, 136]),
+    crag: [200, 138], via: [200, 108], get ways(){ return [[sp(60), 112], [sp(340), 112]]; }, get blocks(){ return ART.pkBlocks(); }, walk(x, y){ return ART.islandWalk([200, 136, 96 * K, 20], [200, 138, 22, 6], [194, 106, 206, 136])(x, y); },
     activities: [ACT.roar], roar: -99,
     okPx(x, y){ return (x < sp(0) || x > sp(20)) && this.walk(x, y) && !this.blocks.some(([bx, by, rx, ry]) => inE(x, y, bx, by, rx, ry)); },
     clear(){ this.roar = -99; },
@@ -5795,10 +5801,11 @@ const SCENERY = {
   // tied with a sacred rope. Stepping stones lead in from the front right to a small stone shrine, with
   // a water basin, a rack of prayer plaques, paper charms, a great golden maple, shafts of light and motes.
   shrine: planScene({key: 'shrine', sky: '#e4bc6c', yMin: 108, yMax: 172, sleep: .12, ...shrineState(),
-    // the hokora and its two lanterns stay in the middle; the rest spread out on wide screens, with more on the widest
-    get lanterns(){ return [[150, 122], [252, 122], ...spreadPts([], [[580, 22, 134], [700, 382, 140]])]; }, get bell(){ return [sp(376), 160]; },
+    // the hokora stays in the middle; its two lanterns and the rest spread out on wide screens (the big maple out to the
+    // side), with more on the widest
+    get lanterns(){ return spreadPts([[150, 122], [252, 122]], [[580, 22, 134], [700, 382, 140]]); }, get bell(){ return [sp(376), 160]; },
     get basin(){ return [sp(124), 142]; }, get ema(){ return [sp(346), 120]; }, get charms(){ return spreadPts([[150, 170]], [[520, 300, 172]]); },
-    get maples(){ return spreadPts([[58, 152, 1.3]], [[470, 334, 176, .8], [640, 6, 118, .7]]); }, get maple(){ return this.maples[0]; },
+    get maples(){ return [[58 - SX, 152, 1.3], ...spreadPts([], [[470, 334, 176, .8], [640, 6, 118, .7]])]; }, get maple(){ return this.maples[0]; },
     get blocks(){ return [[200, 112, 24, 5], [168, 110, 10, 3], [234, 110, 10, 3], [...this.basin, 15, 4], [...this.ema, 17, 3], ...this.charms.map(([x, y]) => [x, y, 14, 3]), ...this.maples.map(([x, y, s]) => [x, y, Math.round(7 * s), 3])]; },
     activities: [ACT.stones, ACT.bell, ACT.sparkle],
     okPx(x, y){ return shrineOk(this, x, y); },

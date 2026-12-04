@@ -571,13 +571,18 @@ random team and scene; changing one keeps the other.
   the `newer scenes` blocks of the template's script (`ART`, `ACT`, `planScene`).
 - **Wide screens.** At phone width (400 canvas px) every scene looks as it was
   designed. On a wider screen the scene spreads out, up to 720 canvas px:
-  ground shapes (the Swamp's pool and island, paths, fences) stretch, and props
+  ground shapes stretch (the Swamp's pool and island, the Peak's pit, the
+  Pond's pond and stream, the Volcano's big lava pool, paths, fences), and props
   keep their size but move apart (`sp(x)` in canvas px, `spU(x)` in units;
-  `K` is the stretch). More props appear as the width passes 470, 520, 580, 640
-  and 700 (`spreadPts` and `roomFor`). Past 720 the background simply carries
-  on to the edges (`SPREAD_MAX`). Activities, blocked spots and water follow
-  the spread positions. The older scenes' side landmarks (`toSide`) also stop
-  moving out at 720.
+  `K` is the stretch). On the Shrine the hokora stays in the middle while its
+  two lanterns move apart and the big maple moves out to the side; on the Peak
+  two hazier spires stand in the gap between the four. More props appear as
+  the width passes 470, 520, 580, 640 and 700 (`spreadPts` and `roomFor`). Past
+  720 the background simply carries on to the edges (`SPREAD_MAX`). Activities,
+  blocked spots and water follow the spread positions. The props of the newer
+  scenes are getters, worked out again each time they are read, so
+  `planScene` keeps them as getters. The older scenes' side landmarks
+  (`toSide`) also stop moving out at 720.
 - **Graveyard:** Ghost types hover, trailing blue wisps. Every few seconds one
   fades out, floats straight through the gravestones and fades back in
   somewhere else. A Dark type creeps up to a lantern: it goes out and darkness
