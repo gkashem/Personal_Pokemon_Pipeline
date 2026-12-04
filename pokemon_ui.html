@@ -3763,17 +3763,60 @@ function pine(c, x, base, h, col, snow){
 }
 function tufts(c, seed, top, n, col){ const r = rng(seed); for(let i = 0; i < n; i++){ const x = (r() * (BW + 2 * XU) - XU), y = top + r() * (BH - top); R(c, x, y, 1, 2, col); R(c, x + 2, y - 1, 1, 3, col); } }
 function specks(c, seed, top, n, col){ const r = rng(seed); for(let i = 0; i < n; i++) R(c, (r() * (BW + 2 * XU) - XU), top + r() * (BH - top), 1, 1, col); }
-// a crystal cluster (canvas pixels, y = base): a tall centre spike, two medium
-// spikes either side and two short outer ones, tapering to points, each with a
-// thin white streak. Shards are [dx, height, base width].
-const SHARDS = [[0, 16, 4], [-5, 11, 3], [5, 12, 3], [-9, 7, 2], [8, 7, 2]];
-function crystal(c, x, y, col){
-  SHARDS.forEach(([dx, h, w]) => {
-    c.fillStyle = col;
-    for(let i = 0; i < h; i++){ const width = Math.max(1, Math.round(w * (1 - i / h) + .5)); c.fillRect(Math.round(x + dx - width / 2), y - i, width, 1);
-      if(width > 1){ c.fillStyle = 'rgba(30,10,60,.25)'; c.fillRect(Math.round(x + dx - width / 2) + Math.ceil(width / 2), y - i, Math.floor(width / 2), 1); c.fillStyle = col; } }
-    c.fillStyle = '#ffffff'; c.fillRect(x + dx, y - h + 2, 1, Math.max(1, Math.round(h / 3)));
-  });
+// ----- cave kit (the Cave scene) -----
+// The cave fades back and forth between two shades: Cool blue rock and crystals, and a mossy
+// Mint-mushroom cave. Each shade has its own still plan; crystals, mushrooms and lights mix the two.
+// cry = the three crystal colours, shroom = the two mushroom colours, light = the roof cracks' light.
+const CAVE = {
+  blue: {wall: ['#080c18', '#121a30', '#1e2a46'], ledge: '#283656', floor: ['#2a3248', '#363f58'], speck: ['#465276', '#1e2438'], rock: '#18203a', rockHi: '#2c3a5c',
+    cry: ['#6fe3ff', '#8fa8ff', '#7ff5d2'], shroom: ['#7ff5d2', '#6fe3ff'], water: ['#123050', '#1e4c78'], light: '190,215,255', mote: ['92,225,230', '140,160,255']},
+  mint: {wall: ['#040c0c', '#0a1a1a', '#122a28'], ledge: '#163430', floor: ['#14241f', '#1c3029'], speck: ['#24443a', '#0c1814'], rock: '#0e1e1c', rockHi: '#1e3a34',
+    cry: ['#5cf0c0', '#7ad0ff', '#b0ff70'], shroom: ['#b0ff70', '#5cf0c0'], water: ['#0c3030', '#14463e'], light: '200,255,225', mote: ['120,255,200', '180,255,120'], moss: '40,110,80'},
+};
+const cvHash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+const cvNum = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mixHex = (a, b, k) => { const A = cvNum(a), B = cvNum(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
+const mixRgb = (a, b, k) => { const A = a.split(',').map(Number), B = b.split(',').map(Number); return A.map((v, i) => Math.round(v + (B[i] - v) * k)).join(','); };
+const shadeHex = (h, f) => `rgb(${cvNum(h).map(v => Math.min(255, Math.round(v * f))).join(',')})`;
+// where the pool, the drips and the roof cracks are (canvas px): the pool widens and the cracks spread
+// out on wide screens, with a sixth crack on the widest
+function caveGeo(){ const pool = [sp(279), 150, 45 * K, 12], n = roomFor(640) ? 6 : 5, a = sp(36), b = sp(364);
+  return {pool, drips: [[pool[0] + 9, 150], [sp(80), 140]], cracks: Array.from({length: n}, (_, i) => a + (b - a) * i / (n - 1))}; }
+// a crystal cluster (canvas px, y = base, s = size): four tapered spikes with smooth shading and a
+// white edge; bright (0-1) makes it flare
+function caveCrystal(c, x, y, col, s, bright){
+  c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(x + 1, y + 1, 13 * s, 3 * s, 0, 0, 7); c.fill();
+  [[-6, 16, 5, -.25], [0, 26, 6, .05], [7, 18, 5, .3], [3, 10, 4, .55]].forEach(([dx, h, w, lean]) => { const bx = x + dx * s, hh = h * s, ww = w * s / 2, tx = bx + lean * hh, ty = y - hh;
+    const g = c.createLinearGradient(bx - ww, 0, bx + ww, 0); g.addColorStop(0, shadeHex(col, 1.25)); g.addColorStop(.5, col); g.addColorStop(1, shadeHex(col, .55)); c.fillStyle = g;
+    c.beginPath(); c.moveTo(bx - ww, y); c.lineTo(tx - ww * .5, ty + hh * .18); c.lineTo(tx, ty); c.lineTo(tx + ww * .5, ty + hh * .18); c.lineTo(bx + ww, y); c.closePath(); c.fill();
+    c.strokeStyle = `rgba(255,255,255,${(.5 + .4 * bright).toFixed(2)})`; c.lineWidth = .8; c.beginPath(); c.moveTo(bx - ww * .4, y - 1); c.lineTo(tx - ww * .2, ty + hh * .2); c.lineTo(tx, ty); c.stroke(); });
+  if(bright > 0){ c.fillStyle = `rgba(255,255,255,${(.35 * bright).toFixed(2)})`; c.beginPath(); c.ellipse(x, y - 12 * s, 9 * s, 12 * s, 0, 0, 7); c.fill(); } }
+// a glowing mushroom: a pale stalk under a domed cap, white at its heart
+function caveShroom(c, x, y, s, col){ c.fillStyle = '#d8e8d0'; c.fillRect(x - s, y - 6 * s, 2 * s, 6 * s);
+  const g = c.createRadialGradient(x, y - 7 * s, 0, x, y - 7 * s, 6 * s); g.addColorStop(0, '#ffffff'); g.addColorStop(.4, col); g.addColorStop(1, shadeHex(col, .6)); c.fillStyle = g;
+  c.beginPath(); c.ellipse(x, y - 6 * s, 5 * s, 3.4 * s, 0, Math.PI, 2 * Math.PI); c.fill(); }
+// the still cave in one shade, drawn from XL to XR (plan px): smooth rock walls with ledges, the floor,
+// moss (Mint), the pool, a high dark roof with a few short stalactites, and the glowing cracks
+function cavePlan(c, m, XL, XR){
+  const W = XR - XL, H = 180, hz = 99, h = cvHash, G = caveGeo(), n = k => Math.round(k * W / 400);
+  const fill = (y0, y1, stops) => { const g = c.createLinearGradient(0, y0, 0, y1); stops.forEach((s, i) => g.addColorStop(i / (stops.length - 1), s)); c.fillStyle = g; c.fillRect(XL, y0, W, y1 - y0); };
+  const soft = (x, y, r, ry, rgb, a) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`); c.save(); c.translate(x, y); c.scale(1, ry / r); c.translate(-x, -y); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); c.restore(); };
+  const stal = (x, len, w, up, y0 = 0) => { const d = up ? -1 : 1, g = c.createLinearGradient(x - w, 0, x + w, 0); g.addColorStop(0, m.rockHi); g.addColorStop(1, m.rock); c.fillStyle = g;
+    c.beginPath(); c.moveTo(x - w, y0 - d); c.quadraticCurveTo(x - w * .3, y0 + d * len * .6, x, y0 + d * len); c.quadraticCurveTo(x + w * .3, y0 + d * len * .6, x + w, y0 - d); c.closePath(); c.fill();
+    c.strokeStyle = `rgba(${rgbOf(m.speck[0])},.9)`; c.lineWidth = .8; c.beginPath(); c.moveTo(x - w * .8, y0); c.quadraticCurveTo(x - w * .3, y0 + d * len * .6, x, y0 + d * len); c.stroke(); };
+  fill(0, hz, m.wall);
+  for(let i = 0; i < n(26); i++){ const r = 14 + h(i, 13) * 30; soft(XL + h(i, 11) * W, 14 + h(i, 12) * (hz - 20), r, r * .55, rgbOf(i % 3 ? m.rock : m.rockHi), .45); }
+  for(let i = 0; i < n(9); i++){ const y = 40 + h(i, 21) * (hz - 46), x0 = XL + h(i, 22) * W, w = 30 + h(i, 23) * 70, g = c.createLinearGradient(x0, 0, x0 + w, 0), L = rgbOf(m.ledge);
+    g.addColorStop(0, `rgba(${L},0)`); g.addColorStop(.5, `rgba(${L},.8)`); g.addColorStop(1, `rgba(${L},0)`); c.fillStyle = g; c.fillRect(x0, y, w, 1.5); }
+  fill(hz, H, m.floor); fill(hz - 4, hz + 6, [`rgba(${rgbOf(m.ledge)},0)`, `rgba(${rgbOf(m.ledge)},.9)`, `rgba(${rgbOf(m.floor[0])},0)`]);
+  for(let i = 0; i < n(90); i++){ c.fillStyle = m.speck[i % 2]; c.beginPath(); c.ellipse(XL + h(i, 3) * W, hz + 4 + h(i, 4) * (H - hz), 1 + h(i, 5) * 1.4, .7 + h(i, 6) * .6, 0, 0, 7); c.fill(); }
+  if(m.moss) for(let i = 0; i < n(12); i++) soft(XL + h(i, 31) * W, hz + 6 + h(i, 32) * (H - hz - 6), 18, 5, m.moss, .5);
+  const [px, py, rx, ry] = G.pool; c.fillStyle = shadeHex(m.floor[0], .7); c.beginPath(); c.ellipse(px, py, rx + 3, ry + 2, 0, 0, 7); c.fill();
+  const g = c.createRadialGradient(px, py, 0, px, py, rx); g.addColorStop(0, m.water[1]); g.addColorStop(1, m.water[0]); c.save(); c.translate(px, py); c.scale(1, ry / rx); c.translate(-px, -py); c.fillStyle = g; c.beginPath(); c.arc(px, py, rx, 0, 7); c.fill(); c.restore();
+  fill(0, 40, [`rgba(${rgbOf(m.wall[0])},.7)`, `rgba(${rgbOf(m.wall[0])},0)`]);
+  for(let i = 0; i < n(8); i++) stal(XL + h(i, 41) * W, 8 + h(i, 42) * 8, 3 + h(i, 43) * 5);
+  G.drips.forEach(([x]) => stal(x, 34, 5));
+  G.cracks.forEach((x, i) => { c.strokeStyle = `rgba(${m.light},.95)`; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x - 20, 4 + i % 3); for(let k = 0; k < 8; k++) c.lineTo(x - 20 + k * 6, 3 + h(k, i) * 6); c.stroke(); });
 }
 function pixZ(c, x, y, a){ c.globalAlpha = a; ['111', '001', '010', '100', '111'].forEach((row, j) => [...row].forEach((v, i) => v === '1' && R(c, x + i, y + j, 1, 1, '#ffffff'))); c.globalAlpha = 1; }
 
@@ -3791,7 +3834,7 @@ const SCENE_LOOK = {
   sunset: {hz: 104, haze: '#f8b57a', sun: [270, 75, 1], grade: '255,120,80'},
   night:  {hz: 98,  haze: '#283158',                    grade: '70,90,200'},
   snow:   {hz: 90,  haze: '#e0e9f5', sun: [300, 10],    grade: '150,190,255', glow: .02, sunA: .04},
-  cave:   {hz: 99,  haze: '#3d3450',                    grade: '140,90,255'},
+  cave:   {hz: 99,  haze: '#1c2a3a',                    grade: '150,200,235', glow: .04},
   port:   {hz: 46,  haze: '#c8e8f8', sun: [330, 26, 1], grade: '255,210,150'},
   volcano:  {hz: 63, haze: '#5a1610',                   grade: '255,90,40'},
   rain:     {hz: 64, haze: '#56606e',                   grade: '140,160,200', glow: .02},
@@ -4505,6 +4548,7 @@ const ART = (() => {
     peak: peakPlan,
     swamp: swampPlan,
     shrine: shrineGroveBg, quarry: quarryPlan,
+    caveBlue(c){ cavePlan(c, CAVE.blue, XL, XR); }, caveMint(c){ cavePlan(c, CAVE.mint, XL, XR); },
   };
   // moons are drawn each frame rather than in the plan, so the mirrored sides don't repeat them
   const moon = {graveyard(c){ const x = sp(300), y = 34, g = c.createRadialGradient(x, y, 0, x, y, 57); g.addColorStop(0, 'rgba(230,236,255,.35)'); g.addColorStop(1, 'rgba(230,236,255,0)'); c.fillStyle = g; c.fillRect(x - 57, y - 57, 114, 114);
@@ -4577,6 +4621,45 @@ const wisp = (c, x, y, rgb, a) => { ART.glow(c, x, y, 9, rgb, a); c.fillStyle = 
 const headOf = m => ({x: m.x * 1.5, y: m.y * 1.5 - tallOf(m) * .65 - (m.ghost && scenery().hover ? 5 : 0)});
 // the shared activities
 const ACT = {
+  // Any type (Cave): taps at a crystal; chips fly, it flares and the others flare after it in a ripple,
+  // dust falls from the roof, and two glowing shards drop to the floor
+  caveMine: {id: 'caveMine', gap: [8, 12], who: () => true,
+    start(S, m, t){ for(const i of S.crystals.map((c, i) => i).sort(() => Math.random() - .5)){ const [cx, cy] = S.crystals[i], sx = Math.random() < .5 ? 1 : -1, st = {m, i, sx, stage: 'go'}; if(goPx(m, cx + sx * 18, cy + 1, st)) return st; } return null; },
+    step(S, st, t){ const m = st.m, [cx, cy] = S.crystals[st.i];
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'tap'; st.at = t; st.beat = -1; faceX(m, cx / 1.5); holdAct(m, animOf(m, ['Strike', 'Attack'])); return true; }
+      const beat = Math.floor((t - st.at) / .45);
+      if(beat !== st.beat){ st.beat = beat; S.flares[st.i] = t; const col = S.cryCol(st.i, t), [dx] = S.geo.drips[beat % 2];
+        for(let k = 0; k < 6; k++) addFx({kind: 'chip', col, x: cx + st.sx * 5, y: cy - rand(6, 16), vx: st.sx * rand(15, 45), vy: rand(-50, -15), g: 140, size: 2});
+        for(let k = 0; k < 4; k++) addFx({col: 'rgba(200,205,225,.8)', x: dx + rand(-6, 6), y: rand(10, 30), vy: rand(10, 30), g: 120, life: 1.1});
+        S.crystals.forEach(([x, y], j) => { if(j !== st.i) S.flares[j] = t + .15 + Math.hypot(x - cx, y - cy) / 400; }); }
+      if(t - st.at < 2.2) return true;
+      for(let k = 0; k < 2; k++) S.shards.push({x: cx + st.sx * (8 + k * 6) + rand(-2, 2), y: cy + rand(1, 4), i: st.i, at: t}); S.shards = S.shards.slice(-8); return false; }},
+  // Electric (Cave): charges a crystal, then a bolt leaps from crystal to crystal; the cave flashes,
+  // the roof cracks flicker, the crystals crackle for a while and everyone jumps
+  caveCharge: {id: 'caveCharge', type: 'Electric', gap: [10, 14],
+    start(S, m, t){ for(const i of S.crystals.map((c, i) => i).sort(() => Math.random() - .5)){ const [cx, cy] = S.crystals[i], sx = cx < m.x * 1.5 ? 1 : -1, st = {m, i, stage: 'go'}; if(goPx(m, cx + sx * 20, cy + 1, st)) return st; } return null; },
+    step(S, st, t){ const m = st.m, [cx] = S.crystals[st.i];
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'charge'; st.at = t; faceX(m, cx / 1.5); holdAct(m, animOf(m, ['Shoot', 'Charge', 'Attack'])); return true; }
+      if(st.stage === 'charge'){ if(Math.random() < .6) addFx({col: '#fff6a0', x: m.x * 1.5 + rand(-8, 8), y: m.y * 1.5 - rand(4, 18), vx: rand(-20, 20), vy: rand(-20, 20), life: .25});
+        if(t - st.at < 1.2) return true;
+        const C = S.crystals, rest = C.map((c, i) => i).filter(i => i !== st.i), order = [st.i];
+        while(rest.length){ const [lx, ly] = C[order[order.length - 1]]; rest.sort((p, q) => Math.hypot(C[p][0] - lx, C[p][1] - ly) - Math.hypot(C[q][0] - lx, C[q][1] - ly)); order.push(rest.shift()); }
+        S.bolt = {order, at: t, from: [m.x * 1.5, m.y * 1.5 - 12]}; st.stage = 'bolt'; st.at = t; return true; }
+      const n = S.bolt.order.length, e = t - st.at;
+      S.bolt.order.forEach((i, k) => { if(e > k * .18 && !(S.flares[i] > st.at)) S.flares[i] = t; });
+      if(e > n * .18 && !st.flashed){ st.flashed = true; S.flash = t; S.charged = t; S.flick = t; SCENE.mons.forEach(q => { if(q !== m && taskFree(q)) setAct(q, {kind: 'hop', anim: 'Hop', ms: 900}); }); }
+      return e < n * .18 + .8; },
+    stop(S){ S.bolt = null; }},
+  // Poison (Cave): stomps three times; clouds of glowing spores puff up, the mushrooms puff out spores
+  // of their own, and anyone close by backs away
+  caveSpores: {id: 'caveSpores', type: 'Poison', gap: [7, 10],
+    start(S, m, t){ const st = {m, at: t, beat: -1}; m.task = st; holdAct(m, animOf(m, ['Attack', 'Strike', 'Hop'])); return st; },
+    step(S, st, t){ const m = st.m, X = m.x * 1.5, Y = m.y * 1.5, beat = Math.floor((t - st.at) / .6);
+      if(beat !== st.beat && beat < 3){ st.beat = beat;
+        for(let k = 0; k < 18; k++) S.spores.push({x: X + rand(-12, 12), y: Y - rand(0, 6), vx: rand(-10, 10), vy: rand(-18, -6), at: t, life: rand(2.2, 3.5), size: rand(1.5, 3), rgb: k % 2 ? '190,120,255' : '150,255,140'});
+        if(beat === 0){ S.cloud = {x: X, y: Y - 6, at: t}; S.puff = t;
+          SCENE.mons.forEach(q => { if(q === m || !taskFree(q)) return; const dx = q.x - m.x, dy = q.y - m.y, d = Math.hypot(dx, dy) || 1; if(d < 40) sendTo(q, {x: q.x + dx / d * 26, y: q.y + dy / d * 8}, null); }); } }
+      return t - st.at < 2.2; }},
   // Ghost: fades out, floats straight through the stones and fades back in somewhere else
   phase: {id: 'phase', type: 'Ghost', gap: [6, 10],
     start(S, m, t){ const p = scenePoint({x: m.x, y: m.y, types: []}); if(Math.hypot(p.x - m.x, p.y - m.y) < 20) return null; const st = {m, p, at: t}; m.task = st; holdAct(m, 'Idle'); return st; },
@@ -5216,83 +5299,63 @@ const SCENERY = {
       });
     },
   },
-  // Cave: glowing crystals, a dripping pool and floating specks of light
-  cave: {
-    sky: '#2b2438',
-    top: 70, bot: 114, sleep: .15, night: .3,
-    // [x, y (base), colour, RGB], in canvas pixels; Pokémon walk around all of them
-    get crystals(){ return [[54, 120, '#6fe3ff', '111,227,255'], [356, 112, '#c08bff', '192,139,255'], [190, 108, '#7ff5d2', '127,245,210'], [120, 170, '#c08bff', '192,139,255']].map(([x, ...r]) => [sp(x), ...r]); },
-    ok(x, y){ return y >= 70 && y <= 114 && x > 12 - XU && x < 254 + XU && !inE(x, y, 186 + SXU, 100, 34, 10) && !this.crystals.some(([cx, cy]) => inE(x, y, cx / 1.5, cy / 1.5, 11, 5)); },
-    // a crystal being mined flares up on each tap; mined shards glow faintly
-    lights(t){
-      const flare = i => this.flare && this.flare.i === i ? Math.max(0, 1 - (t - this.flare.at) / .25) : 0;
-      return [...this.crystals.map(([x, y, , rgb], i) => [x, y - 6, 46 + 6 * Math.sin(1.6 * t + i) + 14 * flare(i), rgb, .45 + .1 * Math.sin(1.6 * t + i) + .4 * flare(i)]),
-        ...this.shards.map(s => [s.x * 1.5, s.y * 1.5 - 3, 14, s.rgb, .3 * Math.max(0, 1 - (t - s.at) / 20)])];
-    },
-    // Crystal mining: every 12-18 s one Pokémon walks up to a crystal cluster and taps
-    // at it (chips fly, the crystal flares); a small glowing shard drops to the floor
-    // and glimmers for 20 s. Six shards at most.
-    shards: [], mine: null, nextMine: 8, flare: null,
-    reset(){ this.mine = null; },
-    tick(t){
-      this.shards = this.shards.filter(s => t - s.at < 20);
-      const M = this.mine;
-      if(M){
-        const m = M.m, [cx, cy, col, rgb] = this.crystals[M.i];
-        if(!SCENE.mons.includes(m) || m.task !== M){ this.mine = null; return; }
-        if(!M.start && parkedAt(m)){ M.start = t; M.beat = -1; faceX(m, cx / 1.5); holdAct(m, animOf(m, ['Strike', 'Attack'])); }
-        if(M.start){
-          const beat = Math.floor((t - M.start) / .45);
-          if(beat !== M.beat){ M.beat = beat; this.flare = {i: M.i, at: t};
-            for(let k = 0; k < 4; k++) SCENE.fx.push({kind: 'chip', col, x: cx - M.sx * 6, y: cy - rand(6, 14), vx: -M.sx * rand(15, 45), vy: rand(-45, -15), g: 140, at: t, life: .6}); }
-          if(t - M.start > 2.2){
-            this.shards.push({x: cx / 1.5 - M.sx * 7 + rand(-2, 2), y: cy / 1.5 + rand(1, 3), col, rgb, at: t}); this.shards = this.shards.slice(-6);
-            this.mine = null; this.nextMine = t + rand(12, 18); releaseTask(m);
-          }
-        }
-      } else if(t > this.nextMine && MOTION_ON){
-        const free = SCENE.mons.filter(taskFree);
-        for(let k = 0; k < 20 && free.length; k++){
-          const m = pickOne(free), i = Math.floor(Math.random() * this.crystals.length), [cx, cy] = this.crystals[i], sx = Math.random() < .5 ? 1 : -1;
-          const p = {x: cx / 1.5 - sx * 15, y: cy / 1.5 + .5}, task = {m, i, sx};
-          if(this.ok(p.x, p.y) && sendTo(m, p, task)){ this.mine = task; break; }
-        }
-        if(!this.mine) this.nextMine = t + 3;
-      }
-    },
-    back(c, t){
-      R(c, -XU, 0, BW + 2 * XU, 66, '#1c1725');
-      const r = rng(29);
-      for(let y = 6; y < 64; y += 5) for(let x = (y / 5 % 2) * 7 - 7 - Math.ceil(XU / 14) * 14; x < BW + XU; x += 14){ const sh = r(); R(c, x, y, 13, 4, sh > .6 ? '#221c2d' : sh > .3 ? '#1f1a29' : '#1d1826'); R(c, x, y, 13, 1, '#231d2e'); }
-      for(let i = 0; i < 26; i++){ const x = (r() * (BW + 2 * XU) - XU), h = 4 + r() * 12; for(let k = 0; k < h; k++){ const w = Math.max(1, (h - k) / 2); R(c, x - (h - k) / 4, k, w, 1, '#262034'); if(w > 1) R(c, x - (h - k) / 4, k, 1, 1, '#2c253c'); } }
-      // the ceiling fades smoothly into darkness (dithered), so the roof feels high
-      px(() => { const h = 46; for(let y = 0; y < h; y++){ const k = Math.round(16 * (1 - y / h) * .85); if(k > 0){ c.fillStyle = bayerPat(c, '#17121f', k); c.fillRect(-OX - 2, y, CW + 4, 1); } } });
-      R(c, -XU, 62, BW + 2 * XU, 4, '#2a2338'); R(c, -XU, 62, BW + 2 * XU, 1, '#352d48');
-      R(c, -XU, 66, BW + 2 * XU, BH, '#3a3346'); bands(c, 66, BH, ['#383144', '#3b3448', '#3e374b', '#413a4e']);
-      specks(c, 33, 68, 90, '#4c445a'); specks(c, 34, 68, 30, '#2e2838');
-      // floor stones and cracks
-      texture(c, 107, 70, 22, (x, y, i) => { if(i % 3 === 0){ let cx = x; for(let k = 0; k < 6; k++){ R(c, cx, y + k * .7, 1, 1, '#2e2838'); cx += (k % 2 ? 1 : -.5); } } else { disc(c, x, y, 1.6, '#463e56', 1); } });
-
-      toSide(c, 1, () => {   // the pool and its drips
-        oval(c, 186, 100, 30, 8, '#1a4058'); oval(c, 186, 100, 27, 6.5, '#21506c');
-        const dp = (t * .5) % 1;
-        if(dp < .45) R(c, 192, 4 + dp / .45 * 92, 1, 2, '#9fe8f0');
-        else { const k = (dp - .45) / .55; scaled(c, () => { c.strokeStyle = `rgba(159,232,240,${.8 - k * .8})`; c.lineWidth = 1 / U; c.beginPath(); c.ellipse(192, 100, 2 + k * 18, 1 + k * 5, 0, 0, 7); c.stroke(); }); }
-        R(c, 176, 99, 6, 1, 'rgba(255,255,255,.35)');
-      });
-    },
-    // floor crystals, so a Pokémon behind one is hidden by it
-    // floor crystals and the shards mined from them, glimmering where they fell
-    props(){
-      return [...this.crystals.map(([x, y, col]) => ({y: y / 1.5, draw: c => crystal(c, x, y, col)})),
-        ...this.shards.map(s => ({y: s.y, draw: c => px(() => { const x = Math.round(s.x * 1.5), y = Math.round(s.y * 1.5);
-          c.fillStyle = s.col; c.fillRect(x, y - 6, 2, 6); c.fillRect(x - 3, y - 4, 2, 4); c.fillRect(x + 3, y - 3, 2, 3);
-          c.fillStyle = '#ffffff'; c.fillRect(x, y - 6, 1, 2); })}))];
-    },
-    front(c, t){
-      const f = rng(37); for(let i = 0; i < 22; i++){ const sp = 2 + f() * 3, x = ((f() * (BW + 2 * XU) + Math.sin(t * .4 + i) * 6 + BW + 2 * XU) % (BW + 2 * XU) - XU), y = ((f() * 110 - t * sp) % 110 + 110) % 110 + 4; if(Math.sin(t * 2 + i) > -.5) R(c, x, y, 1, 1, i % 2 ? 'rgba(92,225,230,.85)' : 'rgba(176,124,255,.85)'); }
-    },
-  },
+  // Cave: a crystal cave that fades slowly back and forth between Cool blue and a mossy Mint-mushroom
+  // cave (each shade holds for 3 s). Crystals stand on the floor, clumps of glowing mushrooms grow
+  // round the edges, five cracks in the high roof glow and let specks of light drift down, and drips
+  // fall from two stalactites. Any type mines the crystals, Electric types send bolts between them,
+  // Poison types stomp up spores. On wide screens it all spreads out, the pool widens, and the widest
+  // get one more crystal, crack and mushroom clump.
+  cave: planScene({key: 'caveBlue', sky: '#080c18', yMin: 106, yMax: 172, night: .28, sleep: .15, turns: true,
+    bgB: {key: 'caveBlue'}, bgM: {key: 'caveMint'},
+    // [x, y (base), colour 0-2], canvas px
+    get crystals(){ return spreadPts([[54, 120, 0], [356, 112, 1], [190, 108, 2], [120, 170, 1]], [[640, 300, 118, 0]]); },
+    get clumps(){ return spreadPts([[34, 140], [236, 116], [370, 150]], [[640, 165, 148]]); },
+    get geo(){ return caveGeo(); },
+    // four mushrooms to a clump, kept clear of the crystals and the pool
+    get mushes(){ if(this.mk === K + ':' + SX) return this.mc; this.mk = K + ':' + SX; const C = this.crystals, [px, py, rx, ry] = this.geo.pool, out = [];
+      this.clumps.forEach(([cx, cy], j) => { for(let k = 0; k < 4; k++){ const x = cx + (cvHash(j, k) - .5) * 18, y = cy + (cvHash(k, j) - .5) * 8;
+        if(!C.some(([qx, qy]) => inE(x, y, qx, qy, 17, 7)) && !inE(x, y, px, py, rx + 6, ry + 4)) out.push([x, y, .55 + cvHash(j + 3, k) * .7, (j + k) % 2]); } });
+      return this.mc = out.sort((a, b) => a[1] - b[1]); },
+    activities: [ACT.caveMine, ACT.caveCharge, ACT.caveSpores],
+    shards: [], spores: [], flares: {}, bolt: null, flash: -9, charged: -9, flick: -9, cloud: null, puff: -9,
+    clear(){ Object.assign(this, {shards: [], spores: [], flares: {}, bolt: null, flash: -9, charged: -9, flick: -9, cloud: null, puff: -9}); },
+    okPx(x, y){ const [px, py, rx, ry] = this.geo.pool;
+      return !inE(x, y, px, py, rx + 2, ry + 2) && !this.crystals.some(([cx, cy]) => inE(x, y, cx, cy, 13, 5)) && !this.clumps.some(([cx, cy]) => inE(x, y, cx, cy, 16, 6)); },
+    // how far the cave has faded from Cool blue (0) to Mint (1): hold 3 s, fade 1.5 s, hold 3 s, fade back
+    mix(t){ const p = t % 9, s = x => x * x * (3 - 2 * x); return p < 3 ? 0 : p < 4.5 ? s((p - 3) / 1.5) : p < 7.5 ? 1 : s(1 - (p - 7.5) / 1.5); },
+    cryCol(i, t){ const k = this.crystals[i][2]; return mixHex(CAVE.blue.cry[k], CAVE.mint.cry[k], this.mix(t)); },
+    shroomCol(j, t){ return mixHex(CAVE.blue.shroom[j], CAVE.mint.shroom[j], this.mix(t)); },
+    bright(i, t){ const f = t - (this.flares[i] ?? -9), ch = t - this.charged < 4 ? .5 : 0; return Math.max(f >= 0 && f < .35 ? 1 - f / .35 : 0, ch); },
+    every(t){ this.shards = this.shards.filter(s => t - s.at < 20); this.spores = this.spores.filter(p => t - p.at < p.life);
+      if(t - this.puff < 1.5) this.mushes.forEach(([x, y, s]) => { if(Math.random() < .08) this.spores.push({x: x + rand(-3, 3), y: y - 8 * s, vx: rand(-6, 6), vy: rand(-14, -6), at: t, life: 2.5, size: 1.5, rgb: '150,255,180'}); }); },
+    // the two shades' plans, the Mint one laid over the Cool blue as the cave fades; then the pool's shimmer and the drips
+    back(c, t){ px(() => { const k = this.mix(t); c.drawImage(wideBg(this.bgB), -OX, -OY); if(k > 0){ c.globalAlpha = k; c.drawImage(wideBg(this.bgM), -OX, -OY); c.globalAlpha = 1; } this.anim(c, t); }); },
+    anim(c, t){ const {pool: [px, py, rx, ry], drips} = this.geo;
+      c.fillStyle = 'rgba(255,255,255,.18)'; for(let i = 0; i < 6 + Math.round(4 * (K - 1)); i++){ const a = (t * .3 + i * 1.7) % 6.283; c.fillRect(px + Math.cos(a + i) * rx * .6, py + Math.sin(a * 1.3) * ry * .5, 5, .8); }
+      drips.forEach(([x, y], i) => { const per = 2.2 + i * .6, p = ((t + i * .9) % per) / per;
+        if(p < .35){ c.fillStyle = 'rgba(190,230,255,.9)'; c.fillRect(x - .5, 34 + (y - 34) * (p / .35) ** 2, 1.2, 2.5); }
+        else { const k = (p - .35) / .65; c.strokeStyle = `rgba(190,230,255,${(.6 * (1 - k)).toFixed(2)})`; c.lineWidth = 1; c.beginPath(); c.ellipse(x, y, 1 + k * 10, .5 + k * 3, 0, 0, 7); c.stroke(); } }); },
+    items(t){ return [...this.crystals.map(([x, y], i) => [y, c => caveCrystal(c, x, y, this.cryCol(i, t), 1, this.bright(i, t))]),
+      ...this.mushes.map(([x, y, s, j]) => [y, c => caveShroom(c, x, y, s, this.shroomCol(j, t))]),
+      ...this.shards.map(o => [o.y, c => { c.fillStyle = this.cryCol(o.i, t); c.beginPath(); c.moveTo(o.x - 2, o.y); c.lineTo(o.x, o.y - 7); c.lineTo(o.x + 2, o.y); c.fill(); c.fillStyle = '#ffffff'; c.fillRect(o.x - .5, o.y - 6, 1, 2); }])]; },
+    lights(t){ const k = this.mix(t), lt = mixRgb(CAVE.blue.light, CAVE.mint.light, k), puff = t - this.puff < 1.5 ? 1 - (t - this.puff) / 1.5 : 0,
+        fl = t - this.flick < 1.4 ? (Math.sin(t * 50) > 0 ? .3 : 1) : 1, flash = t - this.flash < .6 ? .3 : 0;
+      return [...this.crystals.map(([x, y], i) => { const b = this.bright(i, t); return [x, y - 10, 40 + 5 * Math.sin(1.6 * t + i) + 20 * b + 10 * flash, rgbOf(this.cryCol(i, t)), .42 + .08 * Math.sin(1.6 * t + i) + .4 * b]; }),
+        ...this.mushes.map(([x, y, s, j], i) => [x, y - 6 * s, (12 + 6 * puff) * s + 3, rgbOf(this.shroomCol(j, t)), .28 + .1 * Math.sin(t * 1.5 + i) + .3 * puff]),
+        ...this.shards.map(o => [o.x, o.y - 3, 12, rgbOf(this.cryCol(o.i, t)), .35 * Math.max(0, 1 - (t - o.at) / 20)]),
+        ...this.geo.cracks.map((x, i) => [x, 8, 40, lt, (.3 + .08 * Math.sin(t * 1.2 + i)) * fl])]; },
+    front(c, t){ px(() => { const k = this.mix(t), lt = mixRgb(CAVE.blue.light, CAVE.mint.light, k), fl = t - this.flick < 1.4 ? (Math.sin(t * 50) > 0 ? .3 : 1) : 1, C = this.crystals;
+      this.geo.cracks.forEach((x, s) => { for(let j = 0; j < 4; j++){ const p = (t * .05 + cvHash(j, s)) % 1; c.fillStyle = `rgba(255,255,255,${(.6 * (1 - p) * fl).toFixed(2)})`; c.fillRect(x - 15 + cvHash(s, j) * 30, 8 + p * 70, 1, 1); } });
+      const Cl = this.cloud; if(Cl && t - Cl.at < 5){ const e = t - Cl.at, a = Math.min(.4, .45 * Math.min(1, e * 2) * Math.max(0, 1 - (e - 3) / 2)), r = 46 + e * 6, g = c.createRadialGradient(Cl.x, Cl.y, 0, Cl.x, Cl.y, r);
+        g.addColorStop(0, `rgba(150,220,130,${a.toFixed(2)})`); g.addColorStop(1, 'rgba(150,220,130,0)'); c.save(); c.translate(Cl.x, Cl.y); c.scale(1, (18 + e * 2) / r); c.translate(-Cl.x, -Cl.y); c.fillStyle = g; c.fillRect(Cl.x - r, Cl.y - r, 2 * r, 2 * r); c.restore(); }
+      this.spores.forEach(p => { const a = t - p.at, x = p.x + p.vx * a + Math.sin(t * 2 + p.at * 7) * 2, y = p.y + p.vy * a, al = Math.max(0, 1 - a / p.life) * .8; light(c, x, y, p.size * 3, p.rgb, al * .6); c.fillStyle = `rgba(255,255,255,${(al * .8).toFixed(2)})`; c.fillRect(x, y, 1, 1); });
+      const B = this.bolt; if(B){ const e = t - B.at, pts = [B.from, ...B.order.map(i => [C[i][0], C[i][1] - 18])], tk = Math.floor(t * 20);
+        for(let k = 0; k < pts.length - 1; k++){ if(e < k * .18) break; const [ax, ay] = pts[k], [bx, by] = pts[k + 1];
+          [[`rgba(${rgbOf(this.cryCol(0, t))},.6)`, 3], ['rgba(255,255,240,.95)', 1]].forEach(([col, w]) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(ax, ay); for(let s = 1; s < 8; s++){ const p = s / 8; c.lineTo(ax + (bx - ax) * p + (cvHash(k * 9 + s, tk) - .5) * 10, ay + (by - ay) * p + (cvHash(s, k + tk) - .5) * 8); } c.lineTo(bx, by); c.stroke(); }); } }
+      if(t - this.charged < 4) C.forEach(([x, y], i) => { if(Math.sin(t * 23 + i * 5) > .6){ const q = Math.floor(t * 15); c.strokeStyle = 'rgba(255,255,220,.8)'; c.lineWidth = .8; c.beginPath(); c.moveTo(x, y - 24); c.lineTo(x + (cvHash(i, q) - .5) * 12, y - 28 - cvHash(q, i) * 6); c.stroke(); } });
+      if(t - this.flash < .6){ c.fillStyle = `rgba(235,240,255,${(.45 * (1 - (t - this.flash) / .6)).toFixed(2)})`; c.fillRect(-OX, -OY, CW, CH); }
+      const w = 400 + 2 * OX; for(let i = 0, n = Math.round(18 * w / 400); i < n; i++){ const x = ((cvHash(i, 37) * w + Math.sin(t * .4 + i) * 9) % w + w) % w - OX, y = ((cvHash(i, 38) * 165 - t * (3 + cvHash(i, 39) * 4)) % 165 + 165) % 165 + 6;
+        light(c, x, y, 3, mixRgb(CAVE.blue.mote[i % 2], CAVE.mint.mote[i % 2], k), .5 + .3 * Math.sin(t * 2 + i)); } }); }}),
   // Port: a wooden pier over clear tropical water, islands and a sailboat on the horizon, gulls;
   // Water types swim out to sea, the rest stay on the pier
   port: {
@@ -6033,40 +6096,6 @@ const TACT = {
       for(let i = 0; i < n; i++){ const a = t * (1.2 + (i % 3) * .3) + i * .52, r = (12 + (i % 4) * 4) * (.6 + .4 * k); if(Math.sin(t * 3 + i * 2) < -.4) continue;
         const x = m.x * 1.5 + Math.cos(a) * r, y = m.y * 1.5 - 12 + Math.sin(a * 1.3) * r * .45; ART.glow(c, x, y, 5, '220,255,120', .55); c.fillStyle = '#e8ff8a'; c.fillRect(Math.round(x), Math.round(y), 1, 1); } },
     glows(S){ return SCENE.mons.filter(m => m.ready && m.bug).map(m => [m.x * 1.5, m.y * 1.5 - 10, 26, '200,255,120', .4]); }},
-  // Electric (Cave): sends a jolt into a crystal; bolts leap between the crystals and the cave lights up
-  charge: {id: 'charge', type: 'Electric', gap: [10, 14],
-    start(S, m, t){ const cr = S.crystals; for(const i of cr.map((c, i) => i).sort(() => Math.random() - .5)){ const [cx, cy] = cr[i], sx = cx < 200 ? 1 : -1, st = {m, i, stage: 'go'}; if(goPx(m, cx + sx * 22, cy + 1, st)) return st; } return null; },
-    step(S, st, t){ const m = st.m, [cx, cy] = S.crystals[st.i]; if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'zap'; st.at = t; faceX(m, cx / 1.5); holdAct(m, animOf(m, ['Shoot', 'Charge', 'Attack'])); return true; }
-      if(Math.random() < .7) addFx({col: '#fff38a', x: cx + rand(-8, 8), y: cy - rand(4, 16), life: .12, size: 2});
-      if(t - st.at < 1.4) return true; S.tobj.charge = t; return false; },
-    over(S, c, t){ const at = S.tobj.charge; if(at == null || t - at > 7) return; const a = t - at, k = a < 1 ? 1 : Math.max(0, 1 - (a - 1) / 6), cr = S.crystals;
-      c.fillStyle = `rgba(255,250,210,${(.12 * k).toFixed(2)})`; c.fillRect(-OX, -OY, CW, CH);
-      if(a < 1.6){ c.fillStyle = '#fffbe0'; cr.forEach(([ax, ay], i) => { const [bx, by] = cr[(i + 1) % cr.length]; let px = ax, py = ay - 12; for(let s = 1; s <= 8; s++){ const end = s === 8, nx = ax + (bx - ax) * s / 8 + (end ? 0 : rand(-5, 5)), ny = ay - 12 + (by - ay) * s / 8 + (end ? 0 : rand(-6, 6) - Math.sin(s / 8 * Math.PI) * 18); ART.line(c, px, py, nx, ny); px = nx; py = ny; } }); } },
-    glows(S, t){ const at = S.tobj.charge; if(at == null || t - at > 7) return []; const a = t - at, k = a < 1 ? 1 : Math.max(0, 1 - (a - 1) / 6); return S.crystals.map(([x, y, , rgb]) => [x, y - 9, 70, rgb, .6 * k]); }},
-  // Poison (Cave): stomps the floor and clouds of glowing purple spores puff up and drift away
-  spores: {id: 'spores', type: 'Poison', gap: [7, 10],
-    start(S, m, t){ const st = {m, at: t}; m.task = st; holdAct(m, animOf(m, ['Attack', 'Strike', 'Hop'])); return st; },
-    step(S, st, t){ const m = st.m, X = m.x * 1.5, Y = m.y * 1.5;
-      if(!st.puffed && t - st.at > .8){ st.puffed = true; S.tobj.patches = [...(S.tobj.patches || []), {x: X + 8, y: Y, at: t}].slice(-3);
-        for(let k = 0; k < 24; k++) addFx({col: pickOne(['#c070e0', '#e0a0ff', '#a050c0']), x: X + 8 + rand(-8, 8), y: Y - 4, vx: rand(-14, 14), vy: rand(-22, -8), size: 2, life: rand(1.5, 2.5)}); }
-      return t - st.at < 1.4; },
-    every(S, t){ S.tobj.patches = (S.tobj.patches || []).filter(o => t - o.at < 6); },
-    under(S, c, t){ (S.tobj.patches || []).forEach(o => { c.fillStyle = `rgba(190,110,230,${(.5 * (1 - (t - o.at) / 6)).toFixed(2)})`; ART.disc(c, o.x, o.y, 10, 3); }); },
-    glows(S, t){ return (S.tobj.patches || []).map(o => [o.x, o.y - 6, 22, '200,110,240', .5 * (1 - (t - o.at) / 6)]); }},
-  // Dragon (Cave): carries crystal shards one at a time to a hoard in a corner, then curls up on it
-  hoard: {id: 'hoard', type: 'Dragon', gap: [3, 5],
-    spot: () => [70 - SX, 160],
-    start(S, m, t){ const cr = S.crystals; for(const i of cr.map((c, i) => i).sort(() => Math.random() - .5)){ const [cx, cy, col] = cr[i], sx = cx < 200 ? 1 : -1, st = {m, col, stage: 'go'}; if(goPx(m, cx + sx * 20, cy + 1, st)){ st.cx = cx; return st; } } return null; },
-    step(S, st, t){ const m = st.m, [hx, hy] = this.spot();
-      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'take'; st.at = t; faceX(m, st.cx / 1.5); holdAct(m, animOf(m, ['Attack', 'Strike', 'Idle'])); return true; }
-      if(st.stage === 'take'){ if(t - st.at < .9) return true; st.stage = 'carry'; m.carry = st.col; return goPx(m, hx + rand(-8, 8), hy + 4, st); }
-      if(st.stage === 'carry'){ if(!parkedAt(m)) return true; m.carry = null; S.tobj.hoard = [...(S.tobj.hoard || []), st.col].slice(-14);
-        if(S.tobj.hoard.length <= 6) return false; st.stage = 'nap'; st.at = t; holdAct(m, 'Sleep'); return true; }
-      return t - st.at < 4; },
-    stop(S, st){ st.m.carry = null; },
-    items(S){ const [hx, hy] = this.spot(); return [[hy + 4, c => (S.tobj.hoard || []).forEach((col, i) => { const x = hx + ((i * 7) % 18) - 9 + (i % 3), y = hy + 6 - Math.floor(i / 4) * 3; c.fillStyle = col; c.fillRect(x, y - 4, 2, 4); c.fillRect(x - 2, y - 2, 2, 2); })]]; },
-    over(S, c){ SCENE.mons.filter(m => m.ready && m.carry).forEach(m => { const h = headOf(m), sx = m.dir >= 5 ? -1 : 1; c.fillStyle = m.carry; c.fillRect(Math.round(h.x + sx * 8), Math.round(h.y + 6), 2, 5); c.fillRect(Math.round(h.x + sx * 8) - 1, Math.round(h.y + 8), 4, 2); }); },
-    glows(S){ const n = (S.tobj.hoard || []).length, [hx, hy] = this.spot(); return n ? [[hx, hy, 22 + n, '200,240,255', .35]] : []; }},
   // Psychic (Port): crates float up out of thin air, glowing pink, and settle into a stack three high
   crates: {id: 'crates', type: 'Psychic', gap: [3, 5],
     start(S, m, t){ let pile = (S.tobj.stacks || []).find(o => !o.gone && o.n < 3);
@@ -6152,7 +6181,7 @@ const TACT = {
       for(let i = 0; i < 3; i++){ const gap = B.broken ? 3 : 0; [-1, 1].forEach(s => { c.fillStyle = '#d8b07a'; c.fillRect(Math.round(B.x + (s < 0 ? -10 - gap : gap)), Math.round(B.y) - 12 - i * 3, 10, 2); c.fillStyle = '#b8905a'; c.fillRect(Math.round(B.x + (s < 0 ? -10 - gap : gap)), Math.round(B.y) - 10 - i * 3, 10, 1); }); }
       c.globalAlpha = 1; }]]; }},
 };
-// the first eleven scenes, each with its type activities, taking turns
+// the first ten scenes, each with its type activities, taking turns
 function addTypeActs(S, list){
   Object.assign(S, {acts: {}, next: {}, turns: true, activities: list, tobj: {}});
   const tick = S.tick, reset = S.reset, ok = S.ok, back2 = S.back2, front = S.front, props = S.props, lights = S.lights;
@@ -6165,7 +6194,7 @@ function addTypeActs(S, list){
   S.lights = function(t){ return [...(lights ? lights.call(this, t) : []), ...list.flatMap(A => A.glows ? A.glows(this, t) : [])]; };
 }
 [['meadow', ['picnic', 'pollen', 'ring']], ['forest', ['sapling', 'kicks', 'seek']], ['beach', ['doodle', 'sculpt']], ['sunset', ['cairn']], ['night', ['swarm']],
- ['cave', ['charge', 'spores', 'hoard']], ['port', ['crates']], ['rain', ['umbrella', 'lightning', 'freeze', 'mud']], ['arena', ['boards']]].forEach(([k, ids]) => addTypeActs(SCENERY[k], ids.map(id => TACT[id])));
+ ['port', ['crates']], ['rain', ['umbrella', 'lightning', 'freeze', 'mud']], ['arena', ['boards']]].forEach(([k, ids]) => addTypeActs(SCENERY[k], ids.map(id => TACT[id])));
 
 // ----- the Pokémon -----
 const SCENE = {mons: [], bg: 'meadow', clock: 0, running: false, last: 0, glow: true, frameMs: 1000 / 60, frames: 0, prints: [], fx: []};

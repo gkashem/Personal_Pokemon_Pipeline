@@ -460,7 +460,7 @@ random team and scene; changing one keeps the other.
 | Hills | A big sun behind layered hills, a windmill, a fence line, birds flying home and swaying grass |
 | Camp | Stars, a full moon, fireflies and a flickering campfire in a night forest |
 | Snow | Falling snow, mountains, pines, a frozen pond and a snowman, plus the little snowmen the Pokémon build |
-| Cave | Glowing crystals, a dripping pool and floating specks of light |
+| Cave | A crystal cave that fades slowly between cool blue and a mossy mint-mushroom cave, with glowing cracks in the roof, a few stalactites, clumps of glowing mushrooms and a dripping pool |
 | Port | A wooden pier over clear tropical water, with islands, a sailboat, gulls, a life ring and rope |
 | Volcano | A night eruption: lava bombs from the crater and three vents, two lava pools and clusters of basalt columns |
 | Pond | A woodland pond in a thunderstorm: dark clouds, heavy slanted rain and lightning flickering in the clouds, a wooden shelter whose gutter pours rainwater, two lit lamp posts, a stream running into the pond, and puddles and rain rings |
@@ -489,9 +489,10 @@ random team and scene; changing one keeps the other.
   oldest melts away.
 - **Beach activity:** every 20 to 30 seconds two Pokémon on the sand bat a beach ball back and forth six times, each playing its
   attack animation, then one misses and the ball bounces away.
-- **Cave activity:** every 12 to 18 seconds one Pokémon taps at a crystal
-  cluster. Chips fly, the crystal flares, and a small glowing shard drops to
-  the floor and glimmers for 20 seconds (six at most).
+- **Cave activity:** every 8 to 12 seconds one Pokémon of any type taps at a
+  crystal cluster. Chips fly, it flares and the other crystals flare after it
+  in a ripple, dust falls from the roof, and two glowing shards drop to the
+  floor and glimmer for 20 seconds (eight at most).
 - **Fire types breathe fire in the Volcano:** every 8 to 12 seconds one
   breathes a long flamethrower across the ground, leaving scorch marks that
   cool and fade. Every 20 to 30 seconds two face off and breathe at each
@@ -553,9 +554,11 @@ random team and scene; changing one keeps the other.
   - **Hills:** a Rock type stacks a cairn (three at most).
   - **Camp:** Bug types always glow; now and then the fireflies gather
     round one of them in a swirling cloud that follows it for a few seconds.
-  - **Cave:** an Electric type charges a crystal and bolts leap between them
-    all, lighting up the cave; a Poison type stomps up clouds of glowing
-    spores; a Dragon type carries shards to a hoard and naps on it.
+  - **Cave:** an Electric type charges a crystal and a bolt leaps from
+    crystal to crystal: the cave flashes, the roof cracks flicker, the
+    crystals crackle and everyone jumps. A Poison type stomps up clouds of
+    glowing spores, the mushrooms puff out spores of their own and anyone
+    close by backs away. One activity runs at a time.
   - **Port:** a Psychic type floats crates out of thin air into stacks.
   - **Pond:** now and then a Grass type raises a big leaf and a friend runs
     to shelter under it: the leaf widens over them both and rain pours off
@@ -592,6 +595,12 @@ random team and scene; changing one keeps the other.
   other lanterns flicker and the wisps flee. When it leaves, the lantern flares
   back up. On wide screens the stones, lanterns, trees, willow and well spread
   out, with more of them (and a third wisp) on the widest.
+- **Cave:** the cave holds each of its two shades (cool blue, then a mossy
+  mint-mushroom cave) for 3 seconds and fades between them over 1.5 seconds;
+  each shade has its own still plan (`caveBlue`, `caveMint`) and the
+  crystals, mushrooms and lights mix their colours. On wide screens the
+  crystals, mushroom clumps, stalactites and roof cracks spread out and the
+  pool widens; the widest get one more crystal, crack and mushroom clump.
 - **Peak:** a Dragon type climbs the bridge onto the island dais and roars.
   Shockwaves ring out, pebbles fall, the clouds below are pushed back,
   the braziers' blue flames burst up to three times their height, the
