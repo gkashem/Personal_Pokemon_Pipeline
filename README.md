@@ -464,7 +464,7 @@ random team and scene; changing one keeps the other.
 | Port | A wooden pier over clear tropical water, with islands, a sailboat, gulls, a life ring and rope |
 | Volcano | A night eruption: lava bombs from the crater and three vents, two lava pools and clusters of basalt columns |
 | Pond | A woodland pond in a thunderstorm: dark clouds, heavy slanted rain and lightning flickering in the clouds, a wooden shelter whose gutter pours rainwater, two lit lamp posts, a stream running into the pond, and puddles and rain rings |
-| Arena | An indoor dojo with a raised tatami ring, a crowd in silhouette on two balconies, camera flashes and paper lanterns |
+| Arena | An evening dojo: dusk through high paper windows, a raised tatami ring, a crowd in silhouette on two balconies, camera flashes, paper lanterns, banners, braziers, a big drum, a weapon rack and potted plants |
 | Graveyard | A churchyard on a foggy full-moon night: a dirt path winds in through the gate past a weeping willow, an old well and two bare trees, between gravestones and lanterns; a ruined chapel stands on the hill behind, fog rolls between the stones and two will-o'-wisps wander |
 | Peak | A stormy old battlefield on a summit above a sea of clouds: broken columns round a smooth steaming crater, an island dais, a dragon pillar and two blue flames in iron braziers, under four carved rock spires (a ruined watchtower, a stairway, a dragon head and claw marks), with a half-buried dragon skull, spears, shields, a war standard, mist and wind |
 | Swamp | One big island in a murky olive bog under a dark sky: cypress trees with hanging moss in the channels, a hut on stilts with a canoe, lanterns and crates, and drifting mist |
@@ -521,8 +521,10 @@ random team and scene; changing one keeps the other.
   spin on the spot.
 - In the Arena, every few seconds two of them rush into the ring and spar:
   they take turns playing their attack animation while the other plays its
-  hurt one, with a flash and dust on each blow. Then they step back out and
-  the next pair goes in. Only the two fighting may stand in the ring; the
+  hurt one. Each blow lands with an impact ring, sparks and dust; every third
+  is a big one, with a burst, a flash and a shake. Then the winner cheers in
+  a shower of sparkles while the whole crowd roars, and both step back out
+  and the next pair goes in. Only the two fighting may stand in the ring; the
   rest wait at ringside, facing it. On each blow a scattered handful of the
   crowd throw their arms up and cameras flash. The bouts are run by the
   scene's `tick()` in the template's scenery list.
@@ -568,7 +570,12 @@ random team and scene; changing one keeps the other.
     spin on it); the rain round it turns to snow and frost is left on the
     grass. A Ground type rolls in a mud bath and comes out spotted; mud
     spatters the ground and anyone close.
-  - **Arena:** a Fighting type chops through a stack of boards.
+  - **Arena:** a Fighting type chops through a stack of boards. A Normal
+    type beats the big drum five times: shockwaves cross the floor, the crowd
+    bounces and the lanterns swing, and on the last beat the hall shakes and
+    the crowd roars. A Fire type breathes fire into each brazier in turn, and
+    they burn higher for 25 seconds. A Psychic type glows pink and lifts three
+    boards that circle round it, then settle into a stack.
 - **The newer scenes** (Graveyard, Peak, Swamp, Shrine, Quarry) are
   drawn in canvas pixels on a 400 × 180 plan. Their art and activities are in
   the `newer scenes` blocks of the template's script (`ART`, `ACT`, `planScene`).
@@ -595,6 +602,10 @@ random team and scene; changing one keeps the other.
   other lanterns flicker and the wisps flee. When it leaves, the lantern flares
   back up. On wide screens the stones, lanterns, trees, willow and well spread
   out, with more of them (and a third wisp) on the widest.
+- **Arena:** on wide screens the ring widens, and the windows, lanterns and
+  crowd fill the width; the braziers, drum, weapon rack, sliding doors,
+  banners and plants spread out, with two more banners and two more plants on
+  the widest.
 - **Cave:** the cave holds each of its two shades (cool blue, then a mossy
   mint-mushroom cave) for 3 seconds and fades between them over 1.5 seconds;
   each shade has its own still plan (`caveBlue`, `caveMint`) and the
