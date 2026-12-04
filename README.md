@@ -462,7 +462,7 @@ random team and scene; changing one keeps the other.
 | Snow | Falling snow, mountains, pines, a frozen pond and a snowman, plus the little snowmen the Pokémon build |
 | Cave | A crystal cave that fades slowly between cool blue and a mossy mint-mushroom cave, with glowing cracks in the roof, a few stalactites, clumps of glowing mushrooms and a dripping pool |
 | Port | A wooden pier over clear tropical water, with islands, a sailboat, gulls, a life ring and rope |
-| Volcano | A night eruption: lava bombs from the crater and three vents, two lava pools and clusters of basalt columns |
+| Volcano | A night eruption: lava bombs from the crater and three vents, two lava pools and clusters of basalt columns. Every 12 to 18 seconds the cone erupts: the scene shakes, lava bombs arc down and land glowing, lava runs down the cone and everyone hops |
 | Pond | A woodland pond in a thunderstorm: dark clouds, heavy slanted rain and lightning flickering in the clouds, a wooden shelter whose gutter pours rainwater, two lit lamp posts, a stream running into the pond, and puddles and rain rings |
 | Arena | An evening dojo: dusk through high paper windows, a raised tatami ring, a crowd in silhouette on two balconies, camera flashes, paper lanterns, banners, braziers, a big drum, a weapon rack and potted plants |
 | Graveyard | A churchyard on a foggy full-moon night: a dirt path winds in through the gate past a weeping willow, an old well and two bare trees, between gravestones and lanterns; a ruined chapel stands on the hill behind, fog rolls between the stones and two will-o'-wisps wander |
@@ -494,10 +494,15 @@ random team and scene; changing one keeps the other.
   in a ripple, dust falls from the roof, and two glowing shards drop to the
   floor and glimmer for 20 seconds (eight at most).
 - **Fire types breathe fire in the Volcano:** every 8 to 12 seconds one
-  breathes a long flamethrower across the ground, leaving scorch marks that
-  cool and fade. Every 20 to 30 seconds two face off and breathe at each
+  breathes a long, smooth flamethrower across the ground, leaving scorch marks
+  that glow, then cool and fade. Every 20 to 30 seconds two face off and breathe at each
   other; where the jets meet they flare into a burst of sparks, then both hop
   back.
+- **Volcano type activities:** a Ground type stomps three times, sending shock
+  rings across the ground, then every vent blasts lava into the air and
+  everyone hops. A Water type sprays the edge of a lava pool: it hisses into
+  steam and a crust of black rock forms, which slowly heats up and melts away
+  over about 20 seconds.
 - **Meadow:** every 20 to 30 seconds one Pokémon runs across pulling a kite
   that climbs on its string, hangs in the breeze, then drifts down. Grass
   types leave flowers in their footsteps that sprout, nod and wilt after
