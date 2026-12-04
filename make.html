@@ -4513,8 +4513,14 @@ const ART = (() => {
   const pkSpears = () => spreadPts(PK_SPEARS, [[580, 20, 112, .4, 1], [700, 340, 120, -.3, 0]]);
   let pkB = null, pkBX = -1;
   const pkBlocks = () => { if(pkBX !== SX){ pkBX = SX; const P = pkPlaces();
-      pkB = [...colBlocks(pkRing()), ...P.drums.map(([x, y]) => [x, y, 11, 3]), ...P.cairns.map(([x, y]) => [x, y, 6, 3]), [...P.stump, 6, 3], [...P.bowl, 6, 3], [P.skull[0] - 4, P.skull[1] - 2, 22, 6], [...P.mark, 8, 3]]; }
+      pkB = [...colBlocks(pkRing()), ...P.drums.map(([x, y]) => [x, y, 11, 3]), ...P.cairns.map(([x, y]) => [x, y, 6, 3]), [...P.stump, 6, 3], [...P.bowl, 6, 3], [P.skull[0] - 4, P.skull[1] - 2, 22, 6], [...P.mark, 8, 3], ...pkFires().braz.map(([x, y]) => [x, y - 1, 6, 2]), ...pkFires().pits.map(([x, y]) => [x, y, 12, 4])]; }
     return pkB; };
+  // more blue fires: braziers beside both stairways, torches on four columns, two fire pits, a beacon on each spire
+  let pkF = null, pkFX = -1;
+  const pkFires = () => { if(pkFX !== SX){ pkFX = SX; const R = pkRing();
+      pkF = {braz: [sp(60) - 18, sp(60) + 18, sp(340) - 18, sp(340) + 18].map(x => [x, 113]), torches: [5, 6, 0, 4].map(i => R[i]).filter(Boolean), pits: [[sp(128), 158], [sp(272), 158]],
+        beacons: PK_SPA.tops.map(([x, y], i) => [x + sp(CRAGS[i][0]) - CRAGS[i][0], y])}; }
+    return pkF; };
   function peakPlan(c){ peakSky(c, false); pvSpires(c, PK_SP); peakGround(c); islandBg([200, 136, 96 * K, 20], [200, 138, 22, 6], [194, 112, 206, 134])(c); pvSmoothGround(c); shift(c, STEPS[0][0], () => { stairs(c, STEPS);
     STEPS.forEach(([x, y, hw], k) => { const x0 = Math.round(x - hw); R6(c, x0, y - 6, 1, 7, '#a8a0c4'); R6(c, x0 + 2 * hw - 1, y - 6, 1, 7, '#3a3450');   // worn stair steps
       for(let j = 0; j < 5; j++){ const px = x0 + 3 + Math.round(hash(k, j) * (2 * hw - 8)); R6(c, px, y - 2, 2, 1, '#3a3450'); if(j % 2 === 0) R6(c, px + 1, y - 4, 3, 1, '#7a7094'); } }); });
@@ -4540,20 +4546,40 @@ const ART = (() => {
     pkFlame(c, x, yb, t, s);
     for(let i = 0, n = 8 + Math.round(16 * s); i < n; i++){ const p = (t * (.7 + s * .8) + i / n + x * .013) % 1, sx = x + Math.sin(i * 2.3 + t * 2) * (3 + 6 * s) * p + (PK_WIND - 1) * p * 20 * (1 - s * .5), sy = yb - 8 - p * (30 + 50 * s);
       R6(c, sx, sy, 1, 1, `rgba(232,244,255,${(1 - p).toFixed(2)})`); R6(c, sx - (PK_WIND - 1) * .8, sy + 1, 1, 1, `rgba(140,190,255,${(.5 * (1 - p)).toFixed(2)})`); } }
+  // a smaller copy of the blue flame (for the torches, pits and spire beacons)
+  function pkSmall(c, x, yb, t, s, k){ c.save(); c.translate(x, yb); c.scale(k, k); pkFlame(c, 0, 0, t, s); c.restore(); }
+  // a fire on top of a broken column: an iron dish with a small flame
+  function pkTorch(c, x, y, h, t, s){ const top = y - h; R6(c, x - 4, top - 2, 9, 2, '#4a4262'); R6(c, x - 4, top - 2, 9, 1, '#8a80a4'); R6(c, x - 3, top - 3, 7, 1, '#1e1a30'); pkSmall(c, x + .5, top - 3, t, s, .62); }
+  // a fire pit: a ring of stones round glowing coals (the back stones drawn behind the flame, the front ones over it)
+  function pkPit(c, x, y, t, s){ const stones = front => { for(let k = 0; k < 10; k++){ const a = k / 10 * Math.PI * 2, sx = x + Math.cos(a) * 10, sy = y + Math.sin(a) * 2.6; if((Math.sin(a) >= 0) !== front) continue;
+        R6(c, sx - 2, sy - 2, 4, 3, front ? '#5a5274' : '#4e4668'); R6(c, sx - 2, sy - 2, 4, 1, front ? '#a8a0c4' : '#8a80a4'); if(front) R6(c, sx - 2, sy, 4, 1, '#3a3450'); } };
+    c.fillStyle = 'rgba(0,0,0,.3)'; disc(c, x, y, 11, 3); c.fillStyle = '#1e1a30'; disc(c, x, y - 1, 8, 2);
+    for(let k = 0; k < 4; k++) R6(c, x - 5 + k * 3, y - 2 + (k % 2), 2, 1, Math.sin(t * 5 + k * 1.7 + x) > 0 || s > .3 ? '#cfe6ff' : '#6a9aff');
+    stones(false); pkSmall(c, x, y - 1, t, s, .8); stones(true); }
+  // a beacon on a spire's top
+  function pkBeacon(c, x, y, t, s){ R6(c, x - 3, y - 1, 7, 2, '#3a3450'); R6(c, x - 3, y - 1, 7, 1, '#6e6484'); pkSmall(c, x, y - 1, t, s, .5); }
+  const pkFk = (t, x) => .5 + .25 * Math.sin(t * 9.1 + x) + .15 * Math.sin(t * 13.7);
   // each frame, under everyone: the spires' mist and glows, steam, the storm, the dais runes, and the braziers' light on the ground
   function pkAnim(c, t, roar, ox){ SP0 = -ox; SPW = W + 2 * ox; const S = {roar};
     pvSpireAnim(c, t, S, PK_SP, PK_SPA, PK_WIND); pvSteam(c, t, 160, 144, PK_WIND, false); pvSteam(c, t + 2.5, 240, 142, PK_WIND, false); pvLife(c, t, 'storm', TUFTS.map(([x, y]) => [sp(x), y])); runeRing(c, 200, 138, roarK(t, S));
-    const s = pkSurge(t, roar); [180, 220].forEach(x => { const fk = .5 + .25 * Math.sin(t * 9.1 + x) + .15 * Math.sin(t * 13.7); c.save(); c.translate(x, 106); c.scale(1, .28); glow(c, 0, 0, 30 + 16 * s, '120,170,255', .2 + .08 * fk + .3 * s); c.restore(); }); }
+    const s = pkSurge(t, roar); const F = pkFires(); [...F.braz, ...F.pits].forEach(([x, y]) => { c.save(); c.translate(x, y); c.scale(1, .28); glow(c, 0, 0, 20 + 12 * s, '120,170,255', .16 + .06 * pkFk(t, x) + .24 * s); c.restore(); });
+    [180, 220].forEach(x => { const fk = .5 + .25 * Math.sin(t * 9.1 + x) + .15 * Math.sin(t * 13.7); c.save(); c.translate(x, 106); c.scale(1, .28); glow(c, 0, 0, 30 + 16 * s, '120,170,255', .2 + .08 * fk + .3 * s); c.restore(); }); }
   // the props, sorted by y: the dragon pillar, braziers, columns (some flying torn banners), the fallen drums,
   // cairns, stump and bowl, the half-buried skull with a spear in it, the war standard and the broken spears
   function pkItems(t, roar){ const P = pkPlaces(), [sx, sy] = P.skull, [mx, my] = P.mark;
     return [[100, c => dragonPillar(c, 200, 100, t)], [104, c => pkBrazier(c, 180, 104, t, roar)], [104, c => pkBrazier(c, 220, 104, t, roar)],
+      ...pkFiresItems(t, roar),
       ...pkRing().map(([x, y, h], i) => [y, c => { brokenColumn(c, x, y, h); colDetail(c, x, y, h, i); if(i % 3 === 0) pvBanner(c, x - 2, y - h + 2, t, PK_WIND, ['#5a2a2a', '#8a6a3a'], true); }]),
       ...P.drums.map(([x, y]) => [y, c => drum(c, x, y)]), ...P.cairns.map(([x, y]) => [y, c => cairn(c, x, y)]), [P.stump[1], c => brokenColumn(c, P.stump[0], P.stump[1], 7)], [P.bowl[1], c => stoneBowl(c, P.bowl[0], P.bowl[1])],
       [sy, c => { halfSkull(c, sx, sy); pvSpear(c, sx + 1, sy - 5, .7, false); }], [my, c => pvStandard(c, mx, my, t, PK_WIND)], ...pkSpears().map(([x, y, l, s]) => [y, c => pvSpear(c, x, y, l, !!s)])]; }
+  function pkFiresItems(t, roar){ const F = pkFires(), s = pkSurge(t, roar);
+    return [...F.braz.map(([x, y]) => [y, c => pkBrazier(c, x, y, t, roar)]), ...F.torches.map(([x, y, h]) => [y + .1, c => pkTorch(c, x, y, h, t, s)]),
+      ...F.pits.map(([x, y]) => [y, c => pkPit(c, x, y, t, s)]), ...F.beacons.map(([x, y]) => [0, c => pkBeacon(c, x, y, t, s)])]; }
   // the lights: each brazier's flickering glow (much bigger in a burst) and the pillar's eye
   function pkLights(t, roar){ const s = pkSurge(t, roar);
-    return [...[180, 220].map(x => { const fk = .5 + .25 * Math.sin(t * 9.1 + x) + .15 * Math.sin(t * 13.7); return [x, 80 - s * 14, 26 + 22 * s, '140,180,255', .22 + .1 * fk + .4 * s]; }), [204, 48, 8, '255,170,80', .4 + .1 * Math.sin(t * 2)]]; }
+    return [...[180, 220].map(x => { const fk = .5 + .25 * Math.sin(t * 9.1 + x) + .15 * Math.sin(t * 13.7); return [x, 80 - s * 14, 26 + 22 * s, '140,180,255', .22 + .1 * fk + .4 * s]; }), [204, 48, 8, '255,170,80', .4 + .1 * Math.sin(t * 2)],
+      ...(F => [...F.braz.map(([x, y]) => [x, y - 24 - s * 14, 26 + 22 * s, '140,180,255', .22 + .1 * pkFk(t, x) + .4 * s]), ...F.torches.map(([x, y, h]) => [x, y - h - 10 - s * 8, 18 + 14 * s, '140,180,255', .18 + .08 * pkFk(t, x) + .3 * s]),
+        ...F.pits.map(([x, y]) => [x, y - 14 - s * 10, 22 + 18 * s, '140,180,255', .2 + .1 * pkFk(t, x) + .35 * s]), ...F.beacons.map(([x, y]) => [x, y - 8 - s * 6, 16 + 14 * s, '140,180,255', .22 + .1 * pkFk(t, x) + .3 * s])])(pkFires())]; }
   // in front of everyone: thin fog drifting past
   function pkFront(c, t, ox){ SP0 = -ox; SPW = W + 2 * ox; pvFrontFog(c, t); }
   // ----- the Quarry: a busy working quarry in a golden dust storm, with a tall derrick -----
@@ -6014,7 +6040,9 @@ const SCENERY = {
     }); }}),
   // Peak: a summit above a sea of clouds. Broken columns ring a steaming crater with
   // an island dais (a bridge joins it to the back rim, under the dragon pillar and
-  // two blue braziers); a Dragon type climbs onto the dais and roars.
+  // two blue braziers). More blue fires burn around it: braziers by both stairways,
+  // torches on four columns, two fire pits and a beacon on each spire. A Dragon type
+  // climbs onto the dais and roars, and every fire bursts up.
   peak: planScene({key: 'peak', sky: '#1e2a5a', yMin: 108, yMax: 168, sleep: .08,
     crag: [200, 138], via: [200, 108], get ways(){ return [[sp(60), 112], [sp(340), 112]]; }, get blocks(){ return ART.pkBlocks(); }, walk(x, y){ return ART.islandWalk([200, 136, 96 * K, 20], [200, 138, 22, 6], [194, 106, 206, 136])(x, y); },
     activities: [ACT.roar], roar: -99,
