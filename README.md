@@ -463,7 +463,7 @@ random team and scene; changing one keeps the other.
 | Cave | Glowing crystals, a dripping pool and floating specks of light |
 | Port | A wooden pier over clear tropical water, with islands, a sailboat, gulls, a life ring and rope |
 | Volcano | A night eruption: lava bombs from the crater and three vents, two lava pools and clusters of basalt columns |
-| Rain | A woodland pond in the rain, with puddles and rain rings on the water |
+| Pond | A woodland pond in a thunderstorm: dark clouds, heavy slanted rain and lightning flickering in the clouds, a wooden shelter whose gutter pours rainwater, two lit lamp posts, a stream running into the pond, and puddles and rain rings |
 | Arena | An indoor dojo with a raised tatami ring, a crowd in silhouette on two balconies, camera flashes and paper lanterns |
 | Graveyard | A moonlit churchyard: a dirt path winds in through the gate past a weeping willow and an old well, between gravestones and lanterns |
 | Peak | A stormy old battlefield on a summit above a sea of clouds: broken columns round a smooth steaming crater, an island dais, a dragon pillar and two blue flames in iron braziers, under four carved rock spires (a ruined watchtower, a stairway, a dragon head and claw marks), with a half-buried dragon skull, spears, shields, a war standard, mist and wind |
@@ -509,8 +509,9 @@ random team and scene; changing one keeps the other.
 - **Camp:** every 12 to 18 seconds one Pokémon fetches a stick from the edge
   of the woods and tosses it on the fire, which flares up with a fountain of
   sparks; a small woodpile builds up beside it.
-- **Rain:** every 10 to 15 seconds one Pokémon takes a run-up and jumps into
-  a puddle: a crown of droplets, a ripple and splash marks that soak away.
+- **Pond:** every 10 to 15 seconds one Pokémon takes a run-up and jumps into
+  a puddle: a crown of droplets, rings, splash marks that soak away, and
+  anyone close jumps back.
 - These activities are run by each scene's `tick()`, using the
   `----- activity kit -----` block of the template's script. A Pokémon busy
   with one can't be tapped or pulled away.
@@ -530,7 +531,7 @@ random team and scene; changing one keeps the other.
   while no other one (Snorlax aside) is asleep. Nobody naps while swimming.
 - **Flying types** sometimes fly across the sky to land somewhere else.
 - **Water types** can wade into the sea at the Beach and swim from the pier at
-  the Port, and swim in the pond in the Rain. Pokémon that can't walk on land,
+  the Port, and swim in the pond and the stream in the Pond. Pokémon that can't walk on land,
   like Gyarados, stay in the water at the Beach and Port (or the sky); they're
   listed in `SEA_ONLY` in the template's Scene section.
 - **Fire types** can swim in the lava pools in the Volcano. **Ground and
@@ -556,10 +557,14 @@ random team and scene; changing one keeps the other.
     all, lighting up the cave; a Poison type stomps up clouds of glowing
     spores; a Dragon type carries shards to a hoard and naps on it.
   - **Port:** a Psychic type floats crates out of thin air into stacks.
-  - **Rain:** Grass types hold a leaf over their heads and friends shelter
-    under it; an Electric type calls down lightning; an Ice type freezes a
-    puddle and slides across it (others spin on it); a Ground type rolls in a
-    mud bath and comes out spotted.
+  - **Pond:** now and then a Grass type raises a big leaf and a friend runs
+    to shelter under it: the leaf widens over them both and rain pours off
+    its edge. An Electric type calls down lightning: the scene flashes and
+    shakes, the water lights up, the lamps flicker then burn brighter and
+    everyone jumps. An Ice type freezes a puddle and slides across it (others
+    spin on it); the rain round it turns to snow and frost is left on the
+    grass. A Ground type rolls in a mud bath and comes out spotted; mud
+    spatters the ground and anyone close.
   - **Arena:** a Fighting type chops through a stack of boards.
 - **The newer scenes** (Graveyard, Peak, Swamp, Shrine, Quarry) are
   drawn in canvas pixels on a 400 × 180 plan. Their art and activities are in

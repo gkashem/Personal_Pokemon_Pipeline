@@ -1240,7 +1240,7 @@
         <option value="cave">Cave</option>
         <option value="port">Port</option>
         <option value="volcano">Volcano</option>
-        <option value="rain">Rain</option>
+        <option value="rain">Pond</option>
         <option value="arena">Arena</option>
         <option value="graveyard">Graveyard</option>
         <option value="peak">Peak</option>
@@ -3642,6 +3642,7 @@ const R = (c, x, y, w, h, col) => {
 const oval = (c, x, y, rx, ry, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(x * U, y * U, rx * U, ry * U, 0, 0, Math.PI * 2); c.fill(); };
 const scaled = (c, fn) => { c.save(); c.scale(U, U); fn(); c.restore(); };   // paths in units
 const px = fn => { const u = U; U = 1; fn(); U = u; };   // draw in canvas pixels
+const hash2 = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };   // a steady 0-1 noise for (x, y)
 // pixel-exact shapes: a stepped disc and a stepped triangle growing up from yBase
 function discP(c, col, cx, cy, r, ry = r){
   c.fillStyle = col;
@@ -3793,7 +3794,7 @@ const SCENE_LOOK = {
   cave:   {hz: 99,  haze: '#3d3450',                    grade: '140,90,255'},
   port:   {hz: 46,  haze: '#c8e8f8', sun: [330, 26, 1], grade: '255,210,150'},
   volcano:  {hz: 63, haze: '#5a1610',                   grade: '255,90,40'},
-  rain:     {hz: 64, haze: '#a5acb4',                   grade: '150,170,200', glow: .02},
+  rain:     {hz: 64, haze: '#56606e',                   grade: '140,160,200', glow: .02},
   arena:    {hz: 76, haze: '#6a4428',                   grade: '255,190,120', glow: .04},
   graveyard: {hz: 92, haze: '#3a2456',                  grade: '120,110,220', glow: .04},
   peak:      {hz: 104, haze: '#a8a0d0',                 grade: '170,150,255', glow: .04},
@@ -5445,27 +5446,32 @@ const SCENERY = {
       if(fl) px(() => { const r = 7 + Math.sin(t * 30) * 2; discP(c, LAVA_COLS[2], fl.x, fl.y, r + 3, r); discP(c, LAVA_COLS[3], fl.x, fl.y, r, r - 2); discP(c, '#ffffff', fl.x, fl.y, 2.5, 2); });
     },
   },
-  // Rain: a shady woodland pond on a rainy day. Water types swim in it; the
-  // rest walk round it.
+  // Pond (key 'rain'): a woodland pond in a thunderstorm. Dark clouds, heavy slanted rain and lightning
+  // flickering in the clouds; a wooden shelter whose gutter pours rainwater, two lit lamp posts and a
+  // stream running into the pond. Water types swim in the pond and the stream; the rest walk round it.
   rain: {
-    sky: '#5d6672', top: 47, bot: 114, sleep: .1,
+    sky: '#1a1f2a', top: 47, bot: 114, sleep: .1,
     // Puddle jumping: every 10-15 s one Pokémon takes a run-up and jumps into one of the
-    // puddles: a crown of droplets, a ripple, and dark splash marks on the grass that
-    // soak away over 6 s. puddles = [x, y, half-width] in units (as drawn in back)
+    // puddles: a crown of droplets, rings, dark splash marks that soak away over 6 s, and
+    // anyone close jumps back. puddles = [x, y, half-width] in units (as drawn in back)
     puddles: [[30, 108, 8], [236, 104, 7], [100, 58, 6], [190, 112, 5]],
-    jump: null, nextJump: 8, splats: [],
+    jump: null, nextJump: 8, splats: [], amb: 4, ambAt: 0,
+    shelter: [54, 98], lamps: [[116, 92], [362, 106]],   // canvas px
     reset(){ this.jump = null; },
     tick(t){
       this.splats = this.splats.filter(s => t - s.at < 6);
+      if(t > this.amb){ this.ambAt = t; this.amb = t + rand(5, 9); }   // lightning flickers in the clouds
       const J = this.jump;
       if(J){
         const m = J.m, [px, py] = J.puddle;
         if(!SCENE.mons.includes(m) || m.task !== J){ this.jump = null; return; }
         if(!J.act && parkedAt(m)){ J.act = {kind: 'fly', anim: animOf(m, ['Hop', 'Walk']), from: {x: m.x, y: m.y}, to: {x: px, y: py}, peak: py - 9, ms: 600}; setAct(m, J.act); }
         else if(J.act && m.act !== J.act){   // landed in it
-          SCENE.fx.push({kind: 'ring', rgb: '220,235,245', x: px * 1.5, y: py * 1.5, r: 14, at: t, life: .8});
-          for(let i = 0; i < 16; i++){ const a = i / 16 * Math.PI * 2; SCENE.fx.push({col: '#c8e0f0', x: px * 1.5 + Math.cos(a) * 5, y: py * 1.5 - 2, vx: Math.cos(a) * rand(30, 55), vy: rand(-70, -40), g: 180, at: t, life: .55, size: 2}); }
-          for(let i = 0; i < 6; i++) this.splats.push({x: px + rand(-16, 16), y: py + rand(-4, 4), at: t});
+          const X = px * 1.5, Y = py * 1.5;
+          SCENE.fx.push({kind: 'ring', rgb: '200,215,230', x: X, y: Y, r: 22, at: t, life: .8}, {kind: 'ring', rgb: '200,215,230', x: X, y: Y, r: 34, at: t + .15, life: 1.2});
+          for(let i = 0; i < 28; i++){ const a = i / 28 * Math.PI * 2; SCENE.fx.push({col: '#a8bcc8', x: X + Math.cos(a) * 5, y: Y - 2, vx: Math.cos(a) * rand(30, 80), vy: rand(-100, -40), g: 180, at: t, life: .6, size: 2}); }
+          for(let i = 0; i < 10; i++) this.splats.push({x: px + rand(-20, 20), y: py + rand(-4, 4), at: t});
+          SCENE.mons.forEach(q => { if(q !== m && taskFree(q) && Math.hypot(q.x - px, q.y - py) < 31) setAct(q, {kind: 'hop', anim: 'Hop', ms: 900}); });
           this.jump = null; this.nextJump = t + rand(10, 15); releaseTask(m);
         }
       } else if(t > this.nextJump && MOTION_ON){
@@ -5478,71 +5484,120 @@ const SCENERY = {
       }
     },
     pond: [137, 83, 75, 20],   // [cx, cy, rx, ry] in units, with a wobbly edge (pondK)
-    ripple: ['#e4ecf2', '#b8c6d2'],
+    stream: [[222.7, 41.3], [212, 58.7], [198.7, 69.3]],   // the stream running in from the back right, in units
+    ripple: ['#c8d8e6', '#8ea2b4'],
     // under 1 inside the pond (0 at its middle)
     pondK(x, y){ const [cx, cy, rx, ry] = this.pond, a = Math.atan2(y - cy, x - cx), w = 1 + .06 * Math.sin(a * 5 + 3) + .04 * Math.sin(a * 9 + 1); return ((x - cx) / (rx * w)) ** 2 + ((y - cy) / (ry * w)) ** 2; },
-    depth(x, y){ const k = this.pondK(x, y); return k < 1 ? Math.min(1, (1 - Math.sqrt(k)) * 4) : 0; },
+    // the stream: {k: under 1 inside, along: how far down it}
+    streamK(x, y){ const P = this.stream; let best = 1e9, al = 0, s0 = 0, tot = 0;
+      for(let i = 0; i < P.length - 1; i++) tot += Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]);
+      for(let i = 0; i < P.length - 1; i++){ const [ax, ay] = P[i], [bx, by] = P[i + 1], l = Math.hypot(bx - ax, by - ay), u = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / (l * l))), d = Math.hypot(x - ax - u * (bx - ax), y - ay - u * (by - ay)); if(d < best){ best = d; al = s0 + u * l; } s0 += l; }
+      const hw = 2 + 2 * al / tot; return {k: (best / hw) ** 2, along: al}; },
+    waterK(x, y){ return Math.min(this.pondK(x, y), this.streamK(x, y).k); },
+    depth(x, y){ const k = this.waterK(x, y); return k < 1 ? Math.min(1, (1 - Math.sqrt(k)) * 4) : 0; },
     spot(m){
       const r = Math.random();
       if(m.water && r < .5){ const [cx, cy, rx, ry] = this.pond, a = rand(0, Math.PI * 2), q = Math.sqrt(Math.random()) * .8; return {x: cx + Math.cos(a) * rx * q, y: cy + Math.sin(a) * ry * q}; }
       return {x: rand(12 - XU, 254 + XU), y: rand(47, 114)};
     },
+    blocks(){ const [sx, sy] = this.shelter; return [[sx, sy - 3, 25, 5], ...this.lamps.map(([x, y]) => [x, y, 4, 2])]; },
     ok(x, y, m){
       if(x < 12 - XU || x > 254 + XU || y < 47 || y > 114) return false;
-      if(this.pondK(x, y) < 1) return !!m.water;
+      if(this.blocks().some(([bx, by, rx, ry]) => inE(x * 1.5, y * 1.5, bx, by, rx, ry))) return false;
+      if(this.waterK(x, y) < 1) return !!m.water;
       return true;
     },
+    // the water's cells (canvas px), worked out once: [x, y, k, along, stream?]
+    cells(){ if(this.cellCache) return this.cellCache; const L = [];
+      for(let y = 54; y < 158; y += 2) for(let x = 84; x < 348; x += 2){ const X = (x + 1) / 1.5, Y = (y + 1) / 1.5, pk = this.pondK(X, Y), sk = this.streamK(X, Y), st = sk.k < pk; const k = st ? sk.k : pk; if(k < 1.13 && y > 64) L.push([x, y, k, sk.along, st]); }
+      return (this.cellCache = L); },
     back(c, t){
-      skyGrad(c, 0, 43, ['#5d6672', '#6b7480', '#7b848f', '#8b939d', '#a5acb4']);
-      [[.1, 10, 34], [.45, 16, 30], [.8, 8, 36]].forEach(([x, y, w], i) => cloud(c, ((x + t * .003) % 1.2) * (BW + 2 * XU) - XU - 16, y, w, '#7a828c', '#5e6670', '#8e96a0', i + 3));
-      const r = rng(43);
-      for(let x = -6 - XU; x < BW + XU + 10; x += 6) pine(c, x, 39, 18 + r() * 9, '#56786e');
-      for(let x = -2 - XU; x < BW + XU + 10; x += 9) pine(c, x + 3, 45, 20 + r() * 10, '#3e6252');
-      R(c, -XU, 43, BW + 2 * XU, BH, '#4a6a40'); bands(c, 43, BH, ['#46653c', '#4a6a40', '#4e6f43', '#527446']);
-      // puddles, leaf litter and mushrooms
-      [[30, 108, 8], [236, 104, 7], [100, 58, 6], [190, 112, 5]].forEach(([x, y, w]) => { oval(c, x, y, w, 1.6, '#5a7480'); oval(c, x - 1, y - .4, w * .6, .7, '#7a92a0'); });
-      texture(c, 111, 47, 34, (x, y, i) => R(c, x, y, 2, 1, i % 2 ? '#40603a' : '#8a6a3a'));
-      [[40, 106, '#c8453e'], [228, 108, '#c8453e'], [74, 54, '#a87a3a']].forEach(([x, y, col]) => { R(c, x, y - 2, 1.4, 2, '#d8ccb4'); R(c, x - 1.4, y - 3.4, 4.2, 1.4, col); });
-      // the pond: a muddy shore, then water (deeper in the middle), rippling, with rain rings
+      const T = this.tobj || {}, fl = T.bolt && t - T.bolt.at < .5 ? 1 - (t - T.bolt.at) / .5 : 0, amb = t - this.ambAt < .3;
       px(() => {
+        // a smooth storm sky, and dark clouds drifting over (lit for a moment when lightning flickers in them)
+        const S = ['#1a1f2a', '#242b38', '#323a4a', '#424c5c', '#56606e'].map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))), y0 = -OY - 1, y1 = 65;
+        for(let y = y0; y < y1; y++){ const f = Math.max(0, (y - 0) / 64) * (S.length - 1), i = Math.min(S.length - 2, Math.floor(f)), k = f - i; c.fillStyle = `rgb(${S[i].map((v, j) => Math.round(v + (S[i + 1][j] - v) * k)).join(',')})`; c.fillRect(-OX - 2, y, CW + 4, 1); }
+        for(let i = 0, n = Math.ceil(8 * CW / SCENE_W); i < n; i++){ const w = 40 + hash2(i, 1) * 40, span = CW + 160, x = ((hash2(i, 2) * span + t * 3) % span) - 80 - OX, y = 8 + hash2(i, 3) * 22;
+          c.fillStyle = '#252b36'; ART.disc(c, x, y + 3, w * .5, 6); c.fillStyle = amb ? '#4c5464' : '#3a4250'; ART.disc(c, x - w * .1, y, w * .4, 7); ART.disc(c, x + w * .2, y + 1, w * .3, 5); c.fillStyle = '#4c5464'; ART.disc(c, x - w * .15, y - 3, w * .2, 3); }
+      });
+      const r = rng(43);
+      for(let x = -6 - XU; x < BW + XU + 10; x += 6) pine(c, x, 39, 18 + r() * 9, '#2c403c');
+      for(let x = -2 - XU; x < BW + XU + 10; x += 9) pine(c, x + 3, 45, 20 + r() * 10, '#20322a');
+      R(c, -XU, 43, BW + 2 * XU, BH, '#2c4230');
+      px(() => { const A = [44, 66, 48], B = [56, 78, 52]; for(let y = 65; y < CH; y++){ const k = Math.min(1, (y - 65) / 115); c.fillStyle = `rgb(${A.map((v, j) => Math.round(v + (B[j] - v) * k)).join(',')})`; c.fillRect(-OX - 2, y, CW + 4, 1); } });
+      // puddles, leaf litter and mushrooms
+      this.puddles.forEach(([x, y, w]) => { oval(c, x, y, w, 1.6, '#34464e'); oval(c, x - 1, y - .4, w * .6, .7, '#4e626c'); });
+      texture(c, 111, 47, 34, (x, y, i) => R(c, x, y, 2, 1, i % 2 ? '#243626' : '#4a4030'));
+      [[40, 106, '#a83a34'], [228, 108, '#a83a34'], [74, 54, '#8a6430']].forEach(([x, y, col]) => { R(c, x, y - 2, 1.4, 2, '#b0a690'); R(c, x - 1.4, y - 3.4, 4.2, 1.4, col); });
+      // the pond and the stream: a muddy shore, then water (deeper in the middle), rippling, with rain rings;
+      // the stream's ripples run down into the pond; lamplight shines in the water; it lights up in a lightning flash
+      px(() => {
+        const W4 = ['#13282e', '#1c383e', '#2c4e50', '#6a8a90'], lit = this.lamps;
+        this.cells().forEach(([x, y, k, al, st]) => {
+          if(k >= 1){ c.fillStyle = k < 1.06 || (x + y) % 4 ? '#3a3226' : '#2c4230'; c.fillRect(x, y, 2, 2); return; }
+          const d = st ? 1 - k : 1 - Math.sqrt(k), v = st ? Math.sin(al * .5 - t * 5 + Math.sin(y * .5) * .6) + Math.sin(al * 1.3 - t * 7) * .5 : Math.sin(x * .15 + t * 1.2 + Math.sin(y * .4 + t) * 1.5) + Math.sin(y * .9 - t * .7 + x * .02);
+          let l = d < .12 ? 2 : d < .35 ? 1 : 0; if(v > (st ? 1.1 : 1.55)) l = Math.min(3, l + 1); if(fl > .3) l = Math.min(3, l + 2);
+          c.fillStyle = W4[l]; c.fillRect(x, y, 2, 2);
+          if(lit.some(([lx, ly]) => Math.abs(x - lx) < 3 && y > ly && y < ly + 40 && (y + Math.floor(t * 8)) % 6 < 2)){ c.fillStyle = 'rgba(255,214,140,.3)'; c.fillRect(x, y, 2, 1); }
+        });
         const [cx, cy, rx, ry] = this.pond;
-        for(let y = Math.floor((cy - ry * 1.2) * 1.5); y < (cy + ry * 1.2) * 1.5; y += 2) for(let x = Math.floor((cx - rx * 1.2) * 1.5); x < (cx + rx * 1.2) * 1.5; x += 2){
-          const k = this.pondK((x + 1) / 1.5, (y + 1) / 1.5);
-          if(k >= 1.13) continue;
-          if(k >= 1){ c.fillStyle = k < 1.06 || (x + y) % 4 ? '#584c36' : '#4a6a40'; c.fillRect(x, y, 2, 2); continue; }
-          const d = 1 - Math.sqrt(k), v = Math.sin(x * .15 + t * 1.2 + Math.sin(y * .4 + t) * 1.5) + Math.sin(y * .9 - t * .7 + x * .02);
-          let l = d < .12 ? 2 : d < .35 ? 1 : 0;
-          if(v > 1.55) l = Math.min(3, l + 1);
-          c.fillStyle = ['#26494c', '#33605e', '#4f7c74', '#8fb4ac'][l]; c.fillRect(x, y, 2, 2);
-        }
-        for(let i = 0; i < 20; i++){
+        for(let i = 0; i < 26; i++){
           const per = .8, ph = ((t + i * .13) % per) / per, g = rng(i * 977 + Math.floor((t + i * .13) / per) + 1);
           const a = g() * Math.PI * 2, q = Math.sqrt(g()) * .85, x = (cx + Math.cos(a) * rx * q) * 1.5, y = (cy + Math.sin(a) * ry * q) * 1.5, rr = 1 + ph * 5;
-          c.fillStyle = `rgba(220,235,245,${(.8 * (1 - ph)).toFixed(2)})`;
+          c.fillStyle = `rgba(200,215,230,${(.8 * (1 - ph)).toFixed(2)})`;
           for(let k = 0; k < 10; k++){ const b = k / 10 * Math.PI * 2; c.fillRect(Math.round(x + Math.cos(b) * rr), Math.round(y + Math.sin(b) * rr * .45), 1, 1); }
         }
+        // rain rings and lamplight in the puddles
+        rainPuddles(this).forEach(([x, y, w, h], i) => { if((T.ice && T.ice[i]) || (T.mud && T.mud[i])) return;
+          this.lamps.forEach(([lx]) => { if(Math.abs(lx - x) < w + 30){ c.fillStyle = 'rgba(255,214,140,.45)'; c.fillRect(Math.round(x + (lx - x) * .3) - 1, Math.round(y - h + 1), 2, Math.round(2 * h - 1)); } });
+          const ph = ((t + i * .37) % .7) / .7; c.fillStyle = `rgba(200,215,230,${(.7 * (1 - ph)).toFixed(2)})`; ART.ring(c, x + Math.round((hash2(i, Math.floor((t + i * .37) / .7)) - .5) * w), y, 1 + ph * 3, .6 + ph, 8); });
       });
     },
     back2(c){
       px(() => {
         // splash marks round a puddle someone jumped in, soaking away
-        this.splats.forEach(s => discP(c, `rgba(40,60,50,${(.5 * (1 - (SCENE.clock / 1000 - s.at) / 6)).toFixed(2)})`, s.x * 1.5, s.y * 1.5, 3, 1.5));
+        this.splats.forEach(s => discP(c, `rgba(20,34,28,${(.5 * (1 - (SCENE.clock / 1000 - s.at) / 6)).toFixed(2)})`, s.x * 1.5, s.y * 1.5, 3, 1.5));
       });
     },
+    // the shelter (its gutter pouring rainwater) and the lamp posts, in depth order
+    props(){
+      const t = SCENE.clock / 1000, T = this.tobj || {}, flick = T.flick && t - T.flick < 1, [sx, sy] = this.shelter;
+      return [{y: sy / 1.5, plain: true, draw: c => px(() => { const x = sx, y = sy;
+          c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(x - 24, y - 1, 50, 3);
+          c.fillStyle = '#3a2618'; c.fillRect(x - 20, y - 28, 40, 28); c.fillStyle = '#4a3220'; for(let k = -18; k < 20; k += 5) c.fillRect(x + k, y - 27, 1, 26);
+          c.fillStyle = '#ffd890'; c.fillRect(x - 2, y - 24, 4, 3);
+          c.fillStyle = '#5a3e28'; c.fillRect(x - 15, y - 9, 30, 2); c.fillStyle = '#3a2618'; c.fillRect(x - 13, y - 7, 2, 7); c.fillRect(x + 11, y - 7, 2, 7);
+          c.fillStyle = '#6a4a30'; c.fillRect(x - 21, y - 30, 3, 30); c.fillRect(x + 18, y - 28, 3, 28); c.fillStyle = '#7e5a3a'; c.fillRect(x - 21, y - 30, 1, 30); c.fillRect(x + 18, y - 28, 1, 28);
+          for(let i = 0; i < 6; i++){ c.fillStyle = i === 0 ? '#6a727c' : i === 5 ? '#262a30' : '#444a52'; c.fillRect(x - 26, y - 37 + i, 54, 1); }
+          c.fillStyle = '#363c44'; for(let k = 0; k < 54; k += 6) c.fillRect(x - 26 + k, y - 36, 1, 5);
+          c.fillStyle = '#262a30'; c.fillRect(x + 26, y - 33, 3, 2);
+          c.fillStyle = 'rgba(180,200,220,.85)'; for(let yy = y - 31; yy < y; yy++) if((yy + Math.floor(t * 30)) % 4) c.fillRect(x + 28 + (yy % 3 === 0 ? 1 : 0), yy, 1, 1);
+          const p = (t * 3) % 1; c.fillStyle = `rgba(200,215,230,${(.8 * (1 - p)).toFixed(2)})`; ART.ring(c, x + 28, y, 2 + p * 5, 1 + p * 1.5, 10); })},
+        ...this.lamps.map(([x, y], i) => ({y: y / 1.5, plain: true, draw: c => px(() => { const on = !flick || Math.sin(t * 60 + i) > 0;
+          c.fillStyle = 'rgba(0,0,0,.25)'; ART.disc(c, x + 1, y, 4, 1); c.fillStyle = '#2a2a32'; c.fillRect(x - 1, y - 30, 2, 30); c.fillRect(x - 3, y - 1, 6, 1); c.fillStyle = '#3e3e48'; c.fillRect(x - 1, y - 30, 1, 30);
+          c.fillStyle = '#22222a'; c.fillRect(x - 4, y - 38, 8, 2); c.fillRect(x - 3, y - 31, 6, 1); c.fillStyle = on ? '#ffe4a8' : '#6a6a5a'; c.fillRect(x - 3, y - 36, 6, 5); c.fillStyle = '#22222a'; c.fillRect(x, y - 36, 1, 5); })}))];
+    },
+    lights(t){ const T = this.tobj || {}, flick = T.flick && t - T.flick < 1, k = T.flick && t - T.flick < 4 ? 1.4 : 1;
+      return [...this.lamps.filter((l, i) => !flick || Math.sin(t * 60 + i) > 0).map(([x, y]) => [x, y - 33, 30 * Math.min(1.2, k), '255,214,140', .3 * k]), [this.shelter[0], this.shelter[1] - 22, 16, '255,214,140', .2]]; },
     near(c){   // big framing trunks
       [[7 - SXU, 10], [259 + SXU, 9]].forEach(([x, w]) => {
-        R(c, x - w / 2, 0, w, 76, '#4a3426'); R(c, x - w / 2 + 2, 0, 2, 76, '#5a402e'); R(c, x + w / 2 - 2, 0, 2, 76, '#3a281c');
-        disc(c, x, 6, 22, '#2c5038', 12); disc(c, x - 2, 3, 18, '#36603f', 8);
+        R(c, x - w / 2, 0, w, 76, '#2e2218'); R(c, x - w / 2 + 2, 0, 2, 76, '#3a2a1e'); R(c, x + w / 2 - 2, 0, 2, 76, '#22180f');
+        disc(c, x, 6, 22, '#1a3024', 12); disc(c, x - 2, 3, 18, '#223c2c', 8);
       });
     },
-    // rain over everything: 130 streaks falling slightly slanted
+    // heavy rain slanting over everything (snow round a puddle the Ice type just froze), brighter in the
+    // lamplight, and the sky flickering when lightning flashes in the clouds
     front(c, t){
+      const T = this.tobj || {}, sn = T.snow && t - T.snow.at < 4 ? T.snow : null;
       px(() => {
-        c.fillStyle = 'rgba(205,218,232,.55)'; seedS = 23;
-        for(let i = 0, n = Math.round(130 * CW * CH / (SCENE_W * SCENE_H)); i < n; i++){
-          const sp = RS(150, 230), x = ((RS(0, CW) - t * sp * .2) % CW + CW) % CW - OX, y = (RS(0, CH) + t * sp) % CH - OY;
-          c.fillRect(Math.round(x), Math.round(y), 1, 3);
+        seedS = 23;
+        for(let i = 0, n = Math.round(280 * CW * CH / (SCENE_W * SCENE_H)); i < n; i++){
+          const sp = RS(150, 230), x = ((RS(0, CW) - t * sp * .45) % CW + CW) % CW - OX, y0 = RS(0, CH), y = (y0 + t * sp) % CH - OY;
+          if(sn && Math.hypot(x - sn.x, (y - sn.y) * 1.4) < 70){ c.fillStyle = '#ffffff'; c.fillRect(Math.round(x + Math.sin(t * 2 + i) * 3), Math.round((y0 + t * 30) % CH - OY), 2, 2); continue; }
+          c.fillStyle = 'rgba(190,205,225,.6)'; c.fillRect(Math.round(x), Math.round(y), 1, 3); c.fillRect(Math.round(x) - 1, Math.round(y) + 3, 1, 3);
         }
+        c.fillStyle = 'rgba(255,236,190,.8)'; this.lamps.forEach(([lx, ly], j) => { for(let i = 0; i < 12; i++) c.fillRect(Math.round(lx - 14 + hash2(i, j) * 28), Math.round(ly - 52 + ((hash2(j, i) * 36 + t * 160) % 36)), 1, 3); });
+        const a = t - this.ambAt; if(a < .35){ c.fillStyle = `rgba(235,240,255,${(a < .08 || (a > .18 && a < .26)) ? .18 : .05})`; c.fillRect(-OX, -OY, CW, CH); }
       });
     },
   },
@@ -5970,45 +6025,62 @@ const TACT = {
     flying(S, t){ const st = S.acts.crates; if(!st) return null; const p = Math.min(1, (t - st.at) / 1.6); return {x: st.from.x + (st.pile.x - st.from.x) * p, y: st.from.y + (st.pile.y - st.pile.n * 9 - st.from.y) * p - Math.sin(Math.PI * p) * 20, a: Math.min(1, (t - st.at) / .3)}; },
     over(S, c, t){ const f = this.flying(S, t); if(!f) return; c.globalAlpha = f.a; crateP(c, f.x, f.y, '#e8a8d0'); c.globalAlpha = 1; },
     glows(S, t){ const f = this.flying(S, t); return f ? [[f.x, f.y - 4, 16, '255,120,200', .5 * f.a]] : []; }},
-  // Grass (Rain): Grass types hold a big leaf over their heads, the rain bouncing off it;
-  // now and then a friend ducks under to shelter beside one
-  umbrella: {id: 'umbrella', gap: [5, 8], who: m => !m.grass,
-    need: () => SCENE.mons.some(g => g.ready && g.grass && !inWater(g)),
-    start(S, m, t){ const g = pickOne(SCENE.mons.filter(g => g.ready && g.grass && !inWater(g))), st = {m, stage: 'go'}; for(const sx of [1, -1]) if(goPx(m, g.x * 1.5 + sx * 16, g.y * 1.5 + 1, st)){ st.g = g; return st; } return null; },
-    step(S, st, t){ const m = st.m; if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'shelter'; st.at = t; faceX(m, st.g.x); holdAct(m, animOf(m, ['Sit', 'Idle'])); return true; } return t - st.at < 3.5; },
-    over(S, c, t){ SCENE.mons.filter(m => m.ready && m.grass && !inWater(m) && !m.z).forEach(m => { const h = headOf(m), x = Math.round(h.x), y = Math.round(h.y) - 8;
-      c.fillStyle = '#2f7a3a'; ART.disc(c, x, y, 13, 3); c.fillStyle = '#4fa548'; ART.disc(c, x, y - 1, 12, 2); c.fillStyle = '#3f8a3a'; c.fillRect(x - 11, y - 1, 22, 1); c.fillStyle = '#5a3a20'; c.fillRect(x + 1, y, 1, 7);
-      if(MOTION_ON && Math.random() < .5) addFx({col: 'rgba(220,235,245,.9)', x: x + rand(-11, 11), y: y - 3, vx: rand(-20, 20), vy: rand(-25, -10), g: 120, life: .3}); }); }},
-  // Electric (Rain): raises its face to the storm; lightning strikes it and it crackles with charge
+  // Grass (Pond): now and then a Grass type raises a big leaf over its head and a friend runs to shelter under it;
+  // the leaf widens over them both and the rain pours off its far edge, then it lowers it again
+  umbrella: {id: 'umbrella', gap: [8, 12], who: m => !m.grass,
+    need: () => SCENE.mons.some(g => g.grass && taskFree(g)),
+    start(S, m, t){ const gs = SCENE.mons.filter(g => g !== m && g.grass && taskFree(g)); if(!gs.length) return null; const g = pickOne(gs), st = {m, g, stage: 'go'};
+      for(const sx of [1, -1]) if(goPx(m, g.x * 1.5 + sx * 16, g.y * 1.5 + 1, st)){ S.tobj.leaf = {g, s: sx, at: t, wide: 0, end: 0}; return st; } return null; },
+    step(S, st, t){ const m = st.m, L = S.tobj.leaf; if(!L || !SCENE.mons.includes(st.g)) return false;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'shelter'; st.at = t; L.wide = t; faceX(m, st.g.x); holdAct(m, animOf(m, ['Sit', 'Idle'])); if(taskFree(st.g)) holdAct(st.g, animOf(st.g, ['Idle'])); return true; }
+      return t - st.at < 3.5; },
+    stop(S, st, t){ const L = S.tobj.leaf; if(L) L.end = t; if(st.g.act && st.g.act.kind === 'busy' && !st.g.task) releaseTask(st.g); },
+    every(S, t){ const L = S.tobj.leaf; if(L && L.end && t - L.end > .4) S.tobj.leaf = null; },
+    over(S, c, t){ const L = S.tobj.leaf; if(!L || !L.g.ready || inWater(L.g)) return; const g = L.g, up = Math.min(1, (t - L.at) / .3) * (L.end ? Math.max(0, 1 - (t - L.end) / .4) : 1); if(up <= 0) return;
+      const wide = L.wide ? Math.min(1, (t - L.wide) / .4) : 0, h = headOf(g), w = Math.round((13 + 6 * wide) * up), x = Math.round(h.x + L.s * 6 * wide), y = Math.round(h.y) - 8;
+      c.fillStyle = '#2f7a3a'; ART.disc(c, x, y, w, 3); c.fillStyle = '#4fa548'; ART.disc(c, x, y - 1, w - 1, 2); c.fillStyle = '#3f8a3a'; c.fillRect(x - w + 2, y - 1, 2 * w - 4, 1); c.fillStyle = '#5a3a20'; c.fillRect(Math.round(h.x) + 1, y, 1, 7);
+      if(MOTION_ON && Math.random() < .5) addFx({col: 'rgba(220,235,245,.9)', x: x + rand(-w + 2, w - 2), y: y - 3, vx: rand(-20, 20), vy: rand(-25, -10), g: 120, life: .3});
+      if(wide > .5){ const ex = x - L.s * w; c.fillStyle = 'rgba(200,225,245,.85)'; for(let yy = y + 1; yy < g.y * 1.5; yy++) if((yy + Math.floor(t * 30)) % 3) c.fillRect(ex, yy, 1, 1); } }},
+  // Electric (Pond): raises its face to the storm; lightning strikes it and it crackles with charge. The scene
+  // flashes white and shakes, the water lights up, the lamps flicker then burn brighter and everyone jumps
   lightning: {id: 'lightning', type: 'Electric', gap: [8, 12],
     start(S, m, t){ const st = {m, at: t}; m.task = st; m.dir = 0; holdAct(m, animOf(m, ['Charge', 'Shoot', 'Idle'])); return st; },
-    step(S, st, t){ const m = st.m; if(!st.hit && t - st.at > 1.2){ st.hit = true; S.tobj.bolt = {m, at: t}; m.charged = t; } return t - st.at < 2; },
-    over(S, c, t){ const B = S.tobj.bolt; if(B && t - B.at < .25){ c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(-OX, -OY, CW, CH); const h = headOf(B.m); let x = h.x + rand(-20, 20), y = -OY; c.fillStyle = '#fffbe0';
+    step(S, st, t){ const m = st.m; if(!st.hit && t - st.at > 1.2){ st.hit = true; S.tobj.bolt = {m, at: t}; S.tobj.flick = t; m.charged = t;
+      if(MOTION_ON && sceneCanvas.animate) sceneCanvas.animate([{transform: 'translate(3px,1px)'}, {transform: 'translate(-3px,-1px)'}, {transform: 'translate(2px,-1px)'}, {transform: 'translate(-1px,1px)'}, {transform: 'none'}], {duration: 400});
+      SCENE.mons.forEach(q => { if(q !== m && taskFree(q)) setAct(q, {kind: 'hop', anim: 'Hop', ms: 900}); }); } return t - st.at < 2; },
+    over(S, c, t){ const B = S.tobj.bolt; if(B && t - B.at < .25){ c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(-OX, -OY, CW, CH); const h = headOf(B.m); let x = h.x + rand(-20, 20), y = -OY; c.fillStyle = '#fffbe0';
         while(y < h.y){ const nx = x + rand(-6, 6), ny = Math.min(y + rand(6, 12), h.y); ART.line(c, x, y, nx, ny); ART.line(c, x + 1, y, nx + 1, ny); x = nx; y = ny; } }
       SCENE.mons.forEach(m => { if(m.ready && m.charged && t - m.charged < 4 && Math.random() < .5){ c.fillStyle = '#fff38a'; c.fillRect(Math.round(m.x * 1.5 + rand(-9, 9)), Math.round(m.y * 1.5 - rand(2, 20)), 2, 1); } }); },
     glows(S, t){ return SCENE.mons.filter(m => m.ready && m.charged && t - m.charged < 4).map(m => [m.x * 1.5, m.y * 1.5 - 10, 20, '255,240,120', .45]); }},
-  // Ice (Rain): breathes frost over a puddle so it freezes, then takes a run and slides across it;
-  // anyone else who steps on the ice spins. It melts back after 12 s
+  // Ice (Pond): breathes frost over a puddle so it freezes, then takes a run and slides across it; the rain
+  // round it turns to snow for a while and frost is left on the grass. Anyone else who steps on the ice spins.
+  // It melts back after 12 s
   freeze: {id: 'freeze', type: 'Ice', gap: [8, 12],
     start(S, m, t){ const P = rainPuddles(S); for(const i of P.map((p, i) => i).sort(() => Math.random() - .5)){ if(S.tobj.mud && S.tobj.mud[i]) continue; const [x, y, w] = P[i], st = {m, i, stage: 'go'}; if(goPx(m, x - w - 10, y, st)) return st; } return null; },
     step(S, st, t){ const m = st.m, [x, y, w] = rainPuddles(S)[st.i];
       if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'frost'; st.at = t; faceX(m, x / 1.5); holdAct(m, animOf(m, ['Shoot', 'Charge', 'Attack'])); return true; }
       if(st.stage === 'frost'){ for(let k = 0; k < 2; k++) addFx({col: Math.random() < .5 ? '#e0f8ff' : '#ffffff', x: m.x * 1.5 + 7, y: m.y * 1.5 - 7, vx: rand(40, 70), vy: rand(-10, 20), life: .4});
-        if(t - st.at < 1) return true; S.tobj.ice = {...(S.tobj.ice || {}), [st.i]: t}; st.stage = 'slide'; setAct(m, {kind: 'walk', anim: 'Walk', to: {x: (x + w + 10) / 1.5, y: y / 1.5}, rush: 3}); return true; }
+        if(t - st.at < 1) return true; S.tobj.ice = {...(S.tobj.ice || {}), [st.i]: t}; S.tobj.snow = {x, y, at: t}; S.tobj.frost = [...(S.tobj.frost || []).filter(f => t - f.at < 12), {x, y, w, at: t}]; st.stage = 'slide'; setAct(m, {kind: 'walk', anim: 'Walk', to: {x: (x + w + 10) / 1.5, y: y / 1.5}, rush: 3}); return true; }
       return !parkedAt(m); },
     every(S, t){ const ice = S.tobj.ice || {}; Object.keys(ice).forEach(i => { if(t - ice[i] > 12) delete ice[i]; });
       const P = rainPuddles(S); SCENE.mons.forEach(q => { if(!q.ready || q.ice || q.z || q.task || !q.act || q.act.kind !== 'walk' || (q.spunAt && t - q.spunAt < 2)) return; Object.keys(ice).forEach(i => { const [x, y, w, h] = P[i]; if(inE(q.x * 1.5, q.y * 1.5, x, y, w, h + 2)){ q.spunAt = t; setAct(q, {kind: 'spin', anim: 'Idle', ms: 800}); } }); }); },
-    under(S, c, t){ const ice = S.tobj.ice || {}, P = rainPuddles(S); Object.keys(ice).forEach(i => { const [x, y, w, h] = P[i], a = Math.min(1, (t - ice[i]) / .5) * Math.min(1, (12 - (t - ice[i])) / 2); c.globalAlpha = a;
+    under(S, c, t){ (S.tobj.frost || []).forEach(f => { const a = Math.min(1, (t - f.at) / .6) * Math.max(0, Math.min(1, (12 - (t - f.at)) / 2)); c.fillStyle = `rgba(235,248,255,${(.85 * a).toFixed(2)})`; for(let i = 0; i < 40; i++){ const an = hash2(i, f.x) * Math.PI * 2, r = f.w + 4 + hash2(f.x, i) * 22; c.fillRect(Math.round(f.x + Math.cos(an) * r), Math.round(f.y + Math.sin(an) * r * .35), 1, 1); } });
+      const ice = S.tobj.ice || {}, P = rainPuddles(S); Object.keys(ice).forEach(i => { const [x, y, w, h] = P[i], a = Math.min(1, (t - ice[i]) / .5) * Math.min(1, (12 - (t - ice[i])) / 2); c.globalAlpha = a;
       c.fillStyle = '#cfeaf6'; ART.disc(c, x, y, w, h); c.fillStyle = '#f2fbff'; c.fillRect(Math.round(x - w * .5), Math.round(y - 1), Math.round(w * .6), 1); if(Math.sin(t * 6 + x) > .6){ c.fillStyle = '#ffffff'; c.fillRect(Math.round(x + w * .3), Math.round(y - 1), 1, 1); } c.globalAlpha = 1; }); }},
-  // Ground (Rain): churns a puddle into mud and rolls in it, then climbs out spotted with mud
+  // Ground (Pond): churns a puddle into mud and rolls in it, then climbs out spotted with mud; mud spatters
+  // the ground round the puddle and anyone close, who jumps
   mud: {id: 'mud', type: 'Ground', gap: [8, 12],
     start(S, m, t){ const P = rainPuddles(S); for(const i of P.map((p, i) => i).sort(() => Math.random() - .5)){ if(S.tobj.ice && S.tobj.ice[i]) continue; const [x, y] = P[i], st = {m, i, stage: 'go'}; if(goPx(m, x, y, st)) return st; } return null; },
     step(S, st, t){ const m = st.m; if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'roll'; st.at = t; S.tobj.mud = {...(S.tobj.mud || {}), [st.i]: t}; holdAct(m, animOf(m, ['Rotate', 'Hop', 'Idle'])); return true; }
       if(Math.random() < .5) addFx({col: '#6a4a2a', x: m.x * 1.5 + rand(-4, 4), y: m.y * 1.5 - 3, vx: rand(-45, 45), vy: rand(-50, -20), g: 160, size: 2});
       if(Math.random() < .2) m.dir = Math.floor(Math.random() * 8);
-      if(t - st.at < 2.4) return true; m.mud = t; return false; },
+      if(t - st.at < 2.4) return true; m.mud = t; const [x, y, w] = rainPuddles(S)[st.i];
+      SCENE.mons.forEach(q => { if(q !== m && q.ready && Math.hypot(q.x * 1.5 - x, q.y * 1.5 - y) < 44){ q.mud = t; if(taskFree(q)) setAct(q, {kind: 'hop', anim: 'Hop', ms: 900}); } });
+      S.tobj.muds = [...(S.tobj.muds || []).filter(o => t - o.at < 10), ...Array.from({length: 12}, () => ({x: x + rand(-w - 22, w + 22), y: y + rand(-7, 7), at: t}))];
+      for(let i = 0; i < 24; i++) addFx({col: pickOne(['#5a3e22', '#6e4e2c']), x, y: y - 2, vx: rand(-80, 80), vy: rand(-90, -30), g: 200, life: .7, size: 2}); return false; },
     every(S, t){ const mud = S.tobj.mud || {}; Object.keys(mud).forEach(i => { if(t - mud[i] > 9) delete mud[i]; }); },
-    under(S, c, t){ const mud = S.tobj.mud || {}, P = rainPuddles(S); Object.keys(mud).forEach(i => { const [x, y, w, h] = P[i]; c.globalAlpha = Math.min(1, (9 - (t - mud[i])) / 2); c.fillStyle = '#5a3e22'; ART.disc(c, x, y, w + 1, h + 1); c.fillStyle = '#6e4e2c'; ART.disc(c, x - 2, y - 1, w * .6, h * .5); c.globalAlpha = 1; }); },
+    under(S, c, t){ (S.tobj.muds || []).forEach(o => { const a = Math.max(0, Math.min(1, (10 - (t - o.at)) / 2)); if(a > 0){ c.fillStyle = `rgba(80,54,28,${(.8 * a).toFixed(2)})`; ART.disc(c, o.x, o.y, 3, 1.2); } });
+      const mud = S.tobj.mud || {}, P = rainPuddles(S); Object.keys(mud).forEach(i => { const [x, y, w, h] = P[i]; c.globalAlpha = Math.min(1, (9 - (t - mud[i])) / 2); c.fillStyle = '#5a3e22'; ART.disc(c, x, y, w + 1, h + 1); c.fillStyle = '#6e4e2c'; ART.disc(c, x - 2, y - 1, w * .6, h * .5); c.globalAlpha = 1; }); },
     over(S, c, t){ SCENE.mons.forEach(m => { if(!m.ready || !m.mud || t - m.mud > 10 || !m.box) return; const a = 1 - (t - m.mud) / 10, b = m.box; c.fillStyle = `rgba(90,60,30,${a.toFixed(2)})`;
       [[.3, .45], [.6, .62], [.45, .75], [.68, .4]].forEach(([fx2, fy]) => c.fillRect(Math.round(b.x + b.w * fx2), Math.round(b.y + b.h * fy), 2, 2)); }); }},
   // Fighting (Arena): a stack of boards appears on a stand; it settles its stance and chops through them
