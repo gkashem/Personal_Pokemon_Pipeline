@@ -461,7 +461,7 @@ random team and scene; changing one keeps the other.
 | Camp | Stars, a full moon, fireflies and a flickering campfire in a night forest |
 | Snow | Falling snow, mountains, pines, a frozen pond and a snowman, plus the little snowmen the Pokémon build |
 | Cave | A crystal cave that fades slowly between cool blue and a mossy mint-mushroom cave, with glowing cracks in the roof, a few stalactites, clumps of glowing mushrooms and a dripping pool |
-| Port | A wooden pier over clear tropical water, with islands, a sailboat, gulls, a life ring and rope |
+| Port | A tropical pier: a plank deck along the front over clear turquoise water, with light rippling over the sand below, low hazy islands far out, a sailboat drifting along the horizon, red buoys, a rowing boat, gulls, a life ring, a rope coil and a waving flag |
 | Volcano | A night eruption: lava bombs from the crater and three vents, two lava pools and clusters of basalt columns. Every 12 to 18 seconds the cone erupts: the scene shakes, lava bombs arc down and land glowing, lava runs down the cone and everyone hops |
 | Pond | A woodland pond in a thunderstorm: dark clouds, heavy slanted rain and lightning flickering in the clouds, a wooden shelter whose gutter pours rainwater, two lit lamp posts, a stream running into the pond, and puddles and rain rings |
 | Arena | An evening dojo: dusk through high paper windows, a raised tatami ring, a crowd in silhouette on two balconies, camera flashes, paper lanterns, banners, braziers, a big drum, a weapon rack and potted plants |
@@ -476,7 +476,7 @@ random team and scene; changing one keeps the other.
   another action its sprite has. Now and then two face each other. Tap a
   Pokémon to make it react.
 - They walk around things (log, palm, pines, snowman, pond, campfire,
-  crystals, pool, life ring, rope, basalt columns, vents), never
+  crystals, pool, rope, flag, basalt columns, vents), never
   through them. They keep their distance from each other and mostly avoid
   walking through each other's paths.
 - At the Camp they often sit round the campfire.
@@ -566,7 +566,9 @@ random team and scene; changing one keeps the other.
     crystals crackle and everyone jumps. A Poison type stomps up clouds of
     glowing spores, the mushrooms puff out spores of their own and anyone
     close by backs away. One activity runs at a time.
-  - **Port:** a Psychic type floats crates out of thin air into stacks.
+  - **Port:** a Psychic type floats crates out of thin air into stacks. A
+    Water type swims out to the rowing boat and tows it across to its other
+    mooring, leaving a wake (it can start from the deck or the water).
   - **Pond:** now and then a Grass type raises a big leaf and a friend runs
     to shelter under it: the leaf widens over them both and rain pours off
     its edge. An Electric type calls down lightning: the scene flashes and
@@ -589,7 +591,7 @@ random team and scene; changing one keeps the other.
   ground shapes stretch (the Swamp's pool and island, the Peak's pit, the
   Pond's pond and stream, the Volcano's big lava pool, paths, fences), and props
   keep their size but move apart (`sp(x)` in canvas px, `spU(x)` in units;
-  `K` is the stretch). On the Shrine the hokora stays in the middle while its
+  `K` is the stretch). On the Port the buoys, the rowing boat's moorings, the rope and the flag move apart and the deck gains posts, with two more buoys and more islands on the widest screens. On the Shrine the hokora stays in the middle while its
   two lanterns move apart and the big maple moves out to the side; on the Peak
   two hazier spires stand in the gap between the four. More props appear as
   the width passes 470, 520, 580, 640 and 700 (`spreadPts` and `roomFor`). Past

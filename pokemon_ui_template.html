@@ -3886,6 +3886,67 @@ function arPlant(c, x, y, t){ c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.e
     c.fillStyle = '#5a8e40'; c.beginPath(); c.ellipse(x + dx + l * 10 + sw, y - 9 - h, 3, 1.2, l, 0, 7); c.fill(); }); }
 function pixZ(c, x, y, a){ c.globalAlpha = a; ['111', '001', '010', '100', '111'].forEach((row, j) => [...row].forEach((v, i) => v === '1' && R(c, x + i, y + j, 1, 1, '#ffffff'))); c.globalAlpha = 1; }
 
+// ----- port kit (the Port scene) -----
+// A tropical pier, in canvas px: a plank deck along the front over clear turquoise water, low hazy
+// islands far out, red buoys, a sailboat drifting along the horizon and a rowing boat for the Water types.
+const ptEll = (c, x, y, rx, ry, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, Math.max(.1, rx), Math.max(.1, ry), 0, 0, 7); c.fill(); };
+const ptSoft = (c, x, y, r, ry, rgb, a) => { if(a <= 0) return; const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`); c.save(); c.translate(x, y); c.scale(1, ry / r); c.translate(-x, -y); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); c.restore(); };
+const ptFill = (c, x0, x1, y0, y1, stops) => { const g = c.createLinearGradient(0, y0, 0, y1); stops.forEach((s, i) => g.addColorStop(i / (stops.length - 1), s)); c.fillStyle = g; c.fillRect(x0, y0, x1 - x0, y1 - y0); };
+const ptRingE = (c, x, y, rx, ry, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.ellipse(x, y, Math.max(.1, rx), Math.max(.1, ry), 0, 0, 7); c.stroke(); };
+// where the props are (they spread out on wide screens, with two more buoys on the widest), the deck's
+// posts (every 48 plan px) and the rowing boat's two moorings
+function portGeo(){ const posts = []; for(let i = Math.floor((arInv(-OX) - 18) / 48) - 1; i <= Math.ceil((arInv(SCENE_W + OX) - 18) / 48) + 1; i++) posts.push(sp(18 + 48 * i));
+  return {posts, ring: sp(114), coil: [sp(30), 170], flag: [sp(382), 150], row: [[sp(70), 119], [sp(330), 119]], buoys: spreadPts([[112, 96], [186, 92], [306, 86]], [[520, 470, 90], [640, -50, 94]])}; }
+// the still scenery, drawn from XL to XR: the sky and sun, the islands in the haze, the sea with sand
+// showing through near the pier, and the plank deck
+function portPlan(c, XL, XR){ const W = XR - XL, h = cvHash, sx = 330 + SX;
+  ptFill(c, XL, XR, 0, 66, ['#3f9ee6', '#5cb2ec', '#86c8f2', '#b4def6', '#d8f0fa']);
+  ptSoft(c, sx, 24, 70, 70, '255,240,180', .5); const sg = c.createRadialGradient(sx - 2, 22, 0, sx, 24, 10); sg.addColorStop(0, '#ffffff'); sg.addColorStop(1, '#fff2b8'); c.fillStyle = sg; c.beginPath(); c.arc(sx, 24, 10, 0, 7); c.fill();
+  spreadPts([[70, 46, 7, '#86a8bc'], [114, 22, 4, '#94b4c6'], [212, 13, 2.6, '#a2bece'], [316, 54, 8.5, '#7ea2b8'], [376, 22, 3.5, '#90b0c2']], [[520, 480, 30, 5, '#94b4c6'], [640, -70, 40, 6, '#8aaac0']])
+    .forEach(([x, w, hh, col]) => ptEll(c, x, 66, w * Math.min(K, 1.3), hh, col));
+  ptFill(c, XL, XR, 52, 66, ['rgba(216,240,250,0)', 'rgba(216,240,250,.3)']);
+  ptFill(c, XL, XR, 66, 131, ['#2a74b8', '#2c8ac6', '#2aa6c8', '#3cc0c6', '#66d6c4']); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(XL, 66, W, .8);
+  for(let i = 0; i < 16 * W / 400; i++) ptSoft(c, XL + h(i, 2) * W, 114 + h(i, 3) * 14, 10 + h(i, 4) * 14, 2.4, i % 4 ? '200,240,210' : '30,80,100', .3);
+  ptFill(c, XL, XR, 132, 180, ['#c8925c', '#b07c4a', '#94643a']);
+  for(let y = 136.5, r = 0; y < 180; y += 5.4, r++){ c.fillStyle = 'rgba(50,28,12,.3)'; c.fillRect(XL, y, W, .7); for(let x = XL + h(r, 1) * 40; x < XR; x += 34 + h(r, Math.round(x)) * 34) c.fillRect(x, y - 5.4, .7, 5.4); }
+  for(let i = 0; i < 34 * W / 400; i++){ c.fillStyle = 'rgba(255,236,200,.1)'; c.fillRect(XL + h(i, 8) * W, 135 + h(i, 9) * 45, 8 + h(i, 7) * 14, .7); }
+  c.fillStyle = '#7a5030'; c.fillRect(XL, 130, W, 3); c.fillStyle = 'rgba(255,236,200,.35)'; c.fillRect(XL, 133, W, .8); }
+// the moving parts of the background: clouds, the sailboat far out on the horizon (drifting across as
+// in the old Port), wave crests, the sun's glitter and light rippling over the sand in the shallows
+function portAnim(c, t){ const x0 = -OX, w = SCENE_W + 2 * OX, cw = w + 80;
+  [[.1, 14, 34], [.5, 28, 26], [.82, 10, 22], ...(roomFor(520) ? [[.3, 20, 28]] : [])].forEach(([f, y, s]) => { const x = x0 - 40 + ((f * cw + t * 2) % cw); for(let i = 0; i < 5; i++) ptSoft(c, x + (i - 2) * s * .22, y - Math.sin(i / 4 * Math.PI) * s * .14, s * .32, s * .15, '255,255,255', .8); });
+  ptSail(c, x0 - 30 + ((t * 3 + 120) % (w + 60)), 68.5, .45, t);
+  c.save(); c.beginPath(); c.rect(x0, 66, w, 64.5); c.clip();
+  for(let k = 0; k < 11; k++){ const d = k / 10, y = 68 + d * d * 59, gap = 24 + d * 50, cw2 = 2 + d * 8, v = 3 + d * 9;
+    for(let x = x0 + ((t * v + k * 37) % gap) - gap; x < x0 + w + gap; x += gap){ const xx = x + Math.sin(k * 3.1 + x * .05) * 6, a = .5 * (.4 + .6 * d) * (.6 + .4 * Math.sin(t * 1.3 + x * .1 + k)); c.fillStyle = `rgba(255,255,255,${a.toFixed(3)})`; c.fillRect(xx, y, cw2, .6 + d * .6); } }
+  const gx = 330 + SX; for(let y = 68, i = 0; y < 128; y += 2, i++){ const spr = 3 + (y - 68) * .3; for(let j = 0; j < 3; j++){ const v = Math.sin(t * 5 + i * 1.7 + j * 2.3); if(v < .1) continue;
+    c.fillStyle = `rgba(255,252,225,${(v * .8).toFixed(2)})`; c.fillRect(gx + (cvHash(i, j) - .5) * spr * 2 + Math.sin(t * 2 + i) * 2, y, 2 + cvHash(j, i) * 4, .8); } }
+  for(let i = 0; i < 9 * w / 400; i++){ const x = x0 + ((cvHash(i, 1) * (w + 40) + t * 5 * (i % 2 ? 1 : -1)) % (w + 40) + (w + 40)) % (w + 40) - 20; ptSoft(c, x, 120 + cvHash(i, 2) * 9, 16, 2.4, '255,255,230', .16 + .08 * Math.sin(t * 2 + i)); }
+  c.restore(); }
+// a sailboat under sail, heading right (x, y = its waterline)
+function ptSail(c, x, y, s, t){ ptSoft(c, x, y + 1, 16 * s, 2 * s, '20,60,100', .25); c.save(); c.translate(x, y + Math.sin(t * 1.3) * .3); c.scale(s, s);
+  const g = c.createLinearGradient(0, -5, 0, 3); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#a8b4c4'); c.fillStyle = g;
+  c.beginPath(); c.moveTo(-14, -4); c.quadraticCurveTo(-11, 3, 0, 3); c.lineTo(9, 3); c.quadraticCurveTo(14, 1, 16, -5); c.closePath(); c.fill(); c.fillStyle = '#2a6ab0'; c.fillRect(-13, -2.6, 28, 1.2);
+  c.fillStyle = '#5a4a3a'; c.fillRect(-.6, -31, 1.2, 27);
+  const sg = c.createLinearGradient(-13, 0, 0, 0); sg.addColorStop(0, '#dcdce2'); sg.addColorStop(1, '#ffffff'); c.fillStyle = sg; c.beginPath(); c.moveTo(-1, -30); c.quadraticCurveTo(-6, -17, -13, -6); c.lineTo(-1, -6); c.closePath(); c.fill();
+  c.fillStyle = '#f2f2f6'; c.beginPath(); c.moveTo(1, -27); c.quadraticCurveTo(5, -16, 11, -7); c.lineTo(1, -7); c.closePath(); c.fill(); c.fillStyle = '#e84a3a'; c.fillRect(.6, -31, 4, 2); c.restore(); }
+// the rowing boat the Water types tow (x, y = its waterline)
+function ptRowboat(c, x, y, t){ const b = Math.sin(t * 1.4 + x * .05) * .5, rk = Math.sin(t * 1.2 + x) * .04; ptSoft(c, x, y + 1.5, 13, 2.5, '0,20,40', .25);
+  c.save(); c.translate(x, y + b); c.rotate(rk); const g = c.createLinearGradient(0, -4, 0, 3); g.addColorStop(0, '#e0a040'); g.addColorStop(1, '#86602a'); c.fillStyle = g;
+  c.beginPath(); c.moveTo(-12, -4); c.quadraticCurveTo(-9, 3, 0, 3); c.quadraticCurveTo(9, 3, 12, -5); c.closePath(); c.fill(); ptEll(c, 0, -4, 10.5, 1.4, '#4a2e1c'); c.fillStyle = '#f0c070'; c.fillRect(-11, -4.8, 22, .9); c.restore(); }
+function ptBuoy(c, x, y, t){ const b = Math.sin(t * 2 + x) * .6; c.save(); c.translate(x, y + b); c.rotate(Math.sin(t * 1.6 + x) * .15);
+  ptEll(c, 0, -2.5, 2.6, 3, '#e84a3a'); c.fillStyle = '#ffffff'; c.fillRect(-2.6, -3, 5.2, 1.2); c.fillStyle = '#2a2a30'; c.fillRect(-.4, -9, .8, 4); c.restore(); ptRingE(c, x, y + 1, 4, 1.2, 'rgba(255,255,255,.3)', .6); }
+function ptPost(c, x){ const g = c.createLinearGradient(x - 2, 0, x + 2, 0); g.addColorStop(0, '#9a6a40'); g.addColorStop(1, '#5e3c22'); c.fillStyle = g; c.fillRect(x - 2, 121, 4, 11); ptEll(c, x, 121, 2, .8, '#b48254'); }
+function ptLifeRing(c, x){ ptRingE(c, x, 128, 4.2, 4.2, '#e84a3a', 2.4); c.strokeStyle = '#ffffff'; c.lineWidth = 2.4; for(let i = 0; i < 4; i++){ c.beginPath(); c.arc(x, 128, 4.2, i * Math.PI / 2 - .3, i * Math.PI / 2 + .3); c.stroke(); } }
+function ptCoil(c, x, y){ ptSoft(c, x + 1, y, 10, 3, '0,0,0', .3); [[7, 2.8, '#d8c08a'], [5, 2, '#b89a62'], [3, 1.2, '#d8c08a']].forEach(([r, ry, col]) => ptRingE(c, x, y - 1, r, ry, col, 1.6)); }
+// the flag on its pole, waving (x, y = the pole's foot)
+function ptFlag(c, x, y, t){ ptSoft(c, x + 1, y, 4, 1.2, '0,0,0', .3); c.fillStyle = '#e8e4dc'; c.fillRect(x - .8, y - 46, 1.6, 46); ptEll(c, x, y - 46, 1.4, 1.4, '#f2c040');
+  const top = [], mid = [], low = [], bot = []; for(let i = 0; i <= 8; i++){ const u = i / 8, d = Math.sin(t * 5 - u * 4) * .8 * u, X = x + 1 + u * 15, Y = y - 44 + d; top.push([X, Y]); mid.push([X, Y + 3.6]); low.push([X, Y + 5.4]); bot.push([X, Y + 9]); }
+  const fill = (a, b, col) => { c.fillStyle = col; c.beginPath(); [...a, ...b.slice().reverse()].forEach(([px, py], i) => i ? c.lineTo(px, py) : c.moveTo(px, py)); c.closePath(); c.fill(); };
+  fill(top, bot, '#2a8ad8'); fill(mid, low, '#f2f2ea'); }
+function ptGulls(c, t){ const w = SCENE_W + 2 * OX + 80; for(let i = 0; i < 2; i++){ const x = -OX - 40 + ((60 + i * 170 + t * (7 + i * 3)) % w), y = 16 + i * 13 + Math.sin(t * .7 + i * 2) * 4, f = Math.sin(t * 5 + i * 2);
+  c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 1; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - 4.5, y - 1.5 * f); c.quadraticCurveTo(x - 2, y - 2.2 - f, x, y); c.quadraticCurveTo(x + 2, y - 2.2 - f, x + 4.5, y - 1.5 * f); c.stroke(); } }
+
 // ----- lighting and depth -----
 // The scenery itself stays still (only its own details move: clouds, grass,
 // leaves, water, snow...). Over it go a band of distance haze at the horizon, sunlight from the sun's side (day scenes), a
@@ -3901,7 +3962,7 @@ const SCENE_LOOK = {
   night:  {hz: 98,  haze: '#283158',                    grade: '70,90,200'},
   snow:   {hz: 90,  haze: '#e0e9f5', sun: [300, 10],    grade: '150,190,255', glow: .02, sunA: .04},
   cave:   {hz: 99,  haze: '#1c2a3a',                    grade: '150,200,235', glow: .04},
-  port:   {hz: 46,  haze: '#c8e8f8', sun: [330, 26, 1], grade: '255,210,150'},
+  port:   {hz: 66,  haze: '#c8e8f8', sun: [330, 24, 1], grade: '255,210,150'},
   volcano:  {hz: 63, haze: '#5a1610',                   grade: '255,90,40'},
   rain:     {hz: 64, haze: '#56606e',                   grade: '140,160,200', glow: .02},
   arena:    {hz: 76, haze: '#4a2c1a',                   grade: '255,150,90', glow: .04},
@@ -3934,6 +3995,7 @@ function sail(c, x, base, w, h, col){ for(let k = 0; k < h; k++) R(c, x + 1, bas
 // over everything by drawFx (kind: fire, ember, sand, chip, ball).
 const pickOne = a => a[Math.floor(Math.random() * a.length)];
 const taskFree = m => m.ready && m.act && ['idle', 'walk'].includes(m.act.kind) && !m.z && !m.task && !m.bout && !inWater(m);
+const wetFree = m => m.ready && m.act && ['idle', 'walk'].includes(m.act.kind) && !m.z && !m.task && !m.bout;   // free, in the water or out (activities with wet set)
 const parkedAt = m => m.act.kind === 'idle' && m.act.ms === Infinity;
 const animOf = (m, list) => list.find(a => canPlay(m, a)) || 'Idle';
 const holdAct = (m, anim) => setAct(m, {kind: 'busy', anim, ms: Infinity});
@@ -4645,7 +4707,7 @@ const ART = (() => {
     peak: peakPlan,
     swamp: swampPlan,
     shrine: shrineGroveBg, quarry: quarryPlan,
-    arena(c){ arenaPlan(c, XL, XR); }, caveBlue(c){ cavePlan(c, CAVE.blue, XL, XR); }, caveMint(c){ cavePlan(c, CAVE.mint, XL, XR); },
+    arena(c){ arenaPlan(c, XL, XR); }, port(c){ portPlan(c, XL, XR); }, caveBlue(c){ cavePlan(c, CAVE.blue, XL, XR); }, caveMint(c){ cavePlan(c, CAVE.mint, XL, XR); },
   };
   // moons are drawn each frame rather than in the plan, so the mirrored sides don't repeat them
   const moon = {graveyard(c){ const x = sp(300), y = 34, g = c.createRadialGradient(x, y, 0, x, y, 57); g.addColorStop(0, 'rgba(230,236,255,.35)'); g.addColorStop(1, 'rgba(230,236,255,0)'); c.fillStyle = g; c.fillRect(x - 57, y - 57, 114, 114);
@@ -4691,7 +4753,7 @@ function runActs(S, t){
       if(S.next[A.id] == null) S.next[A.id] = t + rand(3, 7);
       if(t < S.next[A.id] || (busy || (S.turns && Object.values(S.acts).some(Boolean)))) return;
       if(A.need && !A.need(S)){ S.next[A.id] = t + 3; return; }
-      const free = SCENE.mons.filter(m => taskFree(m) && (A.who ? A.who(m) : hasType(m, A.type))), ns = free.length ? A.start(S, pickOne(free), t) : null;
+      const free = SCENE.mons.filter(m => (A.wet ? wetFree(m) : taskFree(m)) && (A.who ? A.who(m) : hasType(m, A.type))), ns = free.length ? A.start(S, pickOne(free), t) : null;
       if(ns) S.acts[A.id] = ns; else S.next[A.id] = t + (free.length ? 2 : 5);
     }
   });
@@ -5455,51 +5517,28 @@ const SCENERY = {
         light(c, x, y, 3, mixRgb(CAVE.blue.mote[i % 2], CAVE.mint.mote[i % 2], k), .5 + .3 * Math.sin(t * 2 + i)); } }); }}),
   // Port: a wooden pier over clear tropical water, islands and a sailboat on the horizon, gulls;
   // Water types swim out to sea, the rest stay on the pier
+  // Port: a tropical pier. A plank deck runs along the front over clear turquoise water with light
+  // rippling over the sand below; low hazy islands sit far out, a sailboat drifts along the horizon and
+  // red buoys bob. Water types swim out (Pokémon that can't walk stay in the water) and tow the rowing
+  // boat across; Psychic types float crates into stacks on the deck.
   port: {
-    sky: '#4aa8e8', top: 50, bot: 114, sleep: .1, shore: 94,
-    spot: m => (m.seaOnly || (m.water && Math.random() < .6)) ? {x: rand(16 - XU, 250 + XU), y: rand(54, 88)} : {x: rand(14 - XU, 252 + XU), y: rand(100, 114)},
-    ok(x, y, m){
-      if(x < 12 - XU || x > 254 + XU) return false;
-      if(y >= 52 && y <= 90) return m.water;
-      if(y > 90 && y < 99) return m.water && !m.seaOnly;
-      return !m.seaOnly && y >= 99 && y <= 114 && !inE(x, y, 40 - SXU, 103, 7, 3) && !inE(x, y, 220 + SXU, 108, 8, 3);
+    key: 'port', sky: '#4aa8e8', top: 54, bot: 116, sleep: .1, shore: 90,
+    get geo(){ return portGeo(); },
+    get blocks(){ const G = this.geo; return [[...G.coil, 8, 3], [...G.flag, 3, 2]]; },
+    // (canvas px) water: the sea from 80 to 125, then the shallows by the deck (crossed going in or out), then the deck
+    spot: m => (m.seaOnly || (m.water && Math.random() < .6)) ? {x: rand(8 - OX, 392 + OX) / 1.5, y: rand(82, 123) / 1.5} : {x: rand(8 - OX, 392 + OX) / 1.5, y: rand(142, 174) / 1.5},
+    ok(x, y, m){ const X = x * 1.5, Y = y * 1.5;
+      if(X < 6 - OX || X > 394 + OX) return false;
+      if(Y >= 80 && Y <= 125) return !!m.water;
+      if(Y > 125 && Y < 140) return !!m.water && !m.seaOnly;
+      return !m.seaOnly && Y >= 140 && Y <= 174 && !this.blocks.some(([bx, by, rx, ry]) => inE(X, Y, bx, by, rx, ry));
     },
-    back(c, t){
-      skyGrad(c, 0, 46, ['#3f9ee6', '#5cb2ec', '#82c6f2', '#a8d8f6', '#c8e8f8']);
-      px(() => { light(c, 330 + SX, 26, 50, '255,230,150', .4); discP(c, '#fff4c0', 330 + SX, 26, 11); discP(c, '#fffbe6', 330 + SX, 26, 8); });
-      [[.15, 12, 30], [.55, 20, 24], [.85, 9, 20]].forEach(([x, y, w]) => cloud(c, ((x + t * .004) % 1.2) * (BW + 2 * XU) - XU - 16, y, w));
-      // islands on the horizon, one with a palm
-      [[40, 16, 4], [70, 8, 2.5], [200, 20, 5]].forEach(([x, w, h]) => { disc(c, x, 46, w, '#5a8a7a', h); disc(c, x - w * .3, 45, w * .5, '#6a9a86', h * .5); });
-      R(c, 203, 38, 1, 7, '#4a6a5a'); R(c, 200, 37, 7, 1, '#4a7a5a');
-      // the sea: deep blue far out, turquoise over sand and rocks near the pier,
-      // with a moving net of light (caustics) on the shallow bottom
-      skyGrad(c, 46, 96, ['#2a6cb0', '#2c84c2', '#28a2c6', '#34bcc6', '#56d2c6']);
-      // sand and rocks seen through the water near the pier
-      const r = rng(71); for(let i = 0; i < 22; i++){ const x = r() * (BW + 2 * XU) - XU, y = 80 + r() * 14, w = 5 + r() * 12; oval(c, x, y, w, 1.5 + r(), i % 4 ? 'rgba(160,230,200,.45)' : 'rgba(30,80,100,.35)'); }
-      // caustics: a moving net of light on the bottom, strongest in the shallows
-      px(() => { for(let y = 112; y < 142; y += 2){ const k = (y - 112) / 30; for(let x = -OX; x < SCENE_W + OX; x += 2){ const v2 = Math.sin(x * .23 + t * 2.1 + y * .5) + Math.sin(x * .14 - t * 1.5 + y * .9); if(v2 > 1.55 - k * .25){ c.fillStyle = `rgba(210,255,245,${(.35 + k * .4).toFixed(2)})`; c.fillRect(x, y, 2, 1); } } } });
-      // small wave crests, closer together towards the horizon
-      for(let k = 0; k < 8; k++){ const d = k / 7, y = 47.5 + d * d * 30, gap = 20 + d * 36, sp = 2 + d * 6; for(let x = -XU + ((t * sp + k * 13) % gap) - gap; x < BW + XU; x += gap) R(c, x + Math.sin(k + x) * 3, y, 1 + d * 3, 1, '#c8eef6'); }
-      // the sun's glitter path
-      px(() => { for(let i = 0; i < 18; i++){ const y = 72 + i * 2, w = 3 + i * .5; if(Math.sin(t * 4 + i * 1.7) > -.2){ c.fillStyle = i % 3 ? '#fff0b0' : '#ffffff'; c.fillRect(Math.round(330 + SX - w / 2 + Math.sin(t * 2 + i) * 4), y, Math.round(w), 1); } } });
-      // a sailboat drifting along the horizon
-      { const bx = ((t * 2) % (BW + 2 * XU + 40)) - XU - 20; R(c, bx, 45, 10, 2, '#7a4a2e'); R(c, bx + 1, 47, 8, 1, '#5e3820'); R(c, bx + 5, 32, 1, 13, '#5e3820'); sail(c, bx + 5, 44, 7, 12, '#ffffff'); R(c, bx + 6, 40, 3, 1, '#e3504a'); }
-    },
-    // the wooden pier: planks, nail marks and posts along the edge
-    back2(c, t){
-      R(c, -XU, 95, BW + 2 * XU, BH, '#a87a4e');
-      for(let y = 95; y < BH; y += 3.5) R(c, -XU, y, BW + 2 * XU, 1, '#8a6038');
-      for(let i = 0; i < 40; i++){ const x = (i * 23.7) % (BW + 2 * XU) - XU, y = 96 + (i * 7) % 22; R(c, x, y, 1, 2.5, '#7a5230'); }
-      R(c, -XU, 95, BW + 2 * XU, 1, '#c89a68');
-      for(let x = -XU + 4; x < BW + XU; x += 22){ R(c, x, 90, 3, 6, '#6e4a2a'); R(c, x, 90, 3, 1, '#8a6038'); }
-    },
-    props: () => [
-      // a life ring and a coil of rope on the pier
-      {y: 104, draw: c => toSide(c, -1, () => { disc(c, 40, 101, 5, '#e34a3a', 3.5); disc(c, 40, 101, 2.6, '#a87a4e', 1.6); [[-4, 0], [4, 0], [0, -3], [0, 3]].forEach(([dx, dy]) => R(c, 39.5 + dx, 100.5 + dy * .8, 1.5, 1, '#ffffff')); })},
-      {y: 109, draw: c => toSide(c, 1, () => { oval(c, 220, 107, 6, 2.5, '#d8c08a'); oval(c, 220, 107, 4, 1.6, '#b89a62'); oval(c, 220, 107, 2, .8, '#d8c08a'); })},
-    ],
-    // gulls gliding
-    front(c, t){ for(let i = 0; i < 2; i++){ const x = ((40 + i * 120 + t * (6 + i * 2)) % (BW + 2 * XU + 30)) - XU - 15, y = 14 + i * 10 + Math.sin(t * .8 + i * 3) * 3, up = Math.sin(t * 5 + i) > .5; R(c, x - 3, y - (up ? 2 : 1), 2, 1, '#ffffff'); R(c, x - 1, y, 2, 1, '#ffffff'); R(c, x + 1, y - (up ? 2 : 1), 2, 1, '#ffffff'); } },
+    back(c, t){ px(() => { c.drawImage(wideBg(this), -OX, -OY); portAnim(c, t); }); },
+    // the deck's posts and life ring, the buoys, the rope and the flag, in depth order with the Pokémon
+    props(t){ const G = this.geo;
+      return [...G.posts.map(x => [131, c => ptPost(c, x)]), [131.2, c => ptLifeRing(c, G.ring)], ...G.buoys.map(([x, y]) => [y, c => ptBuoy(c, x, y, t)]), [G.coil[1], c => ptCoil(c, ...G.coil)], [G.flag[1], c => ptFlag(c, ...G.flag, t)]]
+        .map(([y, d]) => ({y: y / 1.5, plain: true, draw: g => px(() => d(g))})); },
+    front(c, t){ px(() => ptGulls(c, t)); },
   },
   // Volcano: a black night sky lit red from below, a volcano and three vents
   // throwing up fountains of lava bombs, and two lava pools among clusters of
@@ -6290,6 +6329,22 @@ const TACT = {
         c.fillStyle = '#d8b07a'; c.fillRect(-10, -1.5, 20, 3); c.fillStyle = '#b8905a'; c.fillRect(-10, .5, 20, 1); c.restore(); } },
     glows(S, t){ const L = S.tobj.lift; return L && SCENE.mons.includes(L.m) ? [[L.m.x * 1.5, L.m.y * 1.5 - 8, 22 + 3 * Math.sin(t * 6), '255,120,200', .55]] : []; }},
   // Psychic (Port): crates float up out of thin air, glowing pink, and settle into a stack three high
+  // Water (Port): swims out to the rowing boat and tows it across to its other mooring, leaving a wake
+  tow: {id: 'tow', type: 'Water', wet: true, gap: [9, 13],
+    row(S){ const R = S.tobj.row || (S.tobj.row = {i: 0, rest: true}); if(R.rest){ [R.x, R.y] = S.geo.row[R.i]; } return R; },   // at a mooring it follows the spread
+    start(S, m, t){ const R = this.row(S), ends = S.geo.row, di = Math.abs(ends[0][0] - R.x) > Math.abs(ends[1][0] - R.x) ? 0 : 1, dir = Math.sign(ends[di][0] - R.x) || 1, st = {m, stage: 'go', di, dir};
+      return goPx(m, R.x + dir * 16, R.y + 2, st) ? st : null; },
+    step(S, st, t){ const m = st.m, R = this.row(S);
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'tow'; st.last = t; R.rest = false; faceX(m, m.x + st.dir); holdAct(m, animOf(m, ['Walk'])); return true; }
+      const dt = Math.min(.1, t - st.last), to = S.geo.row[st.di][0], dx = to - R.x, v = 22 * dt; st.last = t;
+      if(Math.abs(dx) <= v){ R.x = to; R.i = st.di; R.rest = true; m.x = (R.x + st.dir * 16) / 1.5; return false; }
+      R.x += Math.sign(dx) * v; m.x = (R.x + st.dir * 16) / 1.5; m.y = (R.y + 2) / 1.5;
+      if(Math.random() < dt * 5) S.tobj.wakes = [...(S.tobj.wakes || []).slice(-12), {x: R.x - st.dir * 10, y: R.y + 1, at: t}];
+      return true; },
+    every(S, t){ S.tobj.wakes = (S.tobj.wakes || []).filter(o => t - o.at < 1.6); },
+    under(S, c, t){ (S.tobj.wakes || []).forEach(o => { const e = (t - o.at) / 1.6; ptRingE(c, o.x, o.y, 3 + e * 14, 1 + e * 3, `rgba(255,255,255,${(.4 * (1 - e)).toFixed(2)})`, .8); });
+      const st = S.acts.tow, R = this.row(S); if(st && st.stage === 'tow'){ c.strokeStyle = 'rgba(230,210,170,.9)'; c.lineWidth = .7; c.beginPath(); c.moveTo(st.m.x * 1.5 - st.dir * 5, st.m.y * 1.5 - 3); c.lineTo(R.x + st.dir * 10, R.y - 3); c.stroke(); } },
+    items(S, t){ const R = this.row(S); return [[R.y, c => ptRowboat(c, R.x, R.y, t)]]; }},
   crates: {id: 'crates', type: 'Psychic', gap: [3, 5],
     start(S, m, t){ let pile = (S.tobj.stacks || []).find(o => !o.gone && o.n < 3);
       if(!pile) for(let k = 0; k < 12 && !pile; k++){ const x = rand(140, 370), y = rand(152, 168); if(S.ok(x / 1.5, y / 1.5, {}) && !(S.tobj.stacks || []).some(o => Math.abs(o.x - x) < 30)) pile = {x, y, n: 0, at: t}; }
@@ -6387,7 +6442,7 @@ function addTypeActs(S, list){
   S.lights = function(t){ return [...(lights ? lights.call(this, t) : []), ...list.flatMap(A => A.glows ? A.glows(this, t) : [])]; };
 }
 [['meadow', ['picnic', 'pollen', 'ring']], ['forest', ['sapling', 'kicks', 'seek']], ['beach', ['doodle', 'sculpt']], ['sunset', ['cairn']], ['night', ['swarm']],
- ['port', ['crates']], ['rain', ['umbrella', 'lightning', 'freeze', 'mud']], ['arena', ['boards', 'drum', 'braziers', 'lift']], ['volcano', ['stomp', 'cool']]].forEach(([k, ids]) => addTypeActs(SCENERY[k], ids.map(id => TACT[id])));
+ ['port', ['crates', 'tow']], ['rain', ['umbrella', 'lightning', 'freeze', 'mud']], ['arena', ['boards', 'drum', 'braziers', 'lift']], ['volcano', ['stomp', 'cool']]].forEach(([k, ids]) => addTypeActs(SCENERY[k], ids.map(id => TACT[id])));
 
 // ----- the Pokémon -----
 const SCENE = {mons: [], bg: 'meadow', clock: 0, running: false, last: 0, glow: true, frameMs: 1000 / 60, frames: 0, prints: [], fx: []};
