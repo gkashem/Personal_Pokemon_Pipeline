@@ -458,7 +458,7 @@ random team and scene; changing one keeps the other.
 | Forest | Layered pines, sunbeams, mushrooms, drifting leaves and a fallen log |
 | Beach | Rolling waves, a palm tree, towel, bucket, shells and starfish, plus a beach ball |
 | Hills | A big sun behind layered hills, a windmill, a fence line, birds flying home and swaying grass |
-| Camp | Stars, a full moon, fireflies and a flickering campfire in a night forest |
+| Camp | A deep hollow in tall, dark pine woods at night: a small moon high on the left, two rows of pines with moonlit edges, a thin mist drifting over the grass, fireflies, a pine standing in the clearing (more on wide screens), giant pines framing both sides, and a campfire that never goes out, with its stone ring and woodpile |
 | Snow | A frozen lake at night under teal curtains of northern lights: dark mountains run down to the snowfield, the big lake in the bottom left mirrors the lights, stars twinkle, frosted pines (snow on their tips) drop clumps of snow, a dark brown rail fence runs along the back right, a snowman in a red scarf and black hat stands on the right bank, and snow falls over it all, plus the little snowmen the Pokémon build |
 | Cave | A crystal cave that fades slowly between cool blue and a mossy mint-mushroom cave, with glowing cracks in the roof, a few stalactites, clumps of glowing mushrooms and a dripping pool |
 | Port | A tropical pier: a plank deck along the front over clear turquoise water, with light rippling over the sand below, low hazy islands far out, a sailboat drifting along the horizon, red buoys, a rowing boat, gulls, a life ring, a rope coil and a waving flag |
@@ -514,7 +514,7 @@ random team and scene; changing one keeps the other.
   spins fast for a few seconds.
 - **Camp:** every 12 to 18 seconds one Pokémon fetches a stick from the edge
   of the woods and tosses it on the fire, which flares up with a fountain of
-  sparks; a small woodpile builds up beside it.
+  sparks; a small woodpile builds up beside it. The fire never goes out.
 - **Pond:** every 10 to 15 seconds one Pokémon takes a run-up and jumps into
   a puddle: a crown of droplets, rings, splash marks that soak away, and
   anyone close jumps back.
@@ -561,6 +561,13 @@ random team and scene; changing one keeps the other.
   - **Hills:** a Rock type stacks a cairn (three at most).
   - **Camp:** Bug types always glow; now and then the fireflies gather
     round one of them in a swirling cloud that follows it for a few seconds.
+    A Fire type breathes into the campfire and it roars up tall with a
+    fountain of sparks; the view shakes and anyone close jumps back. A Ghost
+    type floats behind the fire and up to four others gather round to listen:
+    the fire sinks low and turns blue, wisps drift up, then the Ghost lunges
+    with a purple flash, everyone jumps and the fire flares orange again. Now
+    and then a shooting star streaks over the trees; everyone turns to watch,
+    then they hop one after another, each with a sparkle.
   - **Cave:** an Electric type charges a crystal and a bolt leaps from
     crystal to crystal: the cave flashes, the roof cracks flicker, the
     crystals crackle and everyone jumps. A Poison type stomps up clouds of

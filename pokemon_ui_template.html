@@ -3886,6 +3886,79 @@ function arPlant(c, x, y, t){ c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.e
     c.fillStyle = '#5a8e40'; c.beginPath(); c.ellipse(x + dx + l * 10 + sw, y - 9 - h, 3, 1.2, l, 0, 7); c.fill(); }); }
 function pixZ(c, x, y, a){ c.globalAlpha = a; ['111', '001', '010', '100', '111'].forEach((row, j) => [...row].forEach((v, i) => v === '1' && R(c, x + i, y + j, 1, 1, '#ffffff'))); c.globalAlpha = 1; }
 
+// ----- camp kit (the Camp scene) -----
+// A deep hollow in tall, dark pine woods at night, in canvas px: a small moon high on the left, two rows of tall pines
+// with moonlit edges, a thin mist drifting over the grass, fireflies, a pine standing in the clearing, giant pines
+// framing both sides, and the campfire (it never goes out) with its stone ring and woodpile.
+// where the props are: the fire, its woodpile and the pines in the clearing spread out on wide screens (more pines on the widest)
+function campGeo(){ const fx = sp(236); return {fire: [fx, 146], pile: [fx + 26, 153], moon: [sp(64), 22, 8],
+  pines: spreadPts([[100, 138, 78]], [[520, 380, 134, 70], [640, -30, 142, 74]])}; }
+// a smooth pine (x, y = its foot): four tiers shaded across, rim = [rgb, side, alpha] lights one edge (the moon or the fire)
+function cpPine(c, x, y, h, col, rim, wf = .44){ const w = h * wf;
+  c.fillStyle = shadeHex(col, .75); c.fillRect(x - h * .022, y - h * .14, h * .044, h * .14);
+  for(let k = 0; k < 4; k++){ const tw = w * (1 - k * .21), base = y - h * .1 - k * h * .2, top = k === 3 ? y - h : base - h * .36, mid = base - (base - top) * .45;
+    const g = c.createLinearGradient(x - tw / 2, 0, x + tw / 2, 0); g.addColorStop(0, shadeHex(col, 1.14)); g.addColorStop(.5, col); g.addColorStop(1, shadeHex(col, .74)); c.fillStyle = g;
+    c.beginPath(); c.moveTo(x - tw / 2, base); c.quadraticCurveTo(x - tw * .16, mid, x, top); c.quadraticCurveTo(x + tw * .16, mid, x + tw / 2, base); c.quadraticCurveTo(x, base + h * .03, x - tw / 2, base); c.fill();
+    if(rim && rim[2] > .01){ const sd = rim[1]; c.strokeStyle = `rgba(${rim[0]},${rim[2].toFixed(3)})`; c.lineWidth = Math.max(.6, h * .008); c.beginPath(); c.moveTo(x, top); c.quadraticCurveTo(x + sd * tw * .16, mid, x + sd * tw / 2, base); c.stroke(); } } }
+// a row of pines from XL to XR along base, edged in moonlight on the moon's side
+function cpTreeline(c, XL, XR, seed, base, h0, h1, step, col, rimA){ const mx = campGeo().moon[0], h = cvHash;
+  for(let i = Math.floor((XL - 12) / step); i <= Math.ceil((XR + 12) / step); i++){ const x = i * step + (h(i, seed) - .5) * step * .6, d = Math.abs(mx - x);
+    cpPine(c, x, base + h(i, seed + 2) * 3, h0 + h(i, seed + 1) * (h1 - h0), col, ['205,215,255', Math.sign(mx - x) || 1, rimA * Math.max(0, 1 - d / 230)]); } }
+// the still scenery, drawn from XL to XR: the night sky, the two rows of pines with a band of mist between, and the grass
+function campPlan(c, XL, XR){ const W = XR - XL, h = cvHash;
+  ptFill(c, XL, XR, 0, 104, ['#05081a', '#0a1028', '#111a3a', '#18224a']);
+  for(let i = 0; i < 120 * W / 400; i++){ c.fillStyle = `rgba(230,235,255,${(.15 + h(i, 3) * .35).toFixed(2)})`; c.fillRect(XL + h(i, 1) * W, h(i, 2) * 70, .6, .6); }
+  cpTreeline(c, XL, XR, 11, 96, 44, 60, 7, '#14242a', .3); c.fillStyle = '#14242a'; c.fillRect(XL, 96, W, 18);
+  ptFill(c, XL, XR, 80, 102, ['rgba(120,140,200,0)', 'rgba(120,140,200,.12)', 'rgba(120,140,200,0)']);
+  ptFill(c, XL, XR, 112, 180, ['#12241a', '#162a1e', '#112017', '#0a150e']);
+  cpTreeline(c, XL, XR, 23, 113, 36, 52, 9, '#0c171a', .15);
+  ptFill(c, XL, XR, 113, 121, ['rgba(4,10,8,.6)', 'rgba(4,10,8,0)']);
+  for(let i = 0; i < 110 * W / 400; i++){ const x = XL + h(i, 31) * W, y = 120 + h(i, 32) * 60, a = (.25 + h(i, 33) * .35) * (.6 + .4 * (y - 112) / 68);
+    if(h(i, 34) < .25) ptSoft(c, x, y, 10 + h(i, 35) * 14, 3, '62,108,74', .1);
+    c.strokeStyle = `rgba(62,108,74,${a.toFixed(2)})`; c.lineWidth = .8; for(let b = -1; b <= 1; b++){ c.beginPath(); c.moveTo(x + b * 1.2, y); c.quadraticCurveTo(x + b * 1.6, y - 2.5, x + b * 2.8 + (h(i, b + 40) - .5), y - 3.5 - h(i, b + 44) * 2); c.stroke(); } } }
+// the moving sky: twinkling stars, the moon, a drifting cloud and a shooting star (star = {x0, y0, dx, dy, at})
+function campAnim(c, t, star){ const w = 400 + 2 * OX, [mx, my, mr] = campGeo().moon;
+  for(let i = 0, n = Math.round(40 * w / 400); i < n; i++){ const a = .3 + .5 * Math.max(0, Math.sin(t * (1 + cvHash(i, 2) * 2) + i * 3)); c.fillStyle = `rgba(240,244,255,${a.toFixed(2)})`; const s = cvHash(i, 6) < .15 ? 1.3 : .8; c.fillRect(-OX + cvHash(i, 4) * w, cvHash(i, 5) * 40, s, s); }
+  ptSoft(c, mx, my, mr * 7, mr * 7, '200,212,255', .3); ptSoft(c, mx, my, mr * 2.4, mr * 2.4, '230,236,255', .35);
+  const mg = c.createRadialGradient(mx - mr * .35, my - mr * .35, 0, mx, my, mr); mg.addColorStop(0, '#fffdf0'); mg.addColorStop(.8, '#efe8d0'); mg.addColorStop(1, '#d8d0b6'); c.fillStyle = mg; c.beginPath(); c.arc(mx, my, mr, 0, 7); c.fill();
+  [[-.3, -.2, .32], [.25, .1, .26], [-.05, .4, .2]].forEach(([u, v, s]) => ptSoft(c, mx + u * mr, my + v * mr, s * mr, s * mr * .85, '170,160,130', .35));
+  for(let j = 0, n = roomFor(640) ? 2 : 1; j < n; j++){ const cw = 34, x = -OX + ((200 + j * 300 + t * 2.4) % (w + 2 * cw)) - cw, y = 18 + j * 10;
+    [[-.5, 2, .45], [0, 0, .55], [.45, 2, .4], [.2, -3, .35]].forEach(([dx, dy, r]) => { ptSoft(c, x + dx * cw, y + dy, r * cw, r * cw * .42, '22,28,62', .6); ptSoft(c, x + dx * cw, y + dy - r * cw * .14, r * cw * .8, r * cw * .22, '120,130,180', .1); }); }
+  if(star){ const e = (t - star.at) / 1.1; if(e > 0 && e < 1.4){ const u = 1 - (1 - Math.min(1, e)) ** 2, hx = star.x0 + star.dx * u, hy = star.y0 + star.dy * u, fade = e < 1 ? 1 : 1 - (e - 1) / .4, n = Math.hypot(star.dx, star.dy), len = 46 * (1 - .4 * u);
+    const g = c.createLinearGradient(hx, hy, hx - star.dx / n * len, hy - star.dy / n * len); g.addColorStop(0, `rgba(255,250,225,${(.95 * fade).toFixed(2)})`); g.addColorStop(1, 'rgba(255,250,225,0)');
+    c.strokeStyle = g; c.lineWidth = 1.3; c.lineCap = 'round'; c.beginPath(); c.moveTo(hx, hy); c.lineTo(hx - star.dx / n * len, hy - star.dy / n * len); c.stroke(); c.lineCap = 'butt';
+    c.save(); c.globalCompositeOperation = 'lighter'; ptSoft(c, hx, hy, 8, 8, '255,248,220', .9 * fade); c.restore(); } } }
+// the campfire (x, y = its middle): back stones, ash, crossed logs, flame tongues, front stones. hk = how high it burns
+// (1 calm, up to about 2.5 roaring), blue (0 to 1) = turned low and blue for a ghost story
+const CP_OUT = ['255,92,30', '70,110,255'], CP_MID = ['255,160,50', '120,170,255'], CP_CORE = ['255,236,160', '220,240,255'];
+function cpStone(c, x, y, i){ const g = c.createLinearGradient(0, y - 2.5, 0, y + 2); g.addColorStop(0, i % 2 ? '#8a8478' : '#7a766e'); g.addColorStop(1, '#3e3a34'); ptEll(c, x, y, 3.3, 2.3, g); }
+function cpFire(c, px, py, t, hk, blue){ const st = [], col = p => mixRgb(p[0], p[1], blue); for(let i = 0; i < 11; i++){ const a = i / 11 * Math.PI * 2 + .2; st.push([px + Math.cos(a) * 16, py + Math.sin(a) * 5.5, i]); }
+  ptSoft(c, px, py + 1, 22, 6, '0,0,0', .4); st.filter(s => s[1] <= py).forEach(s => cpStone(c, ...s));
+  ptEll(c, px, py, 12, 4, '#241a14'); ptSoft(c, px, py - .5, 10, 3, col(CP_OUT), .7);
+  [-.38, .38].forEach(a => { c.save(); c.translate(px, py - 2); c.rotate(a); const g = c.createLinearGradient(0, -1.8, 0, 1.8); g.addColorStop(0, '#8a5a34'); g.addColorStop(1, '#3e2614'); c.fillStyle = g; c.fillRect(-10, -1.7, 20, 3.4); ptEll(c, -10, 0, 1.2, 1.7, '#c8a070'); ptEll(c, 10, 0, 1.2, 1.7, '#c8a070'); c.restore(); });
+  const fy = py - 2, wv = 3.4 * (1 + .18 * (hk - 1)), lo = 1 - .45 * blue;
+  [[-5.4, .62], [-2.7, .86], [0, 1], [2.8, .8], [5.4, .6]].forEach(([dx, s], i) => { const hh = (15 + 4 * Math.sin(t * 9 + i * 2.3) + 2 * Math.sin(t * 15.7 + i)) * s * hk * lo, x = px + dx * (1 + .15 * (hk - 1)), sw = Math.sin(t * 6 + i * 1.7) * 1.6 * Math.sqrt(hk);
+    const g = c.createLinearGradient(0, fy - hh, 0, fy); g.addColorStop(0, `rgba(${col(CP_OUT)},0)`); g.addColorStop(.35, `rgba(${col(CP_OUT)},.85)`); g.addColorStop(.75, `rgba(${col(CP_MID)},.95)`); g.addColorStop(1, `rgba(${col(CP_CORE)},1)`); c.fillStyle = g;
+    c.beginPath(); c.moveTo(x - wv, fy); c.quadraticCurveTo(x - wv * .8, fy - hh * .55, x + sw, fy - hh); c.quadraticCurveTo(x + wv * .8, fy - hh * .55, x + wv, fy); c.fill(); });
+  [[-2, .5], [0, .62], [2, .48]].forEach(([dx, s], i) => { const hh = (15 + 3 * Math.sin(t * 11 + i * 3)) * s * hk * lo, x = px + dx, g = c.createLinearGradient(0, fy - hh, 0, fy); g.addColorStop(0, `rgba(${col(CP_CORE)},0)`); g.addColorStop(1, `rgba(${col(CP_CORE)},.95)`); c.fillStyle = g;
+    c.beginPath(); c.moveTo(x - 2, fy); c.quadraticCurveTo(x - 1.5, fy - hh * .5, x + Math.sin(t * 8 + i) * .8, fy - hh); c.quadraticCurveTo(x + 1.5, fy - hh * .5, x + 2, fy); c.fill(); });
+  st.filter(s => s[1] > py).forEach(s => cpStone(c, ...s)); }
+// the woodpile beside the fire: up to five logs, three below and two on top
+function cpPile(c, x, y, n){ if(!n) return; ptSoft(c, x, y + 1, 10, 2.5, '0,0,0', .35);
+  for(let i = 0; i < n; i++){ const row = i < 3 ? 0 : 1, lx = x - 5 + (row ? i - 3 : i) * 4.4 + row * 2.2, ly = y - row * 3.4, g = c.createLinearGradient(0, ly - 3.4, 0, ly); g.addColorStop(0, '#8a5a34'); g.addColorStop(1, '#4a2e18'); ptEll(c, lx, ly - 1.7, 2.2, 1.7, g); ptEll(c, lx - .4, ly - 1.9, 1.2, 1, '#c8a070'); } }
+// over everything: drifting mist, the fire's sparks, fireflies and the giant framing pines (hk, blue as for cpFire)
+function campFront(c, t, hk, blue){ const w = 400 + 2 * OX, [fx, fy] = campGeo().fire;
+  for(let i = 0, n = Math.ceil(6 * w / 400); i < n; i++){ const x = -OX + ((i * 97 + t * 4) % (w + 120)) - 60; ptSoft(c, x, 122 + (i % 3) * 16, 64, 7, '150,170,215', .07 + .03 * Math.sin(t * .4 + i)); }
+  c.save(); c.globalCompositeOperation = 'lighter';
+  for(let i = 0, n = 6 + Math.round(10 * (hk - 1)); i < n; i++){ const p = (.8 * t + i / n) % 1, x = fx + Math.sin(9 * i + 3 * t) * (5 + 8 * (hk - 1)) * p, y = fy - 12 - (40 + 25 * (hk - 1)) * p, a = 1 - p, sc = mixRgb('255,190,90', '150,190,255', blue);
+    ptSoft(c, x, y, 3, 3, sc, .5 * a); c.fillStyle = `rgba(${sc},${a.toFixed(2)})`; c.fillRect(x - .5, y - .5, 1, 1); }
+  for(let i = 0, n = Math.round(26 * w / 400); i < n; i++){ const ph = cvHash(i, 7) * 6.28, fa = .3 + cvHash(i, 8) * .4, fb = .4 + cvHash(i, 9) * .5, x = -OX + cvHash(i, 1) * w + Math.sin(t * fa * .6 + ph) * 14 + Math.sin(t * .23 + ph * 3) * 6,
+      y = 94 + cvHash(i, 2) * 74 + Math.sin(t * fb * .7 + ph * 2) * 7, a = .1 + .9 * Math.max(0, Math.sin(t * (1 + .4 * fb) + ph * 7)) ** 3;
+    if(a < .05) continue; ptSoft(c, x, y, 6, 6, '200,255,120', .6 * a); c.fillStyle = `rgba(240,255,190,${a.toFixed(2)})`; c.fillRect(x - .5, y - .5, 1, 1); }
+  c.restore();
+  cpPine(c, 2 - OX, 182, 172, '#07110e', ['255,150,80', 1, .28], .32); cpPine(c, 398 + OX, 182, 166, '#07110e', ['255,150,80', -1, .28], .32); }
+const cpShake = (amp, ms) => { if(MOTION_ON && sceneCanvas.animate) sceneCanvas.animate([{transform: `translate(${amp}px,${amp / 2}px)`}, {transform: `translate(${-amp}px,${-amp / 2}px)`}, {transform: 'none'}], {duration: ms}); };
+
 // ----- port kit (the Port scene) -----
 // A tropical pier, in canvas px: a plank deck along the front over clear turquoise water, low hazy
 // islands far out, red buoys, a sailboat drifting along the horizon and a rowing boat for the Water types.
@@ -4028,7 +4101,7 @@ const SCENE_LOOK = {
   forest: {hz: 96,  haze: '#c8ebf5', sun: [150, 0],     grade: '255,224,140'},
   beach:  {hz: 100, haze: '#b2def7', sun: [330, 24, 1], grade: '255,205,140'},
   sunset: {hz: 104, haze: '#f8b57a', sun: [270, 75, 1], grade: '255,120,80'},
-  night:  {hz: 98,  haze: '#283158',                    grade: '70,90,200'},
+  night:  {hz: 100, haze: '#1a2436',                    grade: '90,110,200', glow: .04},
   snow:   {hz: 100, haze: '#1a4462',                    grade: '120,210,230', glow: .04},
   cave:   {hz: 99,  haze: '#1c2a3a',                    grade: '150,200,235', glow: .04},
   port:   {hz: 66,  haze: '#c8e8f8', sun: [330, 24, 1], grade: '255,210,150'},
@@ -4819,7 +4892,7 @@ const ART = (() => {
     peak: peakPlan,
     swamp: swampPlan,
     shrine: shrineGroveBg, quarry: quarryPlan,
-    arena(c){ arenaPlan(c, XL, XR); }, port(c){ portPlan(c, XL, XR); }, snow(c){ snowPlan(c, XL, XR); }, caveBlue(c){ cavePlan(c, CAVE.blue, XL, XR); }, caveMint(c){ cavePlan(c, CAVE.mint, XL, XR); },
+    arena(c){ arenaPlan(c, XL, XR); }, port(c){ portPlan(c, XL, XR); }, snow(c){ snowPlan(c, XL, XR); }, night(c){ campPlan(c, XL, XR); }, caveBlue(c){ cavePlan(c, CAVE.blue, XL, XR); }, caveMint(c){ cavePlan(c, CAVE.mint, XL, XR); },
   };
   // moons are drawn each frame rather than in the plan, so the mirrored sides don't repeat them
   const moon = {graveyard(c){ const x = sp(300), y = 34, g = c.createRadialGradient(x, y, 0, x, y, 57); g.addColorStop(0, 'rgba(230,236,255,.35)'); g.addColorStop(1, 'rgba(230,236,255,0)'); c.fillStyle = g; c.fillRect(x - 57, y - 57, 114, 114);
@@ -5380,86 +5453,70 @@ const SCENERY = {
       });
     },
   },
-  // Camp: stars, a full moon, fireflies and a campfire the Pokémon gather round
+  // Camp: a deep hollow in tall, dark pine woods at night. A small moon hangs high on the left, the pines have
+  // moonlit edges, a thin mist drifts over the grass, fireflies blink, a pine stands in the clearing and giant pines
+  // frame both sides. The campfire never goes out; the Pokémon gather round it, and every 12-18 s one fetches a stick
+  // from the edge of the woods and tosses it on, so it flares up and a small woodpile builds. Type activities: Bug
+  // types glow and gather the fireflies, Fire types breathe into the fire so it roars up, a Ghost type tells a story
+  // (the fire sinks low and blue, then BOO), and now and then a shooting star streaks over and everyone hops.
   night: {
-    sky: '#0e1230',
-    top: 70, bot: 114, sleep: .15, night: .5, gather: {x: 200 / 1.5, y: 140 / 1.5, rx: 30, ry: 11},
-    ok: (x, y) => y >= 70 && y <= 114 && x > 14 - XU && x < 252 + XU && !inE(x, y, 200 / 1.5, 140 / 1.5, 18, 7),
-    back(c, t){
-      skyGrad(c, 0, 64, ['#0e1230', '#121738', '#161c40', '#1b2248', '#212a52', '#283158']);
-      [[.15, 20, 30], [.6, 30, 24]].forEach(([x, y, w]) => cloud(c, ((x + t * .002) % 1.2) * (BW + 2 * XU) - XU - 16, y, w, '#252d58', '#1a2048', '#46508a'));
-      const r = rng(5);
-      for(let x = -4 - XU; x < BW + XU + 8; x += 8) pine(c, x, 62, 22 + r() * 14, '#1f2f3a');
-      for(let x = 2 - XU; x < BW + XU + 8; x += 12) pine(c, x, 66, 28 + r() * 10, '#16232a');
-      R(c, -XU, 64, BW + 2 * XU, BH, '#1e3424'); skyGrad(c, 64, BH, ['#1c3122', '#1f3626', '#223a29', '#253e2c']);
-      tufts(c, 6, 68, 40, '#2c4a32');
-      // dark grass clumps
-      texture(c, 105, 70, 15, (x, y) => { R(c, x, y, 1, 1, '#17301e'); R(c, x + 1, y - 1, 1, 2, '#17301e'); });
-    },
-    near(c){ [6 - SXU, 260 + SXU].forEach(x => { pine(c, x, 112, 110, '#0f1a1f'); for(let k = 0; k < 110; k += 1){ const w = Math.max(1, Math.round(k * .62)); R(c, x + w / 2 - 1, 2 + k, 1, 1, '#18263a'); } }); },   // two giant framing pines
-    // the campfire: a ring of 10 stones, the logs and three flickering flame
-    // layers. It's drawn in depth order, so a Pokémon in front of it covers it,
-    // and stays bright while the night darkens everything else.
-    // The fire flares up (bigger flames, more sparks, more light) for 2.5 s after a
-    // stick is tossed on; a small woodpile (up to 5 sticks) builds up beside it.
-    props(t){ const k = 1 + .9 * this.flared(t); return [{y: 140 / 1.5, draw: c => px(() => {
-      for(let k = 0; k < 10; k++){ const sx = 200 + 15 * Math.cos(k * 2 * Math.PI / 10), sy = 140 + 6 * Math.sin(k * 2 * Math.PI / 10); discP(c, k % 2 ? '#6b6f78' : '#575b64', sx, sy, 2.5, 2); c.fillStyle = '#9a8f88'; c.fillRect(Math.round(sx - 1), Math.round(sy - 2), 2, 1); }
-      for(let i = 0; i < this.sticks; i++){ c.fillStyle = i % 2 ? '#6e4a2a' : '#5a3a1e'; c.fillRect(220 + (i % 2) * 2, 146 - i * 2, 13, 2); }
-      c.fillStyle = '#5a3a1e'; c.fillRect(190, 139, 20, 3);
-      c.fillStyle = '#4a2f18'; c.fillRect(195, 136, 4, 8); c.fillRect(202, 136, 4, 8);
-      const f = .5 * Math.sin(13 * t) + .5 * Math.sin(7.3 * t);
-      triP(c, '#e8501f', 200, 139, 14 * k, (13 + 2 * f) * k);
-      triP(c, '#f6912a', 200 + f, 139, 9 * k, (10 + 2 * f) * k);
-      triP(c, '#ffd75e', 200 - .5 * f, 139, 5 * k, (6 + f) * k);
-    })}]; },
-    lights(t){ const k = this.flared(t); return [[200, 134, (78 + 3 * Math.sin(11 * t)) * (1 + .4 * k), '255,150,60', .55 + .2 * k]]; },
+    key: 'night', sky: '#05081a', top: 120 / 1.5, bot: 176 / 1.5, sleep: .15, night: .3,
+    get geo(){ return campGeo(); },
+    get gather(){ const [fx, fy] = this.geo.fire; return {x: fx / 1.5, y: fy / 1.5, rx: 30, ry: 11}; },
+    ok(x, y, m){ const X = x * 1.5, Y = y * 1.5, G = this.geo, [fx, fy] = G.fire;
+      if(Y < 120 || Y > 176 || X < 30 - OX || X > 370 + OX) return false;
+      if(inE(X, Y, G.pile[0], G.pile[1], 9, 3) || G.pines.some(([px, py, h]) => inE(X, Y, px, py, h * .1, 3))) return false;
+      return (m && m.ghost) || !inE(X, Y, fx, fy + 1, 21, 7.5); },
+    spot(){ return {x: rand(32 - OX, 368 + OX) / 1.5, y: rand(120, 176) / 1.5}; },
+    // how high the fire burns (1 calm; a stick makes it flare, a Fire type's breath makes it roar) and how blue (a ghost story)
+    fireK(t){ const fl = t >= this.flareAt ? Math.max(0, 1 - (t - this.flareAt) / 2.5) : 0, e = t - ((this.tobj && this.tobj.roar) ?? -99), ro = e < 0 ? 0 : e < .3 ? e / .3 : e < 3.5 ? 1 : Math.max(0, 1 - (e - 3.5) / 1.5); return 1 + .8 * fl + 1.3 * ro; },
+    blueK(t){ const S = this.tobj && this.tobj.story; return S ? Math.max(0, Math.min(1, (t - S.at) / 1.5, 1 - (t - S.end) / .4)) : 0; },
+    back(c, t){ px(() => { c.drawImage(wideBg(this), -OX, -OY); campAnim(c, t, this.tobj && this.tobj.star); }); },
+    // the campfire and woodpile, and the pines in the clearing, in depth order; the fire stays bright while the night darkens the rest
+    props(t){ const G = this.geo, [fx, fy] = G.fire, hk = this.fireK(t), b = this.blueK(t);
+      return [[fy, c => cpFire(c, fx, fy, t, hk, b)], [G.pile[1], c => cpPile(c, ...G.pile, this.sticks)], ...G.pines.map(([x, y, h]) => [y, c => cpPine(c, x, y, h, '#0c1a17', ['255,150,80', Math.sign(fx - x) || 1, .3], .36)])]
+        .map(([y, d]) => ({y: y / 1.5, plain: true, draw: g => px(() => d(g))})); },
+    lights(t){ const [fx, fy] = this.geo.fire, hk = this.fireK(t), b = this.blueK(t), r = (84 + 4 * Math.sin(t * 11) + 3 * Math.sin(t * 7.3)) * (1 + .32 * (hk - 1)) * (1 - .25 * b);
+      return [[fx, fy - 10, r, mixRgb('255,150,60', '110,150,255', b), .55 * (1 - .3 * b) + .12 * (hk - 1)], [fx, fy - 8, 14 * hk, mixRgb('255,236,160', '220,240,255', b), .4], [this.geo.moon[0], 22, 40, '200,212,255', .15]]; },
     // Firewood: every 12-18 s one Pokémon fetches a stick from the edge of the woods,
     // carries it to the fire and tosses it on
-    wood: null, nextWood: 8, sticks: 0, flareAt: -99,
-    flared(t){ return Math.max(0, 1 - (t - this.flareAt) / 2.5); },
-    reset(){ if(this.wood) this.wood.m.carry = null; this.wood = null; },
+    wood: null, nextWood: 8, sticks: 2, flareAt: -99,
+    reset(){ if(this.wood) this.wood.m.carry = null; this.wood = null; this.sticks = 2; this.flareAt = -99; },
     tick(t){
-      const W0 = this.wood;
+      const W0 = this.wood, [fx, fy] = this.geo.fire, F = {x: fx / 1.5, y: fy / 1.5};
       if(W0){
         const m = W0.m;
         if(!SCENE.mons.includes(m) || m.task !== W0){ m.carry = null; this.wood = null; return; }
         if(!parkedAt(m) && W0.phase !== 'pick' && W0.phase !== 'toss') return;
         if(W0.phase === 'fetch'){ W0.phase = 'pick'; W0.at = t; holdAct(m, animOf(m, ['Strike', 'Attack', 'Idle'])); }
         else if(W0.phase === 'pick' && t - W0.at > .6){
-          m.carry = 'stick'; const side = m.x < 200 / 1.5 ? -1 : 1, p = {x: 200 / 1.5 + side * 22, y: 140 / 1.5 + rand(-3, 3)};
+          m.carry = 'stick'; const side = m.x < F.x ? -1 : 1, p = {x: F.x + side * 20, y: F.y + rand(-2, 3)};
           W0.phase = 'carry'; if(!clearWay(m, p)){ m.carry = null; this.wood = null; this.nextWood = t + 5; return releaseTask(m); }
-          setAct(m, {kind: 'walk', anim: 'Walk', to: p, face: {x: 200 / 1.5, y: 140 / 1.5}});
+          setAct(m, {kind: 'walk', anim: 'Walk', to: p, face: F});
         }
         else if(W0.phase === 'carry'){ W0.phase = 'toss'; W0.at = t; holdAct(m, animOf(m, ['Attack', 'Strike', 'Idle'])); }
         else if(W0.phase === 'toss' && t - W0.at > .4){
           m.carry = null; this.flareAt = t + .35; this.sticks = Math.min(5, this.sticks + 1);
-          SCENE.fx.push({col: '#7a4f30', x: m.x * 1.5, y: m.y * 1.5 - 14, vx: (200 - m.x * 1.5) / .35, vy: -60, g: 340, at: t, life: .35, size: 2});
+          SCENE.fx.push({col: '#7a4f30', x: m.x * 1.5, y: m.y * 1.5 - 14, vx: (fx - m.x * 1.5) / .35, vy: -60, g: 340, at: t, life: .35, size: 2});
+          for(let k = 0; k < 14; k++) SCENE.fx.push({col: k % 2 ? '#ffd060' : '#ff8a30', x: fx + rand(-4, 4), y: fy - 10, vx: rand(-25, 25), vy: rand(-80, -30), g: 30, at: t, life: rand(.7, 1.2), size: 1});
           this.wood = null; this.nextWood = t + rand(12, 18); releaseTask(m);
         }
       } else if(t > this.nextWood && MOTION_ON){
         const free = SCENE.mons.filter(taskFree);
         for(let k = 0; k < 20 && free.length; k++){
-          const m = pickOne(free), p = {x: rand(20 - XU, 246 + XU), y: 70.5}, task = {m, phase: 'fetch'};
-          if(this.ok(p.x, p.y) && sendTo(m, p, task)){ this.wood = task; break; }
+          const m = pickOne(free), p = {x: rand(36 - OX, 364 + OX) / 1.5, y: 122 / 1.5}, task = {m, phase: 'fetch'};
+          if(this.ok(p.x, p.y, m) && sendTo(m, p, task)){ this.wood = task; break; }
         }
         if(!this.wood) this.nextWood = t + 4;
       }
     },
+    // mist, sparks, fireflies and the framing pines over everything, and the stick being carried to the fire
     front(c, t){
       px(() => {
-        // stars and moon above the night overlay
-        const s = rng(13); for(let i = 0; i < 70; i++){ const x = (s() * (SCENE_W + 2 * OX) - OX), y = s() * (74 + OY) - OY; if(Math.sin(t * 2 + i * 1.9) > -.3){ c.fillStyle = i % 7 ? 'rgba(207,214,255,.8)' : '#ffffff'; c.fillRect(Math.round(x), Math.round(y), 1, 1); } }
-        discP(c, 'rgba(243,238,210,0.18)', 318 + SX, 26, 15); discP(c, '#f3eed2', 318 + SX, 26, 10);
-        discP(c, '#d9d3b4', 315 + SX, 23, 2); discP(c, '#d9d3b4', 322 + SX, 29, 1.5);
-        // sparks rising from the fire: six, or a fountain of them when it flares up
-        c.fillStyle = '#ffb347';
-        const fl = this.flared(t), n = 6 + Math.round(18 * fl);
-        for(let i = 0; i < n; i++){ const p = (.8 * t + i / n) % 1; c.fillRect(Math.round(200 + Math.sin(9 * i + 3 * t) * (6 + 10 * fl) * p), Math.round(132 - (40 + 30 * fl) * p), 1, 1); }
-        // the stick being carried to the fire
-        SCENE.mons.forEach(m => { if(m.carry !== 'stick') return; const sx = [1, 2, 3].includes(m.dir) ? 1 : [5, 6, 7].includes(m.dir) ? -1 : 1, x = m.x * 1.5 + sx * 6, y = m.y * 1.5 - tallOf(m) * .4;
-          c.fillStyle = '#5a3a1e'; for(let k = 0; k < 10; k++) c.fillRect(Math.round(x + sx * k), Math.round(y - k * .4), 1, 2); });
+        campFront(c, t, this.fireK(t), this.blueK(t));
+        SCENE.mons.forEach(m => { if(m.carry !== 'stick') return; const sx = [1, 2, 3].includes(m.dir) ? 1 : [5, 6, 7].includes(m.dir) ? -1 : 1, x = m.x * 1.5 + sx * 4, y = m.y * 1.5 - tallOf(m) * .4;
+          c.save(); c.translate(x, y); c.rotate(-.35 * sx); const g = c.createLinearGradient(0, -1.3, 0, 1.3); g.addColorStop(0, '#8a5a34'); g.addColorStop(1, '#4a2e18'); c.fillStyle = g; c.fillRect(-1, -1.2, 12 * sx, 2.4); c.restore(); });
       });
-      const f = rng(11); for(let i = 0; i < 16; i++){ const x = ((f() * (BW + 2 * XU) + Math.sin(t * .6 + i) * 10 + BW + 2 * XU) % (BW + 2 * XU) - XU), y = 50 + f() * 62 + Math.cos(t * .8 + i * 2) * 4; if(Math.sin(t * 2.5 + i * 1.7) > 0){ R(c, x, y, 1, 1, '#e8ff8a'); R(c, x - 1, y, 3, 1, 'rgba(220,255,120,.3)'); } }
     },
   },
   // Snow: a frozen lake at night under teal curtains of northern lights. Dark mountains run down to the
@@ -6368,6 +6425,43 @@ const TACT = {
       for(let i = 0; i < n; i++){ const a = t * (1.2 + (i % 3) * .3) + i * .52, r = (12 + (i % 4) * 4) * (.6 + .4 * k); if(Math.sin(t * 3 + i * 2) < -.4) continue;
         const x = m.x * 1.5 + Math.cos(a) * r, y = m.y * 1.5 - 12 + Math.sin(a * 1.3) * r * .45; ART.glow(c, x, y, 5, '220,255,120', .55); c.fillStyle = '#e8ff8a'; c.fillRect(Math.round(x), Math.round(y), 1, 1); } },
     glows(S){ return SCENE.mons.filter(m => m.ready && m.bug).map(m => [m.x * 1.5, m.y * 1.5 - 10, 26, '200,255,120', .4]); }},
+  // Fire (Camp): walks up to the campfire and breathes into it; it roars up tall with a fountain of sparks,
+  // the view shakes and anyone close jumps back
+  cpBreath: {id: 'cpBreath', type: 'Fire', gap: [12, 16],
+    start(S, m, t){ const [fx, fy] = S.geo.fire; for(const sd of [m.x * 1.5 < fx ? -1 : 1].flatMap(v => [v, -v])){ const st = {m, stage: 'go', sd}; if(goPx(m, fx + sd * 30, fy + 2, st)) return st; } return null; },
+    step(S, st, t){ const m = st.m, [fx, fy] = S.geo.fire;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'breathe'; st.at = t; st.last = t; faceX(m, fx / 1.5); holdAct(m, animOf(m, ['Shoot', 'Attack', 'Charge'])); return true; }
+      if(st.stage === 'breathe'){ breatheFire(m, -st.sd, Math.min(.1, t - st.last), 30); st.last = t; if(t - st.at < 1.3) return true;
+        st.stage = 'roar'; st.at = t; S.tobj.roar = t; cpShake(2, 300); holdAct(m, animOf(m, ['Pose', 'Idle'])); hopAll(m, fx, fy, 70);
+        for(let k = 0; k < 30; k++) addFx({col: k % 3 ? '#ffc860' : '#ff7a30', x: fx + rand(-4, 4), y: fy - 12, vx: rand(-40, 40), vy: rand(-130, -50), g: 60, life: rand(1, 1.6), size: k % 4 ? 1 : 2}); return true; }
+      return t - st.at < 3; }},
+  // Any type (Camp): a shooting star streaks over the trees; everyone turns to watch it, then they hop one after another, each with a sparkle
+  cpStar: {id: 'cpStar', who: () => true, gap: [18, 26],
+    start(S, m, t){ const st = {m, at: t}; m.task = st; holdAct(m, 'Idle'); const x0 = rand(30 - OX, 220), dx = rand(160, 220); S.tobj.star = {x0, y0: rand(6, 12), dx, dy: rand(14, 20), at: t + .3};
+      SCENE.mons.forEach(q => { if(q === m || isIdleHere(q)) faceX(q, (x0 + dx * .6) / 1.5); }); return st; },
+    step(S, st, t){ const e = t - st.at;
+      if(e > 1.6 && !st.cheer){ st.cheer = true; SCENE.mons.filter(q => q.ready && !q.z && (q === st.m || isIdleHere(q))).forEach((q, i) => setTimeout(() => { if(!q.ready) return; if(q === st.m || isIdleHere(q)) setAct(q, {kind: 'hop', anim: 'Hop', ms: 900}); const h = headOf(q);
+        for(let k = 0; k < 4; k++) addFx({col: k % 2 ? '#fff0b0' : '#ffffff', x: h.x + rand(-4, 4), y: h.y - 6, vx: rand(-14, 14), vy: rand(-24, -8), life: .8}); }, i * 140)); }
+      return e < 3.2; },
+    every(S, t){ if(S.tobj.star && t - S.tobj.star.at > 2) S.tobj.star = null; }},
+  // Ghost (Camp): floats behind the campfire and the others gather round to listen; the fire sinks low and turns
+  // blue, wisps drift up from it, then the ghost lunges BOO with a purple flash, everyone jumps and the fire flares orange again
+  cpStory: {id: 'cpStory', type: 'Ghost', gap: [16, 22],
+    start(S, m, t){ const [fx, fy] = S.geo.fire, st = {m, stage: 'go', at: t, watch: []}; if(!goPx(m, fx, fy - 14, st)) return null;
+      SCENE.mons.filter(q => q !== m && taskFree(q)).slice(0, 4).forEach((q, i) => { const ang = Math.PI * (.15 + .7 * i / 3), w = {watch: true}; if(goPx(q, fx - Math.cos(ang) * 38, fy + 4 + Math.sin(ang) * 12, w)) st.watch.push([q, w]); }); return st; },
+    step(S, st, t){ const m = st.m, [fx, fy] = S.geo.fire, sit = () => st.watch.forEach(([q, w]) => { if(q.task === w && parkedAt(q) && !w.sat){ w.sat = true; faceX(q, fx / 1.5); holdAct(q, animOf(q, ['Sit', 'Idle'])); } });
+      if(st.stage === 'go'){ sit(); if(!parkedAt(m)) return t - st.at < 10; st.stage = 'tell'; st.at = t; S.tobj.story = {at: t, end: t + 5.5}; holdAct(m, 'Idle'); return true; }
+      if(st.stage === 'tell'){ sit(); if(t - st.at < 5.5) return true;
+        st.stage = 'boo'; st.at = t; S.tobj.story.end = t; S.tobj.boo = {x: m.x * 1.5, y: m.y * 1.5 - 12, at: t}; S.flareAt = t; holdAct(m, animOf(m, ['Attack', 'Pose', 'Charge'])); cpShake(2, 250);
+        st.watch.forEach(([q, w]) => { if(q.task === w){ releaseTask(q); setAct(q, {kind: 'hop', anim: 'Hop', ms: 900}); } }); st.watch = []; return true; }
+      return t - st.at < 1.4; },
+    stop(S, st, t){ st.watch.forEach(([q, w]) => { if(q.task === w) releaseTask(q); }); if(S.tobj.story) S.tobj.story.end = Math.min(S.tobj.story.end, t); },
+    every(S, t){ if(S.tobj.story && t - S.tobj.story.end > 1) S.tobj.story = null; if(S.tobj.boo && t - S.tobj.boo.at > 1) S.tobj.boo = null; },
+    over(S, c, t){ const k = S.blueK(t), [fx, fy] = S.geo.fire, B = S.tobj.boo;
+      if(k > 0) for(let i = 0; i < 6; i++){ const p = (t * .35 + i / 6) % 1; ptSoft(c, fx + Math.sin(i * 2 + t) * 6 + Math.sin(p * 6 + i) * 3, fy - 14 - p * 50, 3 + p * 4, 2 + p * 3, '180,150,255', .35 * Math.sin(p * Math.PI) * k); }
+      if(B){ const e = t - B.at; if(e < .45){ c.fillStyle = `rgba(190,160,255,${(.18 * (1 - e / .45)).toFixed(2)})`; c.fillRect(-OX, -OY, CW, CH); }
+        if(e < .7) ptRingE(c, B.x, B.y, 6 + e * 70, 3 + e * 26, `rgba(200,170,255,${(.8 * (1 - e / .7)).toFixed(2)})`, 1.4); } },
+    glows(S, t){ const st = S.acts.cpStory, k = S.blueK(t); return st && st.m.ready && k > 0 ? [[st.m.x * 1.5, st.m.y * 1.5 - 14, 26, '170,130,255', .4 * k]] : []; }},
   // Normal (Arena): beats the big drum five times; each beat sends a shockwave across the floor, the crowd
   // bounces in time and the lanterns swing; on the last the hall shakes, the crowd roars and everyone jumps
   drum: {id: 'drum', type: 'Normal', gap: [9, 13],
@@ -6698,7 +6792,7 @@ function addTypeActs(S, list){
   S.props = function(t){ return [...(props ? props.call(this, t) : []), ...list.flatMap(A => A.items ? A.items(this, t) : []).map(([y, d]) => ({y: y / 1.5, plain: true, draw: g => px(() => d(g))}))]; };
   S.lights = function(t){ return [...(lights ? lights.call(this, t) : []), ...list.flatMap(A => A.glows ? A.glows(this, t) : [])]; };
 }
-[['meadow', ['picnic', 'pollen', 'ring']], ['forest', ['sapling', 'kicks', 'seek']], ['beach', ['doodle', 'sculpt']], ['sunset', ['cairn']], ['night', ['swarm']],
+[['meadow', ['picnic', 'pollen', 'ring']], ['forest', ['sapling', 'kicks', 'seek']], ['beach', ['doodle', 'sculpt']], ['sunset', ['cairn']], ['night', ['swarm', 'cpBreath', 'cpStar', 'cpStory']],
  ['port', ['crates', 'tow']], ['rain', ['umbrella', 'lightning', 'freeze', 'mud']], ['arena', ['boards', 'drum', 'braziers', 'lift']], ['volcano', ['stomp', 'cool']], ['snow', ['skate', 'melt', 'snPull', 'snSparkle', 'snShake', 'snHaunt', 'snPounce', 'snRoar', 'snFumes', 'snCrack']]].forEach(([k, ids]) => addTypeActs(SCENERY[k], ids.map(id => TACT[id])));
 
 // ----- the Pokémon -----
