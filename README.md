@@ -558,7 +558,20 @@ random team and scene; changing one keeps the other.
     eyes showing while the others search, then leaps out beside one of them.
   - **Beach:** a Normal type draws a heart, star or spiral in the sand; an
     Ice type carves an ice sculpture that melts away.
-  - **Hills:** a Rock type stacks a cairn (three at most).
+  - **Hills:** a Rock type stacks a cairn (three at most). A Normal type
+    flies a kite; when a gust rolls across (a Flying type's, or a breeze that
+    comes along if there's none) the kite shoots up high and everyone hops. An
+    Electric type touches the end of the fence and a spark races along the
+    wires to the far end, each post flashing as it passes, while everyone
+    crackles with static and jumps. An Ice type breathes cold air at the sky:
+    ice crystals glitter and a pale halo forms round the sun, with a bright
+    spot on each side. A Ground type digs down, a mound runs along under the
+    long grass (parting the blades) while the others turn to watch, and it
+    pops up beside a friend. A Psychic type lifts the setting sun back up
+    over the hills: the sky brightens towards day, then the sun slowly sinks
+    again. A Ghost type makes everyone's shadow stretch long across the grass,
+    then its own shadow peels off and wanders round the others, giving each a
+    fright, before it slips back.
   - **Camp:** Bug types always glow; now and then the fireflies gather
     round one of them in a swirling cloud that follows it for a few seconds.
     A Fire type breathes into the campfire and it roars up tall with a
