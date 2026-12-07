@@ -4024,6 +4024,57 @@ function ptFlag(c, x, y, t){ ptSoft(c, x + 1, y, 4, 1.2, '0,0,0', .3); c.fillSty
 function ptGulls(c, t){ const w = SCENE_W + 2 * OX + 80; for(let i = 0; i < 2; i++){ const x = -OX - 40 + ((60 + i * 170 + t * (7 + i * 3)) % w), y = 16 + i * 13 + Math.sin(t * .7 + i * 2) * 4, f = Math.sin(t * 5 + i * 2);
   c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 1; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - 4.5, y - 1.5 * f); c.quadraticCurveTo(x - 2, y - 2.2 - f, x, y); c.quadraticCurveTo(x + 2, y - 2.2 - f, x + 4.5, y - 1.5 * f); c.stroke(); } }
 
+// ----- snow kit (the Snow scene) -----
+// A frozen lake at night under teal northern lights, in canvas px: dark mountains run straight down to
+// the snowfield (no tree row), the big lake fills the bottom left and mirrors the lights, frosted pines
+// (snow on their tips only) stand on the field and now and then drop a clump of snow, and a snowman
+// in a red scarf and black hat stands on the right bank.
+// where the props are: the lake [cx, cy, rx, ry] stays in the bottom-left corner and widens a little on wide
+// screens; the pines and the snowman spread out, with more pines on the widest
+function snowGeo(){ const rx = 106 * Math.min(K, 1.35); return {lake: [rx - 6 - OX, 150, rx, 26], man: [sp(330), 160],
+  pines: spreadPts([[236, 120, .85], [300, 110, .7], [374, 128, 1.05], [30, 114, .72], [168, 108, .6]], [[520, 460, 118, .8], [600, -40, 110, .7], [680, 420, 136, .95]])}; }
+// northern lights hung in tall folded curtains (teal, blue and green), across the whole width; a is their strength
+function snAurora(c, t, a){ const x0 = -OX, x1 = 400 + OX, cols = ['80,255,190', '60,210,255', '150,255,160']; c.save(); c.globalCompositeOperation = 'lighter';
+  for(let b = 0; b < 3; b++) for(let x = x0 - 4; x < x1 + 4; x += 4){
+    const base = 4 + b * 7 + Math.sin(x * .01 + t * .2 + b * 2) * 8, h = 52 + 18 * Math.sin(x * .017 + t * .25 + b),
+      v = (.35 + .65 * Math.max(0, Math.sin(x * .16 + Math.sin(x * .03 + t * .5) * 3 + b))) * (.55 + .45 * Math.sin(x * .013 - t * .2 + b)), g = c.createLinearGradient(0, base, 0, base + h);
+    g.addColorStop(0, `rgba(${cols[b]},0)`); g.addColorStop(.88, `rgba(${cols[b]},${(a * v * .45).toFixed(3)})`); g.addColorStop(1, `rgba(${cols[b]},0)`); c.fillStyle = g; c.fillRect(x, base, 4, h); }
+  c.restore(); }
+// the still scenery, drawn from XL to XR: the night sky, the mountains down to the shore, the snowfield and the lake
+function snowPlan(c, XL, XR){ const W = XR - XL, h = cvHash, G = snowGeo();
+  ptFill(c, XL, XR, 0, 104, ['#03101a', '#082234', '#103650', '#1a4462']);
+  spreadPts([[70, 44, 150], [250, 54, 190], [380, 36, 100]], [[520, 470, 40, 140], [640, -70, 48, 160]]).forEach(([x, hh, w]) => {
+    const L = [x - w / 2, 102], P = [x, 102 - hh], R = [x + w / 2, 102], g = c.createLinearGradient(L[0], 0, R[0], 0);
+    g.addColorStop(0, '#1c2c50'); g.addColorStop(.5, '#22345a'); g.addColorStop(.5, '#14223e'); g.addColorStop(1, '#14223e'); c.fillStyle = g; c.beginPath(); c.moveTo(...L); c.lineTo(...P); c.lineTo(...R); c.closePath(); c.fill();
+    const k = .36, cl = [P[0] + (L[0] - P[0]) * k, P[1] + (L[1] - P[1]) * k], cr = [P[0] + (R[0] - P[0]) * k, P[1] + (R[1] - P[1]) * k], cg = c.createLinearGradient(cl[0], 0, cr[0], 0);
+    cg.addColorStop(0, '#6a82b0'); cg.addColorStop(.5, '#6a82b0'); cg.addColorStop(.5, '#4a5e8a'); cg.addColorStop(1, '#4a5e8a'); c.fillStyle = cg;
+    c.beginPath(); c.moveTo(...P); c.lineTo(...cr); for(let i = 1; i <= 6; i++){ const u = i / 6; c.lineTo(cr[0] + (cl[0] - cr[0]) * u, cr[1] + (cl[1] - cr[1]) * u + (i % 2 ? 4 : -1) * hh / 50); } c.closePath(); c.fill(); });
+  ptFill(c, XL, XR, 100, 180, ['#5a7aa0', '#7a98c4', '#94b0d8', '#a8c0e2']);
+  for(let i = 0; i < 12 * W / 400; i++) ptSoft(c, XL + h(i, 3) * W, 112 + h(i, 4) * 64, 30 + h(i, 5) * 24, 4, '40,60,110', .14);
+  const [cx, cy, rx, ry] = G.lake; ptSoft(c, cx, cy + 1, rx + 8, ry + 5, '210,230,255', .35);
+  const ig = c.createLinearGradient(0, cy - ry, 0, cy + ry); ig.addColorStop(0, '#12304c'); ig.addColorStop(1, '#284e76'); c.fillStyle = ig; c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, 7); c.fill();
+  ptRingE(c, cx, cy, rx, ry, 'rgba(200,235,255,.6)', 1.2);
+  for(let i = 0; i < 10; i++){ c.fillStyle = 'rgba(200,235,255,.25)'; c.fillRect(cx - rx * .75 + h(i, 9) * rx * 1.5, cy - ry * .6 + h(i, 8) * ry * 1.2, 10 + h(i, 7) * 22, .8); } }
+// the moving sky: twinkling stars and the lights, and the lights mirrored in the lake
+function snowAnim(c, t){ const w = 400 + 2 * OX, G = snowGeo();
+  for(let i = 0, n = Math.round(60 * w / 400); i < n; i++){ const a = .4 + .4 * Math.sin(t * (1 + cvHash(i, 3) * 2) + i * 3); c.fillStyle = `rgba(235,240,255,${a.toFixed(2)})`; const s = cvHash(i, 7) < .12 ? 1.4 : .8; c.fillRect(-OX + cvHash(i, 4) * w, cvHash(i, 5) * 90, s, s); }
+  snAurora(c, t, 1);
+  const [cx, cy, rx, ry] = G.lake; c.save(); c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, 7); c.clip(); c.translate(0, 178); c.scale(1, -.84); snAurora(c, t, .5); c.restore();
+  ptSoft(c, cx, cy, rx, ry * .8, '90,255,190', .06 + .03 * Math.sin(t * .6)); }
+// a frosted pine: snow on its tip only (x, y = its foot); shake rocks it after it drops a clump
+function snPine(c, x, y, s, shake){ ptSoft(c, x + 2, y, 14 * s, 3 * s, '20,30,60', .35); c.fillStyle = '#4a3424'; c.fillRect(x - 1.4 * s, y - 7 * s, 2.8 * s, 7 * s);
+  let tip; for(let k = 0; k < 4; k++){ const w = (26 - 5 * k) * s, hh = 15 * s, ty = y - 5 * s - k * 9 * s, bx = x + shake * k * .5, tx = x + shake * (k + 1) * .5, g = c.createLinearGradient(bx - w / 2, 0, bx + w / 2, 0);
+    g.addColorStop(0, '#2e5a5c'); g.addColorStop(.55, '#24484a'); g.addColorStop(1, '#162e30'); c.fillStyle = g; c.beginPath(); c.moveTo(bx - w / 2, ty); c.lineTo(bx + w / 2, ty); c.lineTo(tx, ty - hh); c.closePath(); c.fill(); tip = [tx, ty - hh, w, hh]; }
+  const [tx, ty, w, hh] = tip; c.fillStyle = '#eef4fc'; c.beginPath(); c.moveTo(tx, ty - .6); c.lineTo(tx - w * .24, ty + hh * .42); c.quadraticCurveTo(tx, ty + hh * .3, tx + w * .22, ty + hh * .4); c.closePath(); c.fill(); }
+// the snowman on the right bank, in a red scarf and a black hat (x, y = its foot)
+function snSnowman(c, x, y){ ptSoft(c, x + 2, y, 12, 3, '30,40,80', .35);
+  [[0, 7.5], [-11, 5.8], [-20, 4.2]].forEach(([dy, r]) => { const cy = y + dy - r, g = c.createRadialGradient(x - r * .4, cy - r * .4, 0, x, cy, r * 1.2); g.addColorStop(0, '#ffffff'); g.addColorStop(.7, '#e8eef8'); g.addColorStop(1, '#b8c8e0'); c.fillStyle = g; c.beginPath(); c.arc(x, cy, r, 0, 7); c.fill(); });
+  c.fillStyle = '#d83a3a'; c.fillRect(x - 4.5, y - 21.5, 9, 2); c.fillRect(x + 2, y - 21, 2, 5);
+  c.fillStyle = '#16161c'; c.fillRect(x - 5.5, y - 32, 11, 1.6); c.fillRect(x - 3.6, y - 39, 7.2, 7.2); c.fillStyle = '#3a3a46'; c.fillRect(x - 3.6, y - 34, 7.2, 1);
+  c.fillStyle = '#1a1a22'; c.fillRect(x - 2, y - 27, 1.3, 1.3); c.fillRect(x + 1, y - 27, 1.3, 1.3); [-17, -14, -11].forEach(dy => c.fillRect(x - .5, y + dy, 1.2, 1.2));
+  c.fillStyle = '#f08a2a'; c.beginPath(); c.moveTo(x, y - 25); c.lineTo(x, y - 24); c.lineTo(x + 4, y - 24.6); c.closePath(); c.fill();
+  c.strokeStyle = '#5a3a22'; c.lineWidth = 1; c.beginPath(); c.moveTo(x - 5, y - 16); c.lineTo(x - 11, y - 21); c.moveTo(x + 5, y - 16); c.lineTo(x + 11, y - 20); c.stroke(); }
+
 // ----- lighting and depth -----
 // The scenery itself stays still (only its own details move: clouds, grass,
 // leaves, water, snow...). Over it go a band of distance haze at the horizon, sunlight from the sun's side (day scenes), a
@@ -4037,7 +4088,7 @@ const SCENE_LOOK = {
   beach:  {hz: 100, haze: '#b2def7', sun: [330, 24, 1], grade: '255,205,140'},
   sunset: {hz: 104, haze: '#f8b57a', sun: [270, 75, 1], grade: '255,120,80'},
   night:  {hz: 98,  haze: '#283158',                    grade: '70,90,200'},
-  snow:   {hz: 90,  haze: '#e0e9f5', sun: [300, 10],    grade: '150,190,255', glow: .02, sunA: .04},
+  snow:   {hz: 100, haze: '#1a4462',                    grade: '120,210,230', glow: .04},
   cave:   {hz: 99,  haze: '#1c2a3a',                    grade: '150,200,235', glow: .04},
   port:   {hz: 66,  haze: '#c8e8f8', sun: [330, 24, 1], grade: '255,210,150'},
   volcano:  {hz: 63, haze: '#5a1610',                   grade: '255,90,40'},
@@ -4784,7 +4835,7 @@ const ART = (() => {
     peak: peakPlan,
     swamp: swampPlan,
     shrine: shrineGroveBg, quarry: quarryPlan,
-    arena(c){ arenaPlan(c, XL, XR); }, port(c){ portPlan(c, XL, XR); }, caveBlue(c){ cavePlan(c, CAVE.blue, XL, XR); }, caveMint(c){ cavePlan(c, CAVE.mint, XL, XR); },
+    arena(c){ arenaPlan(c, XL, XR); }, port(c){ portPlan(c, XL, XR); }, snow(c){ snowPlan(c, XL, XR); }, caveBlue(c){ cavePlan(c, CAVE.blue, XL, XR); }, caveMint(c){ cavePlan(c, CAVE.mint, XL, XR); },
   };
   // moons are drawn each frame rather than in the plan, so the mirrored sides don't repeat them
   const moon = {graveyard(c){ const x = sp(300), y = 34, g = c.createRadialGradient(x, y, 0, x, y, 57); g.addColorStop(0, 'rgba(230,236,255,.35)'); g.addColorStop(1, 'rgba(230,236,255,0)'); c.fillStyle = g; c.fillRect(x - 57, y - 57, 114, 114);
@@ -5427,32 +5478,37 @@ const SCENERY = {
       const f = rng(11); for(let i = 0; i < 16; i++){ const x = ((f() * (BW + 2 * XU) + Math.sin(t * .6 + i) * 10 + BW + 2 * XU) % (BW + 2 * XU) - XU), y = 50 + f() * 62 + Math.cos(t * .8 + i * 2) * 4; if(Math.sin(t * 2.5 + i * 1.7) > 0){ R(c, x, y, 1, 1, '#e8ff8a'); R(c, x - 1, y, 3, 1, 'rgba(220,255,120,.3)'); } }
     },
   },
-  // Snow: three layers of snow, pines, a frozen pond and a snowman
+  // Snow: a frozen lake at night under teal curtains of northern lights. Dark mountains run down to the
+  // snowfield, the big lake in the bottom left mirrors the lights, frosted pines drop clumps of snow and a
+  // snowman in a red scarf and black hat stands on the right bank; snow falls over it all. Ice types skate
+  // on the lake (and freeze it and skate figure-eights); the rest roll snowballs into small snowmen, and
+  // Fire types melt the snowmen they built.
   snow: {
-    sky: '#aebfde',
-    top: 66, bot: 114, sleep: .1, prints: 'snow',
-    // [x, y (base), size] in canvas pixels
-    get pines(){ return spreadPts([[30, 104, 1.2], [58, 100, .9], [262, 103, 1], [380, 108, 1.3], [356, 100, .8]], [[470, 150, 98, .7], [580, 6, 112, 1], [640, 310, 98, .75], [700, 392, 114, .9]]); },
-    onPond: (x, y) => inE(x, y, 80 - SXU, 98, 36, 11),
-    // Ice types skate on the frozen pond; everyone else walks round it
+    key: 'snow', sky: '#03101a', top: 104 / 1.5, bot: 176 / 1.5, sleep: .1, prints: 'snow', night: .3,
+    get geo(){ return snowGeo(); },
+    onPond(x, y){ const [cx, cy, rx, ry] = this.geo.lake; return inE(x * 1.5, y * 1.5, cx, cy, rx, ry); },
+    // Ice types skate on the lake; everyone else walks round it
     skating(m){ return !!m.ice && this.onPond(m.x, m.y); },
-    ok(x, y, m){
-      if(!(y >= 66 && y <= 114 && x > 10 - XU && x < 254 + XU) || inE(x, y, 226 + SXU, 92, 11, 5)) return false;
-      if(this.pines.some(([cx, cy, sc]) => inE(x, y, cx / 1.5, cy / 1.5, 9 * sc, 4)) || this.built.some(b => inE(x, y, b.x, b.y, 8, 3.5))) return false;
+    ok(x, y, m){ const X = x * 1.5, Y = y * 1.5, G = this.geo;
+      if(X < 6 - OX || X > 394 + OX || Y < 104 || Y > 176) return false;
+      if(G.pines.some(([px, py, s]) => inE(X, Y, px, py, 10 * s, 3.5)) || inE(X, Y, G.man[0], G.man[1], 10, 3.5) || this.built.some(b => inE(x, y, b.x, b.y, 8, 3.5))) return false;
       return this.onPond(x, y) ? !!(m && m.ice) : true;
     },
-    // Ice types head out onto the pond more often than not
-    spot(m){
-      if(m.ice && Math.random() < .6){ const a = rand(0, Math.PI * 2), q = Math.sqrt(Math.random()) * .8; return {x: 80 - SXU + Math.cos(a) * 32 * q, y: 98 + Math.sin(a) * 9 * q}; }
-      return {x: rand(12 - XU, BW + XU - 12), y: rand(this.top, this.bot)};
+    // Ice types head out onto the lake more often than not
+    spot(m){ const [cx, cy, rx, ry] = this.geo.lake;
+      if(m.ice && Math.random() < .6){ const a = rand(0, Math.PI * 2), q = Math.sqrt(Math.random()) * .8; return {x: (cx + Math.cos(a) * rx * q) / 1.5, y: (cy + Math.sin(a) * ry * q) / 1.5}; }
+      return {x: rand(8 - OX, 392 + OX) / 1.5, y: rand(104, 176) / 1.5};
     },
     // Building snowmen: now and then (every 15-20 s) one Pokémon pushes a snowball
     // across the field, growing it and leaving a track, and it becomes a small
-    // snowman where it stops. Two stand at most; when a third is built the oldest
-    // melts. built = [{x, y (units), at, melt}]; roll = the one being pushed.
-    built: [], roll: null, nextRoll: 8,
+    // snowman (no scarf or hat) where it stops. Two stand at most; when a third is
+    // built the oldest melts. built = [{x, y (units), at, melt}]; roll = the one being pushed.
+    // The pines also drop a clump of snow every few seconds.
+    built: [], roll: null, nextRoll: 8, nextClump: 3, shake: {},
     tick(t){
       this.built = this.built.filter(b => !(b.melt && t - b.melt > 2));
+      if(t > this.nextClump && MOTION_ON){ this.nextClump = t + rand(2.5, 5); const P = this.geo.pines, i = Math.floor(Math.random() * P.length), [x, y, s] = P[i], hh = rand(14, 30) * s; this.shake[i] = t;
+        addFx({col: '#ffffff', x: x + rand(-6, 6) * s, y: y - 4 * s - hh, vy: 0, g: 170, life: Math.sqrt(2 * hh / 170), size: 2}); }
       const R0 = this.roll;
       if(R0){
         const m = R0.m;
@@ -5469,7 +5525,7 @@ const SCENERY = {
         return;
       }
       if(t < this.nextRoll || !MOTION_ON) return;
-      const free = SCENE.mons.filter(m => m.ready && m.act && ['idle', 'walk'].includes(m.act.kind) && !m.z && !this.onPond(m.x, m.y));
+      const free = SCENE.mons.filter(m => m.ready && m.act && ['idle', 'walk'].includes(m.act.kind) && !m.z && !m.task && !this.onPond(m.x, m.y));
       for(let k = 0; k < 30 && free.length; k++){
         const m = free[Math.floor(Math.random() * free.length)], sx = Math.random() < .5 ? 1 : -1;
         const to = {x: m.x + sx * rand(26, 46), y: m.y + rand(-8, 8)}, at = {x: to.x + sx * 9, y: to.y};
@@ -5480,56 +5536,32 @@ const SCENERY = {
       }
       this.nextRoll = t + 3;
     },
-    // a three-tier snowy pine, in canvas pixels
-    pineS(c, x, y, s){
-      c.fillStyle = '#5a3d24'; c.fillRect(x - 1, y - 2, 3, 6);
-      for(let k = 0; k < 3; k++){ triP(c, '#2c5a48', x, y - 9 * s * k, 22 * s - 4 * k, 14 * s); triP(c, '#244c3d', x + 3 * s, y - 9 * s * k, 10 * s - 2 * k, 10 * s); triP(c, '#f4f8fc', x, y - 9 * s * k - 10 * s, 8 * s - k, 4 * s); }
-    },
-    back(c, t){
-      skyGrad(c, 0, 58, ['#aebfde', '#b8c8e3', '#c2d1e8', '#ccd9ed', '#d6e1f1', '#e0e9f5']);
-      [[.05, 12, 34], [.45, 7, 28], [.8, 15, 30]].forEach(([x, y, w]) => cloud(c, ((x + t * .0025) % 1.2) * (BW + 2 * XU) - XU - 16, y, w, '#e8eef7', '#c2cde0', '#ffffff'));
-      const mtn = (x, base, h, w, col, cap) => { for(let k = 0; k < h; k++){ const ww = Math.round(k / h * w); R(c, x - ww / 2, base - h + k, ww, 1, k < h * .3 ? cap : col);
-        R(c, x, base - h + k, ww / 2, 1, k < h * .3 ? '#dde4f0' : mix(col, '#5a6a90', .12)); } };   // right half in shade
-      mtn(56, 60, 34, 110, '#93a3c4', '#f2f5fb'); mtn(160, 60, 44, 150, '#8696ba', '#f4f7fc'); mtn(244, 60, 30, 90, '#93a3c4', '#f2f5fb');
-      R(c, -XU, 58, BW + 2 * XU, BH, '#eef3f9'); bands(c, 58, BH, ['#e6edf6', '#ebf1f8', '#eff4fa', '#f3f7fb']);
-      specks(c, 21, 64, 40, '#d4dfec');
-      const dr = rng(50); for(let i = 0; i < 30; i++) R(c, (dr() * (BW + 2 * XU) - XU), 66 + dr() * 50, 6, 1, '#dbe5f1');
-      // snow sparkle and wind ripples
-      texture(c, 106, 64, 30, (x, y, i) => { if(i % 2){ if(Math.sin(t * 2 + i * 1.7) > .2) R(c, x, y, 1, 1, '#ffffff'); } else { R(c, x, y, 5, 1, '#e2eaf5'); } });
-      toSide(c, -1, () => { oval(c, 80, 98, 32, 9, '#9ccbe4'); oval(c, 80, 98, 29, 7.5, '#b8dcee'); oval(c, 76, 96, 18, 3.5, '#c6e4f2');
-        R(c, 62 + Math.sin(t * .5) * 6, 96, 10, 1, '#ffffff'); R(c, 86, 100, 6, 1, '#ffffff'); });
-      oval(c, 226 + SXU, 96, 8, 1.5, 'rgba(90,110,150,.2)');   // the snowman's shadow
-    },
-    // the pines and the snowman, walked around and drawn in depth order
-    props(){
-      return [...this.pines.map(([x, y, sc]) => ({y: y / 1.5, draw: c => px(() => this.pineS(c, x, y, sc))})),
-        {y: 96, draw: c => toSide(c, 1, () => {
-          disc(c, 226, 90, 6, '#cdd9ea'); disc(c, 227, 89, 5, '#ffffff'); disc(c, 226, 82, 4, '#cdd9ea'); disc(c, 227, 81, 3, '#ffffff');
-          R(c, 222, 85, 9, 1, '#d0453a'); R(c, 229, 85, 2, 3, '#d0453a');
-          R(c, 224, 81, 1, 1, '#222'); R(c, 227, 81, 1, 1, '#222'); R(c, 225, 83, 2, 1, '#f08a2a'); R(c, 222, 77, 8, 1, '#222'); R(c, 223, 73, 6, 4, '#222');
-        })},
-        // the small snowmen the Pokémon built (growing in, melting away), and the snowball being pushed
-        ...this.built.map(b => ({y: b.y, draw: c => {
+    back(c, t){ px(() => { c.drawImage(wideBg(this), -OX, -OY); snowAnim(c, t); }); },
+    // the pines and the snowman, then the small snowmen the Pokémon built and the snowball being pushed, in depth order
+    props(t){ const G = this.geo;
+      return [...G.pines.map(([x, y, s], i) => { const e = t - (this.shake[i] ?? -9), sh = e < .5 ? Math.sin(e * 50) * 1.4 * (1 - e / .5) : 0; return [y, c => snPine(c, x, y, s, sh)]; }), [G.man[1], c => snSnowman(c, ...G.man)]]
+        .map(([y, d]) => ({y: y / 1.5, plain: true, draw: g => px(() => d(g))})).concat(
+        this.built.map(b => ({y: b.y, draw: c => {
           const t = SCENE.clock / 1000, k = Math.min(1, (t - b.at) * 2) * (b.melt ? Math.max(0, 1 - (t - b.melt) / 2) : 1);
           if(k <= 0) return;
-          oval(c, b.x, b.y, 6 * k, 1.2, 'rgba(90,110,150,.2)');
+          oval(c, b.x, b.y, 6 * k, 1.2, 'rgba(30,40,80,.3)');
           disc(c, b.x, b.y - 3.5 * k, 3.8 * k, '#cdd9ea'); disc(c, b.x + .5, b.y - 4 * k, 3 * k, '#ffffff');
           disc(c, b.x, b.y - 9 * k, 2.6 * k, '#cdd9ea'); disc(c, b.x + .5, b.y - 9.5 * k, 2 * k, '#ffffff');
           if(k > .6){ R(c, b.x - 1, b.y - 10, 1, 1, '#222'); R(c, b.x + 1, b.y - 10, 1, 1, '#222'); R(c, b.x, b.y - 9, 1.5, .7, '#f08a2a'); }
         }})),
-        ...(this.roll ? [{y: this.roll.m.y + .1, draw: c => { const {m, sx, r} = this.roll, x = m.x + sx * (4 + r), y = m.y - r; disc(c, x, y, r, '#cdd9ea'); disc(c, x - .5, y - .5, Math.max(.7, r - 1), '#ffffff'); }}] : [])];
+        this.roll ? [{y: this.roll.m.y + .1, draw: c => { const {m, sx, r} = this.roll, x = m.x + sx * (4 + r), y = m.y - r; disc(c, x, y, r, '#cdd9ea'); disc(c, x - .5, y - .5, Math.max(.7, r - 1), '#ffffff'); }}] : []);
     },
-    // snowfall over everything: 160 flakes in three layers, all drifting right
+    // snowfall over everything: 200 flakes in three layers, all drifting right
     front(c, t){
       px(() => {
         seedS = 7;
-        for(let i = 0, n = Math.round(160 * CW * CH / (SCENE_W * SCENE_H)); i < n; i++){
+        for(let i = 0, n = Math.round(200 * CW * CH / (SCENE_W * SCENE_H)); i < n; i++){
           const layer = i % 3, speed = [10, 18, 28][layer], size = [1, 1, 2][layer];
           const x = ((RS(0, 400) + 6 * Math.sin(.7 * t + i) + t * (4 + 3 * layer)) % CW + CW) % CW - OX;
           const y = (RS(0, CH) + t * speed) % CH - OY;
-          c.fillStyle = layer === 2 ? '#ffffff' : '#f2f7fd'; c.fillRect(Math.round(x), Math.round(y), size, size);
+          c.fillStyle = layer === 2 ? '#ffffff' : '#e4eef8'; c.fillRect(Math.round(x), Math.round(y), size, size);
         }
-        // sparkles round an Ice type spinning on the pond
+        // sparkles round an Ice type spinning on the lake
         SCENE.mons.forEach(m => { if(!m.ready || !m.act || m.act.kind !== 'spin') return;
           for(let i = 0; i < 5; i++){ const a = t * 6 + i * 1.26; c.fillStyle = i % 2 ? '#ffffff' : '#c8f0ff'; c.fillRect(Math.round(m.x * 1.5 + Math.cos(a) * 14), Math.round(m.y * 1.5 - 12 + Math.sin(a) * 6), 1, 1); } });
       });
@@ -6505,6 +6537,37 @@ const TACT = {
       c.fillStyle = '#6e4a2a'; c.fillRect(Math.round(B.x) - 9, Math.round(B.y) - 9, 2, 9); c.fillRect(Math.round(B.x) + 7, Math.round(B.y) - 9, 2, 9);
       for(let i = 0; i < 3; i++){ const gap = B.broken ? 3 : 0; [-1, 1].forEach(s => { c.fillStyle = '#d8b07a'; c.fillRect(Math.round(B.x + (s < 0 ? -10 - gap : gap)), Math.round(B.y) - 12 - i * 3, 10, 2); c.fillStyle = '#b8905a'; c.fillRect(Math.round(B.x + (s < 0 ? -10 - gap : gap)), Math.round(B.y) - 10 - i * 3, 10, 1); }); }
       c.globalAlpha = 1; }]]; }},
+  // Ice (Snow): glides out onto the lake and breathes frost over it, so a ring of frost sweeps across the ice and
+  // everyone near hops; then it skates figure-eights, leaving white trails
+  skate: {id: 'skate', type: 'Ice', gap: [9, 13],
+    start(S, m, t){ const [cx, cy, rx] = S.geo.lake, st = {m, stage: 'go'}; return goPx(m, cx - rx * .5, cy, st) ? st : null; },
+    step(S, st, t){ const m = st.m, [cx, cy, rx, ry] = S.geo.lake, X = m.x * 1.5, Y = m.y * 1.5;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'frost'; st.at = t; holdAct(m, animOf(m, ['Shoot', 'Charge', 'Attack'])); S.tobj.frost = t;
+        for(let k = 0; k < 18; k++) addFx({col: k % 2 ? '#ffffff' : '#bff0ff', x: X, y: Y - 8, vx: rand(-50, 50), vy: rand(-40, 5), g: 30, life: .9, size: k % 3 ? 1 : 2}); hopAll(m, X, Y, 150); return true; }
+      if(st.stage === 'frost'){ if(t - st.at < 1.2) return true; st.stage = 'skate'; st.at = t; st.p0 = [X, Y]; st.last = t; holdAct(m, animOf(m, ['Walk'])); return true; }
+      const e = t - st.at, u = e * 1.15, q = Math.min(1, e / .8), tx = cx + Math.sin(u) * rx * .62, ty = cy + Math.sin(2 * u) * ry * .45, nx = st.p0[0] + (tx - st.p0[0]) * q, ny = st.p0[1] + (ty - st.p0[1]) * q;
+      if(Math.hypot(nx - X, ny - Y) > .05) m.dir = dirTo(nx - X, ny - Y); m.x = nx / 1.5; m.y = ny / 1.5;
+      S.tobj.trail = [...(S.tobj.trail || []), {x: nx, y: ny + .5, at: t}]; if(Math.random() < .3) addFx({col: '#ffffff', x: nx, y: ny, vx: rand(-10, 10), vy: rand(-12, -4), life: .4});
+      return e < 7.5; },
+    every(S, t){ S.tobj.trail = (S.tobj.trail || []).filter(o => t - o.at < 4); },
+    under(S, c, t){ const [cx, cy, rx, ry] = S.geo.lake, f = S.tobj.frost;
+      if(f && t - f < 2.2){ const e = (t - f) / 2.2; c.save(); c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, 7); c.clip(); ptSoft(c, cx, cy, rx * 1.2, ry * 1.2, '220,250,255', .5 * (1 - e)); c.restore(); ptRingE(c, cx, cy, rx * (.2 + .8 * e), ry * (.2 + .8 * e), `rgba(255,255,255,${(.9 * (1 - e)).toFixed(2)})`, 1.4); }
+      const T = S.tobj.trail || []; c.lineCap = 'round'; for(let i = 1; i < T.length; i++){ const p = T[i - 1], q = T[i]; if(Math.hypot(q.x - p.x, q.y - p.y) > 8) continue;
+        c.strokeStyle = `rgba(255,255,255,${(.9 * (1 - (t - q.at) / 4)).toFixed(2)})`; c.lineWidth = 1.2; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(q.x, q.y); c.stroke(); } },
+    glows(S, t){ const st = S.acts.skate; return st && st.stage === 'frost' && SCENE.mons.includes(st.m) ? [[st.m.x * 1.5, st.m.y * 1.5 - 8, 24 + 3 * Math.sin(t * 6), '170,240,255', .6]] : []; }},
+  // Fire (Snow): walks up to a snowman the Pokémon built and breathes fire on it; it melts into a steaming puddle
+  melt: {id: 'melt', type: 'Fire', gap: [9, 13],
+    need(S){ return S.built.some(b => !b.melt); },
+    start(S, m, t){ for(const b of S.built.filter(b => !b.melt).sort(() => Math.random() - .5)) for(const sx of [-1, 1]){ const st = {m, stage: 'go', b, sx}; if(goPx(m, b.x * 1.5 + sx * 22, b.y * 1.5, st)) return st; } return null; },
+    step(S, st, t){ const m = st.m, b = st.b;
+      if(!S.built.includes(b) || (b.melt && st.stage === 'go')) return false;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'breathe'; st.at = t; st.last = t; faceX(m, b.x); holdAct(m, animOf(m, ['Shoot', 'Attack', 'Charge'])); return true; }
+      if(st.stage === 'breathe'){ breatheFire(m, -st.sx, Math.min(.1, t - st.last), 24); st.last = t; if(t - st.at < 1.3) return true;
+        st.stage = 'steam'; st.at = t; b.melt = t; S.tobj.puddles = [...(S.tobj.puddles || []), {x: b.x * 1.5, y: b.y * 1.5, at: t}].slice(-3); return true; }
+      return t - st.at < 2.5; },
+    every(S, t){ S.tobj.puddles = (S.tobj.puddles || []).filter(o => t - o.at < 10); },
+    under(S, c, t){ (S.tobj.puddles || []).forEach(o => { const a = fadeIO(t, o.at, 10, 3); c.globalAlpha = a; c.fillStyle = '#9cc4e4'; c.beginPath(); c.ellipse(o.x, o.y, 8, 2.4, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(Math.round(o.x - 4), Math.round(o.y - 1), 4, .8); c.globalAlpha = 1; }); },
+    over(S, c, t){ (S.tobj.puddles || []).forEach(o => { const e = t - o.at; if(e > 3) return; for(let i = 0; i < 5; i++){ const p = (e * .6 + i / 5) % 1; softBlob(c, o.x + (i - 2) * 3 + p * 3, o.y - 4 - p * 24, 3 + p * 8, 2.4 + p * 6, '236,240,250', .5 * Math.sin(p * Math.PI) * Math.min(1, (3 - e) / 1.2)); } }); }},
 };
 // the first ten scenes, each with its type activities, taking turns
 function addTypeActs(S, list){
@@ -6519,7 +6582,7 @@ function addTypeActs(S, list){
   S.lights = function(t){ return [...(lights ? lights.call(this, t) : []), ...list.flatMap(A => A.glows ? A.glows(this, t) : [])]; };
 }
 [['meadow', ['picnic', 'pollen', 'ring']], ['forest', ['sapling', 'kicks', 'seek']], ['beach', ['doodle', 'sculpt']], ['sunset', ['cairn']], ['night', ['swarm']],
- ['port', ['crates', 'tow']], ['rain', ['umbrella', 'lightning', 'freeze', 'mud']], ['arena', ['boards', 'drum', 'braziers', 'lift']], ['volcano', ['stomp', 'cool']]].forEach(([k, ids]) => addTypeActs(SCENERY[k], ids.map(id => TACT[id])));
+ ['port', ['crates', 'tow']], ['rain', ['umbrella', 'lightning', 'freeze', 'mud']], ['arena', ['boards', 'drum', 'braziers', 'lift']], ['volcano', ['stomp', 'cool']], ['snow', ['skate', 'melt']]].forEach(([k, ids]) => addTypeActs(SCENERY[k], ids.map(id => TACT[id])));
 
 // ----- the Pokémon -----
 const SCENE = {mons: [], bg: 'meadow', clock: 0, running: false, last: 0, glow: true, frameMs: 1000 / 60, frames: 0, prints: [], fx: []};

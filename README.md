@@ -459,7 +459,7 @@ random team and scene; changing one keeps the other.
 | Beach | Rolling waves, a palm tree, towel, bucket, shells and starfish, plus a beach ball |
 | Hills | A big sun behind layered hills, a windmill, a fence line, birds flying home and swaying grass |
 | Camp | Stars, a full moon, fireflies and a flickering campfire in a night forest |
-| Snow | Falling snow, mountains, pines, a frozen pond and a snowman, plus the little snowmen the Pokémon build |
+| Snow | A frozen lake at night under teal curtains of northern lights: dark mountains run down to the snowfield, the big lake in the bottom left mirrors the lights, stars twinkle, frosted pines (snow on their tips) drop clumps of snow, a snowman in a red scarf and black hat stands on the right bank, and snow falls over it all, plus the little snowmen the Pokémon build |
 | Cave | A crystal cave that fades slowly between cool blue and a mossy mint-mushroom cave, with glowing cracks in the roof, a few stalactites, clumps of glowing mushrooms and a dripping pool |
 | Port | A tropical pier: a plank deck along the front over clear turquoise water, with light rippling over the sand below, low hazy islands far out, a sailboat drifting along the horizon, red buoys, a rowing boat, gulls, a life ring, a rope coil and a waving flag |
 | Volcano | A night eruption: lava bombs from the crater and three vents, two lava pools and clusters of basalt columns. Every 12 to 18 seconds the cone erupts: the scene shakes, lava bombs arc down and land glowing, lava runs down the cone and everyone hops |
@@ -475,7 +475,7 @@ random team and scene; changing one keeps the other.
 - Each picks its next move at random: walk, stand, nap (with floating z's) or
   another action its sprite has. Now and then two face each other. Tap a
   Pokémon to make it react.
-- They walk around things (log, palm, pines, snowman, pond, campfire,
+- They walk around things (log, palm, pines, snowman, lake, pond, campfire,
   crystals, pool, rope, flag, basalt columns, vents), never
   through them. They keep their distance from each other and mostly avoid
   walking through each other's paths.
@@ -485,7 +485,7 @@ random team and scene; changing one keeps the other.
   while flying). Ice types' prints in the snow glitter blue.
 - In the Snow, every 15 to 20 seconds one Pokémon pushes a snowball across
   the field. It grows as it rolls and leaves a track, then becomes a small
-  snowman where it stops. Two stand at most; when a third is built the
+  snowman (no scarf or hat) where it stops. Two stand at most; when a third is built the
   oldest melts away.
 - **Beach activity:** every 20 to 30 seconds two Pokémon on the sand bat a beach ball back and forth six times, each playing its
   attack animation, then one misses and the ball bounces away.
@@ -521,7 +521,7 @@ random team and scene; changing one keeps the other.
 - These activities are run by each scene's `tick()`, using the
   `----- activity kit -----` block of the template's script. A Pokémon busy
   with one can't be tapped or pulled away.
-- **Ice types** skate on the Snow's frozen pond (no one else goes on it):
+- **Ice types** skate on the Snow's frozen lake (no one else goes on it):
   they speed up, then coast to a stop, leaving skate marks, and now and then
   spin on the spot.
 - In the Arena, every few seconds two of them rush into the ring and spar:
@@ -566,6 +566,11 @@ random team and scene; changing one keeps the other.
     crystals crackle and everyone jumps. A Poison type stomps up clouds of
     glowing spores, the mushrooms puff out spores of their own and anyone
     close by backs away. One activity runs at a time.
+  - **Snow:** an Ice type glides out onto the lake and breathes frost over it:
+    a ring of frost sweeps across the ice and everyone near hops, then it
+    skates figure-eights for a few seconds, leaving white trails. A Fire type
+    walks up to a snowman the Pokémon built and breathes fire on it; it melts
+    into a steaming puddle that soaks away.
   - **Port:** a Psychic type floats crates out of thin air into stacks. A
     Water type swims out to the rowing boat and tows it across to its other
     mooring, leaving a wake (it can start from the deck or the water).
@@ -591,7 +596,7 @@ random team and scene; changing one keeps the other.
   ground shapes stretch (the Swamp's pool and island, the Peak's pit, the
   Pond's pond and stream, the Volcano's big lava pool, paths, fences), and props
   keep their size but move apart (`sp(x)` in canvas px, `spU(x)` in units;
-  `K` is the stretch). On the Port the buoys, the rowing boat's moorings, the rope and the flag move apart and the deck gains posts, with two more buoys and more islands on the widest screens. On the Shrine the hokora stays in the middle while its
+  `K` is the stretch). On the Snow the lake stays in the bottom-left corner and widens a little, the pines and the snowman move apart, and the widest screens gain three more pines and two more mountains. On the Port the buoys, the rowing boat's moorings, the rope and the flag move apart and the deck gains posts, with two more buoys and more islands on the widest screens. On the Shrine the hokora stays in the middle while its
   two lanterns move apart and the big maple moves out to the side; on the Peak
   two hazier spires stand in the gap between the four. More props appear as
   the width passes 470, 520, 580, 640 and 700 (`spreadPts` and `roomFor`). Past
