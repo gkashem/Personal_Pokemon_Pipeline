@@ -4563,21 +4563,64 @@ const ART = (() => {
     for(let y = 103; y < 108; y++) for(let x = XL; x < XR; x++) if(y > pvSTop(x) + 1 && bay(x, y) < (y - 102) * 2.6) R6(c, x, y, 1, 1, '#5e5474');   // blend into the ground's gradient
     for(let y = 104; y < 180; y++) for(let x = XL; x < XR; x++){ if(y < pvSTop(x) + 3 || inE(x, y, 200, 136, 100 * K, 24) || (Math.abs(x - sp(60)) < 40 && y > 146)) continue; const n = nz(x * .09, y * .3, 7);
       if(n > 1 && bay(x, y) < (n - 1) * 22) R6(c, x, y, 1, 1, '#72688a'); else if(n < -1.1 && bay(x, y) < (-1.1 - n) * 22) R6(c, x, y, 1, 1, '#5c5276'); } }
-  // the pit (it widens with the scene on wide screens, by K)
-  function pvCraterSmooth(c){ const R = ['#8a80a4', '#7a7094', '#6a6086', '#5a5274', '#4a4262', '#3a3450', '#2e2846', '#241e38'];
-    for(let y = 115; y < 158; y++) for(let x = Math.floor(200 - 98 * K); x < Math.ceil(200 + 99 * K); x++){ const kk = ((x - 200) / (96 * K)) ** 2 + ((y - 136) / 20) ** 2; if(kk > 1) continue;
-      const u = ((x - 200) / (88 * K)) ** 2 + ((y - 140.5) / 15.5) ** 2, v = Math.min(1, Math.max(0, (kk - .5) / .5)); let idx;
-      if(u >= 1) idx = y < 139 ? 3.2 - v * 2.4 : 2.2 + (1 - v) * 1.4;   // the lit far wall, and the near lip
-      else idx = 3.4 + (1 - u) * 4;   // the pit, deepening to its centre
-      R6(c, x, y, 1, 1, pvRamp(R, idx, x, y)); }
-    for(let k = 0, n = Math.round(160 * K); k <= n; k++){ const an = Math.PI + k / n * Math.PI; R6(c, 200 + Math.cos(an) * 95.5 * K, 136 + Math.sin(an) * 19.6, 1, 1, '#9a90b4'); }   // a soft lit edge along the back
-    for(let k = 0, n = Math.round(160 * K); k <= n; k += 2){ const an = k / n * Math.PI; R6(c, 200 + Math.cos(an) * 92 * K, 136 + Math.sin(an) * 18, 1, 1, '#4a4262'); }
+  // the pit (it widens with the scene on wide screens, by K): a deep shaft in rock layers. Each depth is a ring a little
+  // lower, narrower and darker than the last, and a pixel shows the deepest ring that covers it, so the far wall drops from
+  // the rim in ledges and cracks and fades into a black void with no bottom. The island and causeway stay as they were.
+  const PIT = {D: 60, band: 7, f: d => 1 - d / 60 * .14, s: d => d * .46};
+  const PIT_RAMP = [[0, '#6c6492'], [.14, '#4c446c'], [.32, '#2e2848'], [.52, '#16132a'], [.72, '#06050e'], [.88, '#000000'], [1, '#000000']].map(([k, h]) => [k, hex(h)]);
+  const pitRamp = t => { for(let i = 1; i < PIT_RAMP.length; i++) if(t <= PIT_RAMP[i][0]){ const [k0, a] = PIT_RAMP[i - 1], [k1, b] = PIT_RAMP[i], u = (t - k0) / (k1 - k0); return a.map((v, j) => v + (b[j] - v) * u); } return [0, 0, 0]; };
+  const pitJit = (a, b) => { const sd = b * 1.7; return 1 + .06 * (.5 * Math.sin(3 * a + sd) + .3 * Math.sin(7 * a + sd * 2.3) + .2 * Math.sin(13 * a + sd * 1.7)); };   // each ledge's rough edge
+  const pitSide = u => u < .3 ? .7 + u / .3 * .45 : u < .6 ? 1.15 - (u - .3) / .3 * .15 : 1 - (u - .6) / .4 * .45;   // lit from the left, shaded to the right
+  const pitVoid = () => ({x: 200, y: 136 + PIT.s(PIT.D), rx: 96 * K * PIT.f(PIT.D), ry: 20 * PIT.f(PIT.D)});
+  const pitClip = (c, grow = 0) => { c.beginPath(); c.ellipse(200, 136, 96 * K + grow, 20 + grow, 0, 0, Math.PI * 2); c.clip(); };
+  function pvCraterSmooth(c){ const RX = 96 * K, RY = 20, CX = 200, CY = 136, D = PIT.D;
+    c.fillStyle = '#665c82'; disc(c, CX, CY + 1, RX + 5, RY + 4); c.fillStyle = '#786e94'; disc(c, CX, CY, RX + 4, RY + 3);   // a raised lip round it
+    for(let y = CY - RY - 1; y <= CY + RY + 1; y++) for(let x = Math.floor(CX - RX - 1); x <= Math.ceil(CX + RX + 1); x++){ if(((x + .5 - CX) / RX) ** 2 + ((y + .5 - CY) / RY) ** 2 >= 1) continue;
+      let d = D; for(; d > 0; d -= .5){ const f = PIT.f(d), nx = (x + .5 - CX) / (RX * f), ny = (y + .5 - CY - PIT.s(d)) / (RY * f); if(Math.hypot(nx, ny) < pitJit(Math.atan2(ny, nx), Math.floor(d / PIT.band))) break; }
+      const u = (d % PIT.band) / PIT.band, f = PIT.f(d), k = (u < .14 ? 1.6 : 1 - u * .4) * pitSide((x + .5 - (CX - RX * f)) / (2 * RX * f)) * (.95 + hash(x, y) * .1);
+      R6(c, x, y, 1, 1, rgb(pitRamp(d / D).map(v => v * k))); }
+    c.save(); pitClip(c);
+    for(let i = 0, n = Math.round(13 * K); i < n; i++){ const a = Math.PI * 1.5 + (hash(i, 5) - .5) * 2.3, dm = D * (.28 + hash(i, 7) * .4), col = `rgba(0,0,0,${(.35 + hash(i, 6) * .3).toFixed(2)})`;   // cracks down the far wall
+      for(let d = 0; d <= dm; d += 1){ const f = PIT.f(d); R6(c, CX + Math.cos(a) * RX * f + (hash(i, d) - .5) * 1.8, CY + PIT.s(d) + Math.sin(a) * RY * f + 1, 1, 1, col); } }
+    softBlob(c, CX, CY - RY + 5, 86 * K, 10, '120,136,255', .14);   // the blue braziers light the top of the far wall
+    const v = pitVoid(); softBlob(c, v.x, v.y, v.rx * 1.35, v.ry * 1.5, '0,0,0', .9);
+    softBlob(c, 201, 128, 12, 10, '0,0,0', .55);   // the causeway's shadow down the wall
+    c.restore();
+    for(let k = 0, n = Math.round(200 * K); k <= n; k++){ const an = Math.PI + k / n * Math.PI; R6(c, CX + Math.cos(an) * (RX - .5), CY + Math.sin(an) * (RY - .5), 1, 1, '#958bb4'); }   // the lit back edge
+    for(let k = 0, n = Math.round(200 * K); k <= n; k++){ const an = k / n * Math.PI, cs = Math.cos(an), sn = Math.sin(an);   // the near edge: a pale lip, then a sharp dark cut
+      R6(c, CX + cs * (RX + .5), CY + sn * (RY + .5), 1, 1, '#a49ac2'); R6(c, CX + cs * (RX - 1.5), CY + sn * (RY - 1.5), 1, 1, '#0a0814'); R6(c, CX + cs * (RX - 2.5), CY + sn * (RY - 2.5), 1, 1, 'rgba(0,0,0,.6)'); }
+    for(let i = 0, n = Math.round(26 * K); i < n; i++){ const a = hash(i, 91) * Math.PI * 2, r = 1.4 + hash(91, i) * 2.2, x = CX + Math.cos(a) * (RX + 4 + hash(i, 92) * 5), y = CY + Math.sin(a) * (RY + 3.5 + hash(i, 92) * 3);   // loose stones on the lip
+      if(Math.abs(x - CX) < 9 && y < CY) continue; c.fillStyle = 'rgba(0,0,0,.3)'; disc(c, x + .5, y + .8, r + .4, r * .5); c.fillStyle = '#5e5476'; disc(c, x, y, r, r * .62); c.fillStyle = '#9a90b6'; disc(c, x - r * .3, y - r * .25, r * .5, r * .28); }
+    c.fillStyle = '#1e1a30'; c.fillRect(194, 133, 13, 4);   // the causeway's underside
+    pvIsle(c); }
+  // the causeway and the island (also kept on their own, to draw back over the pit's glow, mist and falling pebbles)
+  function pvIsle(c){
     for(let y = 111; y <= 134; y++){ const f = (y - 111) / 23; for(let x = 194; x <= 206; x++) R6(c, x, y, 1, 1, x === 194 ? '#8a80a4' : x >= 205 ? (x === 206 ? '#4a4262' : '#5a5274') : bay(x, y) < f * 9 ? '#6a6086' : '#74698e'); }
-    c.fillStyle = 'rgba(20,16,36,.3)'; c.fillRect(207, 114, 2, 21);   // the causeway's shadow on the pit
     const I = ['#7a7094', '#6e6484', '#5e5474', '#544a6a'], SD = ['#5a5274', '#4a4262', '#3a3450', '#2e2846'];
     for(let y = 129; y <= 150; y++) for(let x = 170; x <= 230; x++){ const kt = ((x - 200) / 26) ** 2 + ((y - 138) / 8) ** 2, ks = ((x - 200) / 28) ** 2 + ((y - 141) / 8.5) ** 2;
       if(kt <= 1) R6(c, x, y, 1, 1, kt > .84 && y < 138 ? '#8a80a4' : pvRamp(I, 1.2 + ((x - 200) / 26) * .7 + ((y - 138) / 8) * .6, x, y));
       else if(ks <= 1) R6(c, x, y, 1, 1, pvRamp(SD, .8 + ((x - 200) / 28) * .8 + ((y - 141) / 8.5) * .9, x, y)); } }
+  let pkIs = null;
+  const pkIsle = () => pkIs || (pkIs = (() => { const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'); pvIsle(g); pvDaisSmooth(g); return cv; })());
+  // inside the pit each frame: a dim glow pulsing far down (it flares on a roar), a thin layer of mist part way down,
+  // and pebbles that fall off the rim and vanish into the dark. Then the island goes back over them.
+  let pkPeb = [], pkPebAt = 0, pkPebRoar = null;
+  function pvPitAnim(c, t, roar){ const RX = 96 * K, v = pitVoid(), s = pkSurge(t, roar);
+    const drop = delay => { for(let i = 0; i < 9; i++){ const a = Math.PI * 1.5 + rand(-1.1, 1.1), x = 200 + Math.cos(a) * RX * .98; if(Math.abs(x - 200) < 16) continue; pkPeb.push({x, y: 136 + Math.sin(a) * 19.6, at: t + delay, life: rand(1.3, 1.7), r: rand(.9, 1.5)}); return; } };
+    if(t < pkPebAt - 10) pkPebAt = t;
+    if(t > pkPebAt){ pkPebAt = t + rand(2.5, 5); drop(0); }
+    if(roar !== pkPebRoar && t - roar > .3 && t - roar < 1){ pkPebRoar = roar; for(let i = 0; i < 5; i++) drop(rand(0, .6)); }
+    pkPeb = pkPeb.filter(p => t - p.at < p.life && t >= p.at - 1);
+    c.save(); pitClip(c, 1);
+    glow(c, v.x, v.y + 2, v.rx * .8 + s * 30, '80,70,220', .025 + .045 * (.5 + .5 * Math.sin(t * Math.PI * 2 / 7)) + s * .35);
+    const md = PIT.D * .38, my = 136 + PIT.s(md) - 20 * PIT.f(md) * .55;
+    for(let i = 0, n = Math.round(4 * K); i < n; i++){ const w = 140 * K, x = 200 - w / 2 + ((hash(i, 3) * w + t * (3 + i % 4)) % w); softBlob(c, x, my + i % 2, 38, 3.2, '170,160,220', .16); }
+    pkPeb.forEach(p => { const e = t - p.at; if(e < 0) return; const u = e / p.life, y = p.y + 30 * u * u, x = p.x + (200 - p.x) * .05 * u, r = p.r * (1 - u * .75), a = 1 - u;
+      if(e < .3) softBlob(c, p.x, p.y - 1, 4, 2, '200,190,230', .4 * (1 - e / .3)); c.fillStyle = `rgba(${Math.round(150 * a)},${Math.round(140 * a)},${Math.round(180 * a)},${Math.min(1, a * 1.4).toFixed(2)})`; c.beginPath(); c.ellipse(x, y, r, r, 0, 0, Math.PI * 2); c.fill(); });
+    c.restore(); c.drawImage(pkIsle(), 0, 0);
+    // faint blue sparks drift up out of the dark (a rush of them after a roar)
+    for(let i = 0, n = Math.round(16 * K + 30 * s); i < n; i++){ const p = (t * (.07 + hash(i, 71) * .06 + s * .2) + hash(71, i)) % 1, x = 200 + (hash(i, 72) - .5) * v.rx * 1.6 + Math.sin(t * 1.5 + i) * 4, y = v.y - p * 96;
+      R6(c, x, y, 1, 1, `rgba(150,175,255,${(Math.sin(p * Math.PI) * .75).toFixed(2)})`); } }
   function pvDaisSmooth(c){ c.fillStyle = 'rgba(0,0,0,.22)'; disc(c, 202, 141, 22, 5); const T = ['#a8a0c4', '#9a90b4', '#8a80a4', '#7a7094', '#6a6086'], SD = ['#5e5474', '#4a4262', '#3a3450'];
     for(let y = 132; y <= 145; y++) for(let x = 178; x <= 222; x++){ const kt = ((x - 200) / 19) ** 2 + ((y - 137.5) / 4) ** 2, ks = ((x - 200) / 20) ** 2 + ((y - 139.6) / 4.6) ** 2;
       if(kt <= 1) R6(c, x, y, 1, 1, kt > .8 && y < 137.5 ? T[0] : pvRamp(T, 1.8 + ((x - 200) / 19) * 1.2 + ((y - 137.5) / 4) * .7, x, y));
@@ -4687,7 +4730,7 @@ const ART = (() => {
   const pkFk = (t, x) => .5 + .25 * Math.sin(t * 9.1 + x) + .15 * Math.sin(t * 13.7);
   // each frame, under everyone: the spires' mist and glows, steam, the storm, the dais runes, and the braziers' light on the ground
   function pkAnim(c, t, roar, ox){ SP0 = -ox; SPW = W + 2 * ox; const S = {roar};
-    pvSpireAnim(c, t, S, PK_SP, PK_SPA, PK_WIND); pvSteam(c, t, 160, 144, PK_WIND, false); pvSteam(c, t + 2.5, 240, 142, PK_WIND, false); pvLife(c, t, 'storm', TUFTS.map(([x, y]) => [sp(x), y])); runeRing(c, 200, 138, roarK(t, S));
+    pvSpireAnim(c, t, S, PK_SP, PK_SPA, PK_WIND); pvPitAnim(c, t, roar); pvSteam(c, t, 160, 144, PK_WIND, false); pvSteam(c, t + 2.5, 240, 142, PK_WIND, false); pvLife(c, t, 'storm', TUFTS.map(([x, y]) => [sp(x), y])); runeRing(c, 200, 138, roarK(t, S));
     const s = pkSurge(t, roar); const F = pkFires(); [...F.braz, ...F.pits].forEach(([x, y]) => { c.save(); c.translate(x, y); c.scale(1, .28); glow(c, 0, 0, 20 + 12 * s, '120,170,255', .16 + .06 * pkFk(t, x) + .24 * s); c.restore(); });
     [180, 220].forEach(x => { const fk = .5 + .25 * Math.sin(t * 9.1 + x) + .15 * Math.sin(t * 13.7); c.save(); c.translate(x, 106); c.scale(1, .28); glow(c, 0, 0, 30 + 16 * s, '120,170,255', .2 + .08 * fk + .3 * s); c.restore(); }); }
   // the props, sorted by y: the dragon pillar, braziers, columns (some flying torn banners), the fallen drums,

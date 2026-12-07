@@ -466,7 +466,7 @@ random team and scene; changing one keeps the other.
 | Pond | A woodland pond in a thunderstorm: dark clouds, heavy slanted rain and lightning flickering in the clouds, a wooden shelter whose gutter pours rainwater, two lit lamp posts, a stream running into the pond, and puddles and rain rings |
 | Arena | An evening dojo: dusk through high paper windows, a raised tatami ring, a crowd in silhouette on two balconies, camera flashes, paper lanterns, banners, braziers, a big drum, a weapon rack and potted plants |
 | Graveyard | A churchyard on a foggy full-moon night: a dirt path winds in through the gate past a weeping willow, an old well and two bare trees, between gravestones and lanterns; a ruined chapel stands on the hill behind, fog rolls between the stones and two will-o'-wisps wander |
-| Peak | A stormy old battlefield on a summit above a sea of clouds: broken columns round a smooth steaming crater, an island dais, a dragon pillar and two blue flames in iron braziers, more blue fires (braziers by both stairways, torches on four columns, two stone fire pits and a beacon on each spire), under four carved rock spires (a ruined watchtower, a stairway, a dragon head and claw marks), with a half-buried dragon skull, spears, shields, a war standard, mist and wind |
+| Peak | A stormy old battlefield on a summit above a sea of clouds: broken columns round a deep pit (its far wall drops in rock ledges and cracks into a black void, with mist part way down, steam and faint blue sparks rising, a dim glow pulsing far below and pebbles now and then falling off the rim), an island dais on a causeway, a dragon pillar and two blue flames in iron braziers, more blue fires (braziers by both stairways, torches on four columns, two stone fire pits and a beacon on each spire), under four carved rock spires (a ruined watchtower, a stairway, a dragon head and claw marks), with a half-buried dragon skull, spears, shields, a war standard, mist and wind |
 | Swamp | One big island in a murky olive bog under a dark sky: cypress trees with hanging moss in the channels, a hut on stilts with a canoe, lanterns and crates, and drifting mist |
 | Shrine | A forest clearing in golden autumn, carpeted in fallen leaves, at the roots of a giant roped tree: stepping stones to a small stone shrine, a water basin, prayer plaques, paper charms, a great golden maple, stone lanterns, a bell, and shafts of light |
 | Quarry | A busy working quarry in a golden dust storm: a timber-framed mine tunnel with scaffolding on the cut rock face, a tall derrick swinging a cut block, a stone saw, stacks of cut stone, crates and timber, a spoil heap, three boulders, and dust and grit blowing across |
@@ -628,7 +628,8 @@ random team and scene; changing one keeps the other.
   Shockwaves ring out, pebbles fall, the clouds below are pushed back,
   every blue fire (braziers, column torches, fire pits and spire beacons)
   bursts up to three times its height, the
-  runes on the dais and the carved dragon's eye flare, and everyone else jumps.
+  runes on the dais and the carved dragon's eye flare, a glow rises out of the
+  pit with a rush of blue sparks, stones fall in, and everyone else jumps.
 - **Swamp:** Water types swim in the channels and Ghost types hover over
   them. A Water type swims a stretch of the loop round the island: rings
   spread behind it, the lily pads bob and the canoe rocks as it passes. A
