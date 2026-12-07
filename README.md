@@ -682,7 +682,20 @@ random team and scene; changing one keeps the other.
   flutter, the maple sways, the lanterns flare and everyone hops. A Fairy
   type twirls in sparkles: flowers bloom round it and along the stepping
   stones, the maple's leaves light up, the stone lanterns glow pink and a
-  rainbow arcs over.
+  rainbow arcs over. The activities take turns (one at a time). A Ghost
+  type stands before the roped tree: the clearing dims, the lanterns
+  flicker blue, three wisps float out of it and circle the tree while the
+  prayer plaques rattle and everyone jumps, then the wisps sink into the
+  shrine. A Water type ladles water at the basin and it brims over: a
+  shiny stream runs down to the front with leaves floating on it, and two
+  friends come to drink. A Flying type flies up into a maple and shakes it:
+  the leaves pour down and stay on the ground a while, up to three others
+  run under it and each gets a leaf on its head. An Ice type spreads frost
+  across the leaf carpet from where it stands: the basin freezes over,
+  everyone's breath puffs white, someone slips, and then it all thaws. A
+  Dark type brings on dusk: the light shafts fade, the clearing turns deep
+  orange, then violet, the lanterns and the shrine glow, fireflies come
+  out and the others fall asleep until the light comes back.
 - **Quarry:** a Ground type digs down and a bulge races under the floor,
   leaving a ridge, until it bursts up somewhere else, throwing up a cloud of
   dust where it dives in and where it comes out. A Rock type headbutts a
