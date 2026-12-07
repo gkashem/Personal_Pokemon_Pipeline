@@ -651,6 +651,21 @@ random team and scene; changing one keeps the other.
   bursts up to three times its height, the
   runes on the dais and the carved dragon's eye flare, a glow rises out of the
   pit with a rush of blue sparks, stones fall in, and everyone else jumps.
+  The type activities take turns (one at a time). An Electric type calls
+  the storm: the sky darkens, lightning strikes each spire beacon and then
+  the orb on the dragon pillar, the last flash lights the pit far deeper
+  than usual, the ground shakes and everyone jumps. An Ice type breathes an
+  icy wind over the pit from the near rim: the steam freezes into ice
+  crystals that sparkle as they fall into the dark, and frost creeps all
+  the way round the rim before it melts. A Steel type rallies the arms: the
+  nearest spears and shields lift, fly to it and land upright in a ring
+  with a clang, then clatter back to where they lay. A Rock type stamps on
+  the far rim and jagged stones burst up round the back of the pit, then
+  crack and crumble into the dark. A Psychic type stands at the near rim
+  with glowing eyes while rings of pink light sink down the pit wall. A
+  Fire type breathes into a brazier and its blue fire burns orange; a spark
+  leaps over the dragon pillar (or across the stairway) to light its
+  partner, and about six seconds later both flicker back to blue.
 - **Swamp:** Water types swim in the channels and Ghost types hover over
   them. A Water type swims a stretch of the loop round the island: rings
   spread behind it, the lily pads bob and the canoe rocks as it passes. A
