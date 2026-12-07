@@ -459,7 +459,7 @@ random team and scene; changing one keeps the other.
 | Beach | Rolling waves, a palm tree, towel, bucket, shells and starfish, plus a beach ball |
 | Hills | A big sun behind layered hills, a windmill, a fence line, birds flying home and swaying grass |
 | Camp | Stars, a full moon, fireflies and a flickering campfire in a night forest |
-| Snow | A frozen lake at night under teal curtains of northern lights: dark mountains run down to the snowfield, the big lake in the bottom left mirrors the lights, stars twinkle, frosted pines (snow on their tips) drop clumps of snow, a snowman in a red scarf and black hat stands on the right bank, and snow falls over it all, plus the little snowmen the Pokémon build |
+| Snow | A frozen lake at night under teal curtains of northern lights: dark mountains run down to the snowfield, the big lake in the bottom left mirrors the lights, stars twinkle, frosted pines (snow on their tips) drop clumps of snow, a dark brown rail fence runs along the back right, a snowman in a red scarf and black hat stands on the right bank, and snow falls over it all, plus the little snowmen the Pokémon build |
 | Cave | A crystal cave that fades slowly between cool blue and a mossy mint-mushroom cave, with glowing cracks in the roof, a few stalactites, clumps of glowing mushrooms and a dripping pool |
 | Port | A tropical pier: a plank deck along the front over clear turquoise water, with light rippling over the sand below, low hazy islands far out, a sailboat drifting along the horizon, red buoys, a rowing boat, gulls, a life ring, a rope coil and a waving flag |
 | Volcano | A night eruption: lava bombs from the crater and three vents, two lava pools and clusters of basalt columns. Every 12 to 18 seconds the cone erupts: the scene shakes, lava bombs arc down and land glowing, lava runs down the cone and everyone hops |
@@ -476,7 +476,7 @@ random team and scene; changing one keeps the other.
   another action its sprite has. Now and then two face each other. Tap a
   Pokémon to make it react.
 - They walk around things (log, palm, pines, snowman, lake, pond, campfire,
-  crystals, pool, rope, flag, basalt columns, vents), never
+  crystals, pool, rope, flag, fence, basalt columns, vents), never
   through them. They keep their distance from each other and mostly avoid
   walking through each other's paths.
 - At the Camp they often sit round the campfire.
@@ -596,7 +596,7 @@ random team and scene; changing one keeps the other.
   ground shapes stretch (the Swamp's pool and island, the Peak's pit, the
   Pond's pond and stream, the Volcano's big lava pool, paths, fences), and props
   keep their size but move apart (`sp(x)` in canvas px, `spU(x)` in units;
-  `K` is the stretch). On the Snow the lake stays in the bottom-left corner and widens a little, the pines and the snowman move apart, and the widest screens gain three more pines and two more mountains. On the Port the buoys, the rowing boat's moorings, the rope and the flag move apart and the deck gains posts, with two more buoys and more islands on the widest screens. On the Shrine the hokora stays in the middle while its
+  `K` is the stretch). On the Snow the lake stays in the bottom-left corner and widens a little, the pines and the snowman move apart, the fence at the back right grows longer, and the widest screens gain three more pines and two more mountains. On the Port the buoys, the rowing boat's moorings, the rope and the flag move apart and the deck gains posts, with two more buoys and more islands on the widest screens. On the Shrine the hokora stays in the middle while its
   two lanterns move apart and the big maple moves out to the side; on the Peak
   two hazier spires stand in the gap between the four. More props appear as
   the width passes 470, 520, 580, 640 and 700 (`spreadPts` and `roomFor`). Past
