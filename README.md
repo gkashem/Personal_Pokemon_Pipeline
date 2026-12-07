@@ -570,7 +570,21 @@ random team and scene; changing one keeps the other.
     a ring of frost sweeps across the ice and everyone near hops, then it
     skates figure-eights for a few seconds, leaving white trails. A Fire type
     walks up to a snowman the Pokémon built and breathes fire on it; it melts
-    into a steaming puddle that soaks away.
+    into a steaming puddle that soaks away. A Psychic type pulls on the
+    northern lights: they brighten, turn pink and violet (in the lake too) and
+    swirl down towards it. A Fairy type twirls and the snow falling round it
+    turns to pastel sparkles. A Fighting type kicks a pine; it shakes hard and
+    a clump of snow drops on the friend on its other side, who spins to shake
+    it off. A Ghost type drifts into the snowman in the red scarf, whose eyes
+    glow purple while it wobbles and looks about, then slips back out. A Dark
+    type hides behind a pine with only its red eyes showing, then leaps out
+    beside the nearest Pokémon in a burst of snow. A Dragon type roars: the
+    view shakes and a blizzard blows for a few seconds (slanting, streaking
+    snow, white gusts) while up to four friends huddle round it. A Poison type
+    breathes a purple mist that freezes into floating violet crystals, which
+    fall and shatter. A Ground type stomps three times at the lakeshore: the
+    view shakes, cracks shoot across the ice, any Ice type skating there spins,
+    and the cracks frost over.
   - **Port:** a Psychic type floats crates out of thin air into stacks. A
     Water type swims out to the rowing boat and tows it across to its other
     mooring, leaving a wake (it can start from the deck or the water).

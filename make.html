@@ -4040,8 +4040,10 @@ function snFence(c, x0, x1){ const n = Math.max(1, Math.round((x1 - x0) / 16)), 
   [.35, .72].forEach((f, j) => { c.strokeStyle = '#3e2616'; c.lineWidth = 1.1; c.beginPath(); c.moveTo(x0, y - h * f); c.lineTo(x1, y - h * f); c.stroke(); if(j){ c.strokeStyle = 'rgba(238,244,252,.9)'; c.lineWidth = .8; c.beginPath(); c.moveTo(x0, y - h * f - 1); c.lineTo(x1, y - h * f - 1); c.stroke(); } });
   pts.forEach(x => { const g = c.createLinearGradient(x - 1.5, 0, x + 1.5, 0); g.addColorStop(0, '#5a3a24'); g.addColorStop(1, '#2a180e'); c.fillStyle = g; c.fillRect(x - 1.3, y - h, 2.6, h);
     ptEll(c, x, y - h, 2, 1, '#eef4fc'); ptEll(c, x + 1, y, 3, .9, 'rgba(20,30,60,.35)'); }); }
-// northern lights hung in tall folded curtains (teal, blue and green), across the whole width; a is their strength
-function snAurora(c, t, a){ const x0 = -OX, x1 = 400 + OX, cols = ['80,255,190', '60,210,255', '150,255,160']; c.save(); c.globalCompositeOperation = 'lighter';
+// northern lights hung in tall folded curtains (teal, blue and green), across the whole width; a is their strength.
+// k (0 to 1) turns them pink and violet and brighter, while a Psychic type pulls them down
+function snAurora(c, t, a, k = 0){ const x0 = -OX, x1 = 400 + OX, cols = [[80, 255, 190], [60, 210, 255], [150, 255, 160]].map((c0, i) => c0.map((v, j) => Math.round(v + ([[255, 110, 200], [190, 120, 255], [255, 150, 230]][i][j] - v) * k)).join(','));
+  a *= 1 + .6 * k; c.save(); c.globalCompositeOperation = 'lighter';
   for(let b = 0; b < 3; b++) for(let x = x0 - 4; x < x1 + 4; x += 4){
     const base = 4 + b * 7 + Math.sin(x * .01 + t * .2 + b * 2) * 8, h = 52 + 18 * Math.sin(x * .017 + t * .25 + b),
       v = (.35 + .65 * Math.max(0, Math.sin(x * .16 + Math.sin(x * .03 + t * .5) * 3 + b))) * (.55 + .45 * Math.sin(x * .013 - t * .2 + b)), g = c.createLinearGradient(0, base, 0, base + h);
@@ -4064,24 +4066,32 @@ function snowPlan(c, XL, XR){ const W = XR - XL, h = cvHash, G = snowGeo();
   ptRingE(c, cx, cy, rx, ry, 'rgba(200,235,255,.6)', 1.2);
   for(let i = 0; i < 10; i++){ c.fillStyle = 'rgba(200,235,255,.25)'; c.fillRect(cx - rx * .75 + h(i, 9) * rx * 1.5, cy - ry * .6 + h(i, 8) * ry * 1.2, 10 + h(i, 7) * 22, .8); } }
 // the moving sky: twinkling stars and the lights, and the lights mirrored in the lake
-function snowAnim(c, t){ const w = 400 + 2 * OX, G = snowGeo();
+function snowAnim(c, t, k = 0){ const w = 400 + 2 * OX, G = snowGeo();
   for(let i = 0, n = Math.round(60 * w / 400); i < n; i++){ const a = .4 + .4 * Math.sin(t * (1 + cvHash(i, 3) * 2) + i * 3); c.fillStyle = `rgba(235,240,255,${a.toFixed(2)})`; const s = cvHash(i, 7) < .12 ? 1.4 : .8; c.fillRect(-OX + cvHash(i, 4) * w, cvHash(i, 5) * 90, s, s); }
-  snAurora(c, t, 1);
-  const [cx, cy, rx, ry] = G.lake; c.save(); c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, 7); c.clip(); c.translate(0, 178); c.scale(1, -.84); snAurora(c, t, .5); c.restore();
+  snAurora(c, t, 1, k);
+  const [cx, cy, rx, ry] = G.lake; c.save(); c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, 7); c.clip(); c.translate(0, 178); c.scale(1, -.84); snAurora(c, t, .5, k); c.restore();
   ptSoft(c, cx, cy, rx, ry * .8, '90,255,190', .06 + .03 * Math.sin(t * .6)); }
 // a frosted pine: snow on its tip only (x, y = its foot); shake rocks it after it drops a clump
 function snPine(c, x, y, s, shake){ ptSoft(c, x + 2, y, 14 * s, 3 * s, '20,30,60', .35); c.fillStyle = '#4a3424'; c.fillRect(x - 1.4 * s, y - 7 * s, 2.8 * s, 7 * s);
   let tip; for(let k = 0; k < 4; k++){ const w = (26 - 5 * k) * s, hh = 15 * s, ty = y - 5 * s - k * 9 * s, bx = x + shake * k * .5, tx = x + shake * (k + 1) * .5, g = c.createLinearGradient(bx - w / 2, 0, bx + w / 2, 0);
     g.addColorStop(0, '#2e5a5c'); g.addColorStop(.55, '#24484a'); g.addColorStop(1, '#162e30'); c.fillStyle = g; c.beginPath(); c.moveTo(bx - w / 2, ty); c.lineTo(bx + w / 2, ty); c.lineTo(tx, ty - hh); c.closePath(); c.fill(); tip = [tx, ty - hh, w, hh]; }
   const [tx, ty, w, hh] = tip; c.fillStyle = '#eef4fc'; c.beginPath(); c.moveTo(tx, ty - .6); c.lineTo(tx - w * .24, ty + hh * .42); c.quadraticCurveTo(tx, ty + hh * .3, tx + w * .22, ty + hh * .4); c.closePath(); c.fill(); }
-// the snowman on the right bank, in a red scarf and a black hat (x, y = its foot)
-function snSnowman(c, x, y){ ptSoft(c, x + 2, y, 12, 3, '30,40,80', .35);
+// the snowman on the right bank, in a red scarf and a black hat (x, y = its foot); k (0 to 1) = a Ghost type
+// is inside it: it wobbles, its eyes glow purple and it looks from side to side
+function snSnowman(c, x, y, k = 0, t = 0){ ptSoft(c, x + 2, y, 12, 3, '30,40,80', .35); const lx = Math.round(k * Math.sin(t * 2.5) * 1.5);
+  c.save(); if(k > 0){ c.translate(x, y); c.rotate(k * Math.sin(t * 7) * .08); c.translate(-x, -y); }
   [[0, 7.5], [-11, 5.8], [-20, 4.2]].forEach(([dy, r]) => { const cy = y + dy - r, g = c.createRadialGradient(x - r * .4, cy - r * .4, 0, x, cy, r * 1.2); g.addColorStop(0, '#ffffff'); g.addColorStop(.7, '#e8eef8'); g.addColorStop(1, '#b8c8e0'); c.fillStyle = g; c.beginPath(); c.arc(x, cy, r, 0, 7); c.fill(); });
   c.fillStyle = '#d83a3a'; c.fillRect(x - 4.5, y - 21.5, 9, 2); c.fillRect(x + 2, y - 21, 2, 5);
   c.fillStyle = '#16161c'; c.fillRect(x - 5.5, y - 32, 11, 1.6); c.fillRect(x - 3.6, y - 39, 7.2, 7.2); c.fillStyle = '#3a3a46'; c.fillRect(x - 3.6, y - 34, 7.2, 1);
-  c.fillStyle = '#1a1a22'; c.fillRect(x - 2, y - 27, 1.3, 1.3); c.fillRect(x + 1, y - 27, 1.3, 1.3); [-17, -14, -11].forEach(dy => c.fillRect(x - .5, y + dy, 1.2, 1.2));
-  c.fillStyle = '#f08a2a'; c.beginPath(); c.moveTo(x, y - 25); c.lineTo(x, y - 24); c.lineTo(x + 4, y - 24.6); c.closePath(); c.fill();
-  c.strokeStyle = '#5a3a22'; c.lineWidth = 1; c.beginPath(); c.moveTo(x - 5, y - 16); c.lineTo(x - 11, y - 21); c.moveTo(x + 5, y - 16); c.lineTo(x + 11, y - 20); c.stroke(); }
+  if(k > .1){ ptSoft(c, x - 1.4 + lx, y - 26.4, 4, 4, '200,120,255', .8 * k); ptSoft(c, x + 1.6 + lx, y - 26.4, 4, 4, '200,120,255', .8 * k); }
+  c.fillStyle = k > .1 ? '#e2b8ff' : '#1a1a22'; c.fillRect(x - 2 + lx, y - 27, 1.3, 1.3); c.fillRect(x + 1 + lx, y - 27, 1.3, 1.3); c.fillStyle = '#1a1a22'; [-17, -14, -11].forEach(dy => c.fillRect(x - .5, y + dy, 1.2, 1.2));
+  c.fillStyle = '#f08a2a'; c.beginPath(); c.moveTo(x + lx, y - 25); c.lineTo(x + lx, y - 24); c.lineTo(x + 4 * (lx < 0 ? -1 : 1) + lx, y - 24.6); c.closePath(); c.fill();
+  c.strokeStyle = '#5a3a22'; c.lineWidth = 1; c.beginPath(); c.moveTo(x - 5, y - 16); c.lineTo(x - 11, y - 21); c.moveTo(x + 5, y - 16); c.lineTo(x + 11, y - 20); c.stroke(); c.restore(); }
+// how strongly a type activity is showing now (0 to 1): the Psychic pull on the lights, a Ghost in the snowman, the Dragon's blizzard
+const snPullK = (S, t) => { const P = S.tobj && S.tobj.pull; return P ? Math.max(0, Math.min(1, (t - P.at) / .8, 1 - (t - P.end) / 1.2)) : 0; };
+const snHauntK = (H, t) => H ? Math.max(0, Math.min(1, (t - H.at) / .25, (H.end - t) / .25)) : 0;
+const snBlizzK = (S, t) => { const B = S.tobj && S.tobj.blizz; return B ? Math.max(0, Math.min(1, (t - B.at) / .8, 1 - (t - B.end) / 1.5)) : 0; };
+const snShakeCanvas = (amp, ms) => { if(MOTION_ON && sceneCanvas.animate) sceneCanvas.animate([{transform: `translate(${amp}px,${amp / 2}px)`}, {transform: `translate(${-amp}px,${-amp / 2}px)`}, {transform: `translate(${amp / 2}px,0)`}, {transform: 'none'}], {duration: ms}); };
 
 // ----- lighting and depth -----
 // The scenery itself stays still (only its own details move: clouds, grass,
@@ -5587,10 +5597,12 @@ const SCENERY = {
       }
       this.nextRoll = t + 3;
     },
-    back(c, t){ px(() => { c.drawImage(wideBg(this), -OX, -OY); snowAnim(c, t); }); },
-    // the pines and the snowman, then the small snowmen the Pokémon built and the snowball being pushed, in depth order
+    back(c, t){ px(() => { c.drawImage(wideBg(this), -OX, -OY); snowAnim(c, t, snPullK(this, t)); }); },
+    // the pines (one a Fighting type kicked shakes hard) and the snowman (wobbling while a Ghost type haunts it), then the small snowmen the Pokémon built and the snowball being pushed, in depth order
     props(t){ const G = this.geo;
-      return [...G.pines.map(([x, y, s], i) => { const e = t - (this.shake[i] ?? -9), sh = e < .5 ? Math.sin(e * 50) * 1.4 * (1 - e / .5) : 0; return [y, c => snPine(c, x, y, s, sh)]; }), [G.man[1], c => snSnowman(c, ...G.man)]]
+      const kick = this.tobj && this.tobj.kick;
+      return [...G.pines.map(([x, y, s], i) => { const e = t - (this.shake[i] ?? -9), e2 = kick && kick.i === i ? t - kick.at : 9, sh = (e < .5 ? Math.sin(e * 50) * 1.4 * (1 - e / .5) : 0) + (e2 < .9 ? Math.sin(e2 * 45) * 3.2 * (1 - e2 / .9) : 0);
+        return [y, c => snPine(c, x, y, s, sh)]; }), [G.man[1], c => snSnowman(c, ...G.man, snHauntK(this.tobj && this.tobj.haunt, t), t)]]
         .map(([y, d]) => ({y: y / 1.5, plain: true, draw: g => px(() => d(g))})).concat(
         this.built.map(b => ({y: b.y, draw: c => {
           const t = SCENE.clock / 1000, k = Math.min(1, (t - b.at) * 2) * (b.melt ? Math.max(0, 1 - (t - b.melt) / 2) : 1);
@@ -5602,16 +5614,23 @@ const SCENERY = {
         }})),
         this.roll ? [{y: this.roll.m.y + .1, draw: c => { const {m, sx, r} = this.roll, x = m.x + sx * (4 + r), y = m.y - r; disc(c, x, y, r, '#cdd9ea'); disc(c, x - .5, y - .5, Math.max(.7, r - 1), '#ffffff'); }}] : []);
     },
-    // snowfall over everything: 200 flakes in three layers, all drifting right
+    // snowfall over everything: 165 flakes in three layers, all drifting right. In a Dragon type's blizzard there
+    // are more, slanting and streaking, with white gusts; near a Fairy type they turn to pastel sparkles
     front(c, t){
+      const bk = snBlizzK(this, t), F = this.tobj && this.tobj.sparkle, fk = F ? fadeIO(t, F.at, 6.5, 1.5) : 0;
       px(() => {
         seedS = 7;
-        for(let i = 0, n = Math.round(200 * CW * CH / (SCENE_W * SCENE_H)); i < n; i++){
+        for(let i = 0, n = Math.round((165 + 200 * bk) * CW * CH / (SCENE_W * SCENE_H)); i < n; i++){
           const layer = i % 3, speed = [10, 18, 28][layer], size = [1, 1, 2][layer];
-          const x = ((RS(0, 400) + 6 * Math.sin(.7 * t + i) + t * (4 + 3 * layer)) % CW + CW) % CW - OX;
-          const y = (RS(0, CH) + t * speed) % CH - OY;
-          c.fillStyle = layer === 2 ? '#ffffff' : '#e4eef8'; c.fillRect(Math.round(x), Math.round(y), size, size);
+          const y = (RS(0, CH) + t * speed) % CH - OY, x0 = RS(0, CW) + 6 * Math.sin(.7 * t + i) + t * (4 + 3 * layer) + bk * 90 * (y + OY) / CH;
+          const x = (x0 % CW + CW) % CW - OX;
+          if(fk > 0 && ((x - F.x) / 80) ** 2 + ((y - F.y) / 48) ** 2 < 1){ const col = ['255,170,220', '170,210,255', '255,240,160'][i % 3]; c.save(); c.globalCompositeOperation = 'lighter'; ptSoft(c, x, y, 4, 4, col, .8 * fk); c.restore();
+            c.fillStyle = `rgba(${col},${fk.toFixed(2)})`; c.fillRect(Math.round(x), Math.round(y), 1, 1); continue; }
+          if(bk > .15){ c.strokeStyle = layer === 2 ? '#ffffff' : 'rgba(228,238,248,.8)'; c.lineWidth = size * .8; c.beginPath(); c.moveTo(x, y); c.lineTo(x - (3 + 7 * layer) * bk, y - (2 + layer) * bk); c.stroke(); }
+          else { c.fillStyle = layer === 2 ? '#ffffff' : '#e4eef8'; c.fillRect(Math.round(x), Math.round(y), size, size); }
         }
+        if(bk > 0){ for(let i = 0; i < 6; i++){ const w = CW + 240, x = ((cvHash(i, 1) * w + t * (180 + 60 * (i % 2))) % w) - 120 - OX; ptSoft(c, x, -OY + 30 + cvHash(i, 3) * (CH - 40), 100, 18, '235,240,248', .3 * bk); }
+          c.fillStyle = `rgba(230,236,244,${(.22 * bk).toFixed(3)})`; c.fillRect(-OX, -OY, CW, CH); }
         // sparkles round an Ice type spinning on the lake
         SCENE.mons.forEach(m => { if(!m.ready || !m.act || m.act.kind !== 'spin') return;
           for(let i = 0; i < 5; i++){ const a = t * 6 + i * 1.26; c.fillStyle = i % 2 ? '#ffffff' : '#c8f0ff'; c.fillRect(Math.round(m.x * 1.5 + Math.cos(a) * 14), Math.round(m.y * 1.5 - 12 + Math.sin(a) * 6), 1, 1); } });
@@ -6618,7 +6637,131 @@ const TACT = {
       return t - st.at < 2.5; },
     every(S, t){ S.tobj.puddles = (S.tobj.puddles || []).filter(o => t - o.at < 10); },
     under(S, c, t){ (S.tobj.puddles || []).forEach(o => { const a = fadeIO(t, o.at, 10, 3); c.globalAlpha = a; c.fillStyle = '#9cc4e4'; c.beginPath(); c.ellipse(o.x, o.y, 8, 2.4, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(Math.round(o.x - 4), Math.round(o.y - 1), 4, .8); c.globalAlpha = 1; }); },
-    over(S, c, t){ (S.tobj.puddles || []).forEach(o => { const e = t - o.at; if(e > 3) return; for(let i = 0; i < 5; i++){ const p = (e * .6 + i / 5) % 1; softBlob(c, o.x + (i - 2) * 3 + p * 3, o.y - 4 - p * 24, 3 + p * 8, 2.4 + p * 6, '236,240,250', .5 * Math.sin(p * Math.PI) * Math.min(1, (3 - e) / 1.2)); } }); }},
+    over(S, c, t){ (S.tobj.puddles || []).forEach(o => { const e = t - o.at; if(e > 3) return; for(let i = 0; i < 5; i++){ const p = (e * .6 + i / 5) % 1; softBlob(c, o.x + (i - 2) * 3 + p * 3, o.y - 4 - p * 24, 3 + p * 8, 2.4 + p * 6, '236,240,250', .5 * Math.sin(p * Math.PI) * Math.min(1, (3 - e) / 1.2)); } }); }},  // Psychic (Snow): glows and reaches up; the northern lights brighten, turn pink and violet (in the lake too)
+  // and stream down towards it in a swirl of light, then fade back to teal
+  snPull: {id: 'snPull', type: 'Psychic', gap: [10, 14],
+    start(S, m, t){ const st = {m, at: t}; m.task = st; holdAct(m, animOf(m, ['Charge', 'Shoot', 'Idle'])); S.tobj.pull = {m, at: t, end: t + 5}; return st; },
+    step(S, st, t){ return t - st.at < 5; },
+    stop(S, st, t){ if(S.tobj.pull) S.tobj.pull.end = Math.min(S.tobj.pull.end, t); },
+    every(S, t){ const P = S.tobj.pull; if(P && t - P.end > 1.2) S.tobj.pull = null; },
+    over(S, c, t){ const P = S.tobj.pull, k = snPullK(S, t); if(!P || k <= 0 || !P.m.ready) return; const h = headOf(P.m); c.save(); c.globalCompositeOperation = 'lighter';
+      for(let i = 0; i < 36; i++){ const u = (i / 36 + t * .35) % 1, ang = u * 9 + t * 2 + i, r = 6 + (1 - u) * 60, x = h.x + Math.cos(ang) * r, y = h.y - 4 - (1 - u) * (h.y - 20) + Math.sin(ang) * r * .25;
+        ptSoft(c, x, y, 6, 6, i % 2 ? '255,120,200' : '190,120,255', .4 * k * Math.sin(u * Math.PI)); }
+      c.restore(); },
+    glows(S, t){ const P = S.tobj.pull, k = snPullK(S, t); return P && k > 0 && P.m.ready ? [[P.m.x * 1.5, P.m.y * 1.5 - 10, 26, '255,120,200', .55 * k]] : []; }},
+  // Fairy (Snow): twirls on the spot, and the snow falling round it turns to pastel sparkles for a while (see the scene's front)
+  snSparkle: {id: 'snSparkle', type: 'Fairy', gap: [9, 13],
+    start(S, m, t){ const st = {m, at: t}; m.task = st; setAct(m, {kind: 'spin', anim: animOf(m, ['Pose', 'Idle']), ms: 2800}); S.tobj.sparkle = {x: m.x * 1.5, y: m.y * 1.5 - 22, at: t}; return st; },
+    step(S, st, t){ return t - st.at < 3.4; },
+    every(S, t){ const P = S.tobj.sparkle; if(P && t - P.at > 6.5) S.tobj.sparkle = null; },
+    glows(S, t){ const P = S.tobj.sparkle; return P ? [[P.x, P.y + 12, 40, '255,190,235', .35 * fadeIO(t, P.at, 6.5, 1.5)]] : []; }},
+  // Fighting (Snow): kicks the trunk of a pine; the tree shakes hard and a clump of snow drops on the friend
+  // standing on its other side, who wears it for a moment and then spins to shake it off
+  snShake: {id: 'snShake', type: 'Fighting', gap: [10, 14],
+    start(S, m, t){ const P = S.geo.pines;
+      for(const i of P.map((p, i) => i).sort(() => Math.random() - .5)) for(const sd of [Math.random() < .5 ? -1 : 1].flatMap(v => [v, -v])){ const [x, y, s] = P[i], st = {m, i, sd, stage: 'go', at: t, w: null};
+        if(!goPx(m, x + sd * (10 * s + 7), y + 2, st)) continue;
+        const q = pickOne(SCENE.mons.filter(q => q !== m && taskFree(q))); if(q){ const w = {watch: true}; if(goPx(q, x - sd * (10 * s + 6), y + 2, w)) st.w = [q, w]; }
+        return st; }
+      return null; },
+    step(S, st, t){ const m = st.m, [x, y, s] = S.geo.pines[st.i], q = st.w && st.w[0].task === st.w[1] ? st.w[0] : null;
+      if(st.stage === 'go'){ if(!parkedAt(m) || (q && !parkedAt(q) && t - st.at < 8)) return true;
+        st.v = q && parkedAt(q) ? q : null; if(q && !st.v){ releaseTask(q); st.w = null; } if(st.v) faceX(st.v, x / 1.5);
+        st.stage = 'kick'; st.at = t; faceX(m, x / 1.5); holdAct(m, animOf(m, ['Kick', 'Attack', 'Strike'])); return true; }
+      if(st.stage === 'kick'){ if(t - st.at < .35) return true; st.stage = 'drop'; st.at = t; S.tobj.kick = {i: st.i, at: t};
+        for(let k = 0; k < 8; k++) addFx({col: '#ffffff', x: x + rand(-8, 8) * s, y: y - rand(12, 40) * s, vy: rand(0, 20), g: 120, life: .8});
+        const h = st.v ? headOf(st.v) : {x: x - st.sd * 9, y: y - 2}; S.tobj.clump = {x0: x - st.sd * 3 * s, y0: y - 44 * s, x: h.x, y: h.y - 3, at: t, v: st.v}; return true; }
+      const C = S.tobj.clump;
+      if(st.stage === 'drop'){ if(t - st.at < .45) return true; st.stage = 'sit'; st.at = t;
+        for(let k = 0; k < 8; k++) addFx({col: '#ffffff', x: C.x + rand(-4, 4), y: C.y, vx: rand(-30, 30), vy: rand(-30, -5), g: 120, life: .5});
+        if(!st.v){ C.off = t; return false; } setAct(st.v, {kind: 'busy', anim: animOf(st.v, ['Hurt', 'Idle']), ms: Infinity}); return true; }
+      if(t - st.at < 1.4) return true; C.off = t; const v = st.v, h = headOf(v);
+      for(let k = 0; k < 14; k++) addFx({col: k % 2 ? '#ffffff' : '#dde8f6', x: h.x + rand(-5, 5), y: h.y - 2, vx: rand(-60, 60), vy: rand(-50, -10), g: 150, life: .7, size: 2});
+      releaseTask(v); st.w = null; setAct(v, {kind: 'spin', anim: 'Idle', ms: 700}); return false; },
+    stop(S, st){ if(st.w && st.w[0].task === st.w[1]) releaseTask(st.w[0]); if(S.tobj.clump && !S.tobj.clump.off) S.tobj.clump.off = S.t; },
+    every(S, t){ const C = S.tobj.clump; if(C && (C.off ? t - C.off > .05 : t - C.at > 4)) S.tobj.clump = null; },
+    over(S, c, t){ const C = S.tobj.clump; if(!C || C.off) return; const e = Math.min(1, (t - C.at) / .45), h = C.v && e >= 1 && C.v.ready ? headOf(C.v) : null,
+      x = h ? h.x : C.x0 + (C.x - C.x0) * e, y = h ? h.y - 3 : C.y0 + (C.y - C.y0) * e * e;
+      c.fillStyle = '#c8d6ea'; ART.disc(c, x, y + .5, 6, 3); c.fillStyle = '#ffffff'; ART.disc(c, x - .5, y - .5, 5, 2.4); ART.disc(c, x - 2, y - 2, 2.6, 1.8); }},
+  // Ghost (Snow): drifts into the snowman in the red scarf and vanishes; the snowman's eyes glow purple and it
+  // wobbles and looks about (everyone near jumps), then the ghost slips back out
+  snHaunt: {id: 'snHaunt', type: 'Ghost', gap: [12, 16],
+    start(S, m, t){ const [x, y] = S.geo.man; for(const sd of [x > m.x * 1.5 ? -1 : 1].flatMap(v => [v, -v])){ const st = {m, stage: 'go'}; if(goPx(m, x + sd * 22, y + 1, st)) return st; } return null; },
+    step(S, st, t){ const m = st.m, [x, y] = S.geo.man, ux = x / 1.5, uy = (y + 1) / 1.5;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'enter'; st.at = t; st.p0 = [m.x, m.y]; faceX(m, ux); holdAct(m, 'Idle'); return true; }
+      if(st.stage === 'enter'){ const k = Math.min(1, t - st.at); m.x = st.p0[0] + (ux - st.p0[0]) * k; m.y = st.p0[1] + (uy - st.p0[1]) * k; m.alpha = 1 - k; if(k < 1) return true;
+        st.stage = 'haunt'; st.at = t; S.tobj.haunt = {at: t, end: t + 3.4}; hopAll(m, x, y, 90); return true; }
+      if(st.stage === 'haunt'){ if(t - st.at < 3.4) return true; st.stage = 'exit'; st.at = t; faceX(m, st.p0[0]); return true; }
+      const k = Math.min(1, t - st.at); m.x = ux + (st.p0[0] - ux) * k; m.y = uy + (st.p0[1] - uy) * k; m.alpha = k; return k < 1; },
+    stop(S, st, t){ if(S.tobj.haunt) S.tobj.haunt.end = Math.min(S.tobj.haunt.end, t); if(st.p0 && st.stage !== 'go'){ st.m.x = st.p0[0]; st.m.y = st.p0[1]; } },
+    every(S, t){ const H = S.tobj.haunt; if(H && t - H.end > .5) S.tobj.haunt = null; },
+    glows(S, t){ const H = S.tobj.haunt, k = snHauntK(H, t); if(!k) return []; const [x, y] = S.geo.man; return [[x, y - 26, 22, '180,110,255', .6 * k * (.75 + .25 * Math.sin(t * 9))]]; }},
+  // Dark (Snow): hides behind a pine with only its eyes peeking out, then leaps out beside the nearest
+  // Pokémon in a burst of snow; that one jumps
+  snPounce: {id: 'snPounce', type: 'Dark', gap: [12, 16],
+    start(S, m, t){ const P = S.geo.pines; for(const i of P.map((p, i) => i).sort(() => Math.random() - .5)){ const [x, y, s] = P[i], st = {m, i, stage: 'go'}; if(goPx(m, x + rand(-3, 3) * s, y - 4, st)) return st; } return null; },
+    step(S, st, t){ const m = st.m, [x, y, s] = S.geo.pines[st.i];
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'hide'; st.at = t; holdAct(m, 'Idle'); S.tobj.peek = {x: x + 7 * s, y: y - 14 * s, at: t}; return true; }
+      if(st.stage === 'hide'){ m.alpha = Math.max(0, 1 - (t - st.at) / .6); if(t - st.at < 5) return true;
+        const vs = SCENE.mons.filter(q => q !== m && q.ready && !q.z && !q.task && !inWater(q)).sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y));
+        for(const v of vs) for(const sd of [v.x < m.x ? 1 : -1].flatMap(d => [d, -d])){ const to = {x: v.x + sd * 9, y: v.y}; if(!S.ok(to.x, to.y, m)) continue;
+          S.tobj.peek = null; m.alpha = 1; st.v = v; st.stage = 'leap'; st.at = t; setAct(m, {kind: 'fly', anim: animOf(m, ['Hop', 'Walk']), from: {x: m.x, y: m.y}, to, peak: Math.min(m.y, to.y) - 10, ms: 650}); return true; }
+        return t - st.at < 9; }
+      if(!st.hit){ if(!parkedAt(m)) return true; st.hit = t; const X = m.x * 1.5, Y = m.y * 1.5; faceX(m, st.v.x); holdAct(m, animOf(m, ['Pose', 'Idle']));
+        for(let k = 0; k < 16; k++) addFx({col: k % 2 ? '#ffffff' : '#dde8f6', x: X + rand(-6, 6), y: Y - 4, vx: rand(-60, 60), vy: rand(-60, -15), g: 150, life: .7, size: 2});
+        S.tobj.boo = {v: st.v, at: t}; if(taskFree(st.v)) setAct(st.v, {kind: 'hop', anim: 'Hop', ms: 900}); hopAll(m, X, Y, 60); }
+      return t - st.hit < 1; },
+    stop(S){ S.tobj.peek = null; },
+    every(S, t){ if(S.tobj.boo && t - S.tobj.boo.at > 1.2) S.tobj.boo = null; },
+    over(S, c, t){ const P = S.tobj.peek, B = S.tobj.boo;
+      if(P && t - P.at > .8 && Math.floor(t * 1.5) % 4){ const x = Math.round(P.x), y = Math.round(P.y); ptSoft(c, x, y, 5, 3, '255,80,90', .35); c.fillStyle = '#ff4a5a'; c.fillRect(x - 2, y, 1, 1); c.fillRect(x + 1, y, 1, 1); }
+      if(B && B.v.ready){ const h = headOf(B.v), x = Math.round(h.x), y = Math.round(h.y) - 12; c.fillStyle = '#ffffff'; c.fillRect(x - 1, y - 6, 2, 5); c.fillRect(x - 1, y, 2, 2); } }},
+  // Dragon (Snow): roars; the view shakes and for a few seconds the snow becomes a driving blizzard with white
+  // gusts (see the scene's front), and up to four friends huddle round it until it passes
+  snRoar: {id: 'snRoar', type: 'Dragon', gap: [14, 20],
+    start(S, m, t){ const st = {m, at: t, stage: 'roar', watch: []}; m.task = st; holdAct(m, animOf(m, ['Roar', 'Shoot', 'Attack'])); return st; },
+    step(S, st, t){ const m = st.m, X = m.x * 1.5, Y = m.y * 1.5;
+      if(st.stage === 'roar'){ if(t - st.at < .6) return true; st.stage = 'storm'; st.at = t; S.tobj.blizz = {at: t, end: t + 6, x: X, y: Y - 8}; snShakeCanvas(3, 500); holdAct(m, 'Idle');
+        SCENE.mons.filter(q => q !== m && taskFree(q)).slice(0, 4).forEach((q, i) => { const [dx, dy] = [[-16, 1], [16, 1], [-8, 7], [8, 7]][i], w = {watch: true}; if(goPx(q, X + dx, Y + dy, w)) st.watch.push([q, w]); }); return true; }
+      st.watch.forEach(([q, w]) => { if(q.task === w && parkedAt(q) && !w.sat){ w.sat = true; faceX(q, m.x); holdAct(q, animOf(q, ['Sit', 'Idle'])); } });
+      return t - st.at < 6; },
+    stop(S, st, t){ st.watch.forEach(([q, w]) => { if(q.task === w) releaseTask(q); }); if(S.tobj.blizz) S.tobj.blizz.end = Math.min(S.tobj.blizz.end, t); },
+    every(S, t){ const B = S.tobj.blizz; if(B && t - B.end > 1.5) S.tobj.blizz = null; },
+    over(S, c, t){ const B = S.tobj.blizz; if(B && t - B.at < .8){ const e = (t - B.at) / .8; ptRingE(c, B.x, B.y, 6 + e * 120, 3 + e * 40, `rgba(255,255,255,${(.7 * (1 - e)).toFixed(2)})`, 1.4); } }},
+  // Poison (Snow): breathes out a purple mist that freezes into floating violet crystals; they hang in the air,
+  // then fall and shatter on the snow
+  snFumes: {id: 'snFumes', type: 'Poison', gap: [10, 14],
+    start(S, m, t){ const X = m.x * 1.5, Y = m.y * 1.5, sd = X < 200 ? 1 : -1, st = {m, at: t}; m.task = st; faceX(m, m.x + sd); holdAct(m, animOf(m, ['Shoot', 'Charge', 'Attack']));
+      S.tobj.fumes = {x: X + sd * 8, y: Y - 8, sd, at: t, cr: Array.from({length: 9}, () => ({x: X + sd * rand(22, 80), y: Y - rand(12, 34), gy: Y + rand(-6, 8), d: rand(0, .4), r: rand(0, 6)}))}; return st; },
+    step(S, st, t){ return t - st.at < 1.6; },
+    every(S, t){ const F = S.tobj.fumes; if(F && t - F.at > 5.5) S.tobj.fumes = null; },
+    over(S, c, t){ const F = S.tobj.fumes; if(!F) return; const e = t - F.at, mist = Math.max(0, Math.min(1, e / .5, (2.6 - e) / .8));
+      for(let i = 0; i < 10; i++){ const u = Math.max(0, Math.min(1, (e - i * .08) / 1.3)); if(u > 0 && mist > 0) ptSoft(c, F.x + F.sd * u * (34 + i * 5), F.y - u * (8 + cvHash(i, 1) * 18), 5 + u * 9, 4 + u * 6, '190,90,210', .4 * mist); }
+      F.cr.forEach((o, i) => { const form = Math.max(0, Math.min(1, (e - 1.1 - o.d * .3) / .5)), f0 = 3.2 + o.d, fall = Math.max(0, Math.min(1, (e - f0) / .5)), sh = Math.max(0, Math.min(1, (e - f0 - .5) / .5)); if(form <= 0 || sh >= 1) return;
+        if(fall < 1){ const y = o.y + (o.gy - o.y) * fall * fall + Math.sin(t * 3 + i) * (1 - fall) * 1.5; c.save(); c.translate(o.x, y); c.rotate(t * (i % 2 ? 1 : -1) + o.r); c.globalAlpha = form;
+          c.fillStyle = '#c890f0'; c.beginPath(); c.moveTo(0, -4); c.lineTo(2.4, 0); c.lineTo(0, 4); c.lineTo(-2.4, 0); c.closePath(); c.fill(); c.fillStyle = 'rgba(255,240,255,.8)'; c.beginPath(); c.moveTo(0, -4); c.lineTo(1, -.5); c.lineTo(0, 0); c.closePath(); c.fill(); c.restore(); }
+        else for(let k = 0; k < 5; k++){ const a = k / 5 * 6.283 + i; c.fillStyle = `rgba(210,160,255,${(1 - sh).toFixed(2)})`; c.fillRect(Math.round(o.x + Math.cos(a) * sh * 8), Math.round(o.gy - Math.abs(Math.sin(a)) * sh * 5), 1, 1); } }); },
+    glows(S, t){ const F = S.tobj.fumes; if(!F) return []; const e = t - F.at; return F.cr.filter(o => e > 1.1 + o.d * .3 && e < 3.2 + o.d).map(o => [o.x, o.y, 10, '210,140,255', .3]); }},
+  // Ground (Snow): stomps three times at the edge of the lake; the view shakes, cracks shoot across the ice,
+  // any Ice type skating there spins, and the cracks frost back over
+  snCrack: {id: 'snCrack', type: 'Ground', gap: [10, 14],
+    start(S, m, t){ const [cx, cy, rx] = S.geo.lake; for(const dy of [0, -8, 8]){ const st = {m, stage: 'go'}; if(goPx(m, cx + rx + 10, cy + dy, st)) return st; } return null; },
+    step(S, st, t){ const m = st.m, [cx, cy, rx, ry] = S.geo.lake;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'stomp'; st.at = t; st.n = 0; faceX(m, cx / 1.5); holdAct(m, animOf(m, ['Attack', 'Strike', 'Hop'])); return true; }
+      const e = t - st.at, X = m.x * 1.5, Y = m.y * 1.5;
+      if(st.n < 3 && e > .5 + st.n * .6){ st.n++; snShakeCanvas(st.n, 220);
+        for(let k = 0; k < 8; k++) addFx({col: k % 2 ? '#ffffff' : '#c8d6ea', x: X + rand(-6, 6), y: Y, vx: rand(-40, 40), vy: rand(-30, -5), g: 120, life: .5});
+        if(st.n === 3){ const yy = Math.max(cy - ry * .8, Math.min(cy + ry * .8, Y)); S.tobj.cracks = {x: cx + rx * Math.sqrt(1 - ((yy - cy) / ry) ** 2) - 2, y: yy, at: t, seed: rand(0, 99)};
+          SCENE.mons.forEach(q => { if(q !== m && q.ready && q.ice && !q.task && !q.z && S.onPond(q.x, q.y)) setAct(q, {kind: 'spin', anim: 'Idle', ms: 1400}); }); hopAll(m, X, Y, 120); } }
+      return e < 2.6; },
+    every(S, t){ if(S.tobj.cracks && t - S.tobj.cracks.at > 7) S.tobj.cracks = null; },
+    under(S, c, t){ const K0 = S.tobj.cracks; if(!K0) return; const [cx, cy, rx, ry] = S.geo.lake, e = t - K0.at, grow = Math.min(1, e / .6), fade = Math.max(0, Math.min(1, (7 - e) / 2)), sd = K0.seed;
+      c.save(); c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, 7); c.clip(); c.beginPath();
+      for(let b = 0; b < 6; b++){ let x = K0.x, y = K0.y; const ang = Math.PI + (b - 2.5) * .35; c.moveTo(x, y);
+        for(let i = 0, n = Math.floor(9 * grow); i < n; i++){ const j = (cvHash(b + sd, i) - .5) * .9; x += Math.cos(ang + j) * 12; y += Math.sin(ang + j) * 4 + (K0.y < cy ? .8 : -.8) * .5; c.lineTo(x, y);
+          if(i % 3 === 1){ c.moveTo(x, y); c.lineTo(x + (cvHash(i, b + sd) - .5) * 10, y + (cvHash(b, i * 2 + sd) - .5) * 6); c.moveTo(x, y); } } }
+      c.lineJoin = 'round'; c.save(); c.translate(0, 1); c.strokeStyle = `rgba(8,24,48,${(.55 * fade).toFixed(2)})`; c.lineWidth = 1.3; c.stroke(); c.restore();
+      c.strokeStyle = `rgba(235,248,255,${fade.toFixed(2)})`; c.lineWidth = 1.3; c.stroke(); if(e > 5) ptSoft(c, cx, cy, rx, ry, '220,245,255', .25 * Math.sin(Math.min(1, (e - 5) / 2) * Math.PI)); c.restore(); }},
 };
 // the first ten scenes, each with its type activities, taking turns
 function addTypeActs(S, list){
@@ -6633,7 +6776,7 @@ function addTypeActs(S, list){
   S.lights = function(t){ return [...(lights ? lights.call(this, t) : []), ...list.flatMap(A => A.glows ? A.glows(this, t) : [])]; };
 }
 [['meadow', ['picnic', 'pollen', 'ring']], ['forest', ['sapling', 'kicks', 'seek']], ['beach', ['doodle', 'sculpt']], ['sunset', ['cairn']], ['night', ['swarm']],
- ['port', ['crates', 'tow']], ['rain', ['umbrella', 'lightning', 'freeze', 'mud']], ['arena', ['boards', 'drum', 'braziers', 'lift']], ['volcano', ['stomp', 'cool']], ['snow', ['skate', 'melt']]].forEach(([k, ids]) => addTypeActs(SCENERY[k], ids.map(id => TACT[id])));
+ ['port', ['crates', 'tow']], ['rain', ['umbrella', 'lightning', 'freeze', 'mud']], ['arena', ['boards', 'drum', 'braziers', 'lift']], ['volcano', ['stomp', 'cool']], ['snow', ['skate', 'melt', 'snPull', 'snSparkle', 'snShake', 'snHaunt', 'snPounce', 'snRoar', 'snFumes', 'snCrack']]].forEach(([k, ids]) => addTypeActs(SCENERY[k], ids.map(id => TACT[id])));
 
 // ----- the Pokémon -----
 const SCENE = {mons: [], bg: 'meadow', clock: 0, running: false, last: 0, glow: true, frameMs: 1000 / 60, frames: 0, prints: [], fx: []};
