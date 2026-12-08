@@ -1518,19 +1518,23 @@ const IDLE_FAMILIES = {
 const IDLE_BY_TYPE = {Flying: 'hover', Ghost: 'drift', Psychic: 'orbit', Bug: 'buzz', Grass: 'sway', Water: 'ripple', Poison: 'ooze',
   Rock: 'heavy', Ground: 'heavy', Steel: 'heavy', Normal: 'bounce', Fairy: 'flutter', Electric: 'crackle', Fighting: 'shuffle',
   Fire: 'flicker', Ice: 'shiver', Dragon: 'proud', Dark: 'prowl'};
-const IDLE_OVERRIDE = {Hawlucha: 'shuffle', Decidueye: 'sway', Frosmoth: 'buzz', Golisopod: 'heavy'};   // where the type rule picks wrong
+const IDLE_OVERRIDE = {Hawlucha: 'shuffle', Decidueye: 'sway', Frosmoth: 'buzz', Golisopod: 'heavy', Houndstone: 'prowl'};   // where the type rule picks wrong
+// Ghost types that walk rather than float: they go by their other type
+const IDLE_GROUND_GHOSTS = ['Annihilape', 'Zoroark', 'Skeledirge', 'Ceruledge', 'Mimikyu', 'Houndstone', 'Marowak', 'Trevenant', 'Gourgeist', 'Pumpkaboo', 'Sinistcha', 'Poltchageist', 'Brambleghast', 'Bramblin', 'Greavard', 'Golurk', 'Golett', 'Runerigus', 'Cofagrigus', 'Palossand', 'Sandygast', 'Dhelmise', 'Typhlosion', 'Decidueye', 'Lokix'];
 document.head.insertAdjacentHTML('beforeend', '<style>' + Object.entries(IDLE_FAMILIES).map(([fam, loops]) =>
   `body.sprite-pixelated .sprite-hop.idle-${fam}{animation:${loops.map(([k, s]) => {
     const t = `calc(${s}s * var(--idle-jit, 1) / var(--idle-speed, 1))`;
     return `idle-${k} ${t} ease-in-out calc(${t} * var(--idle-p, 0) * -1) infinite`;
   }).join(', ')};}`).join('\n') + '</style>');
-// Flying or Ghost anywhere floats; otherwise the first type decides
+// Flying anywhere hovers and a floating Ghost drifts; otherwise the first type
+// decides, skipping Ghost for the Ghosts that walk
 function idleFamily(name, types){
   const base = (name || '').split('-')[0];
   if(IDLE_OVERRIDE[base]) return IDLE_OVERRIDE[base];
   if(types.includes('Flying')) return 'hover';
-  if(types.includes('Ghost')) return 'drift';
-  return IDLE_BY_TYPE[types[0]] || null;
+  const walks = IDLE_GROUND_GHOSTS.includes(base);
+  if(types.includes('Ghost') && !walks) return 'drift';
+  return IDLE_BY_TYPE[types.find(t => !walks || t !== 'Ghost')] || null;
 }
 // which Pokémon a front URL (or its trimmed data URL) belongs to
 let FRONT_OWNER = null;
