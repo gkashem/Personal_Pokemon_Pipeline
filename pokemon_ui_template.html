@@ -5300,7 +5300,10 @@ function runActs(S, t){
       if(!done) return;
       if(A.stop) A.stop(S, st, t);
       st.m.alpha = 1; st.m.under = false;
-      if(st.m.task === st) releaseTask(st.m);
+      // a walk that fails mid-activity (sendTo finds the way blocked) has already cleared the task but left the
+      // Pokémon in its held pose, or parked, with no end (ms Infinity), so it's let go here too; an activity
+      // that clears the task itself to end on a hop is left alone
+      if(st.m.task === st || (st.m.task == null && st.m.act && st.m.act.ms === Infinity)) releaseTask(st.m);
       S.acts[A.id] = null; S.next[A.id] = t + (gone ? 3 : rand(A.gap[0], A.gap[1]));
     } else {
       if(S.next[A.id] == null) S.next[A.id] = t + rand(3, 7);
