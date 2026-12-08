@@ -441,8 +441,9 @@ NAME_OVERRIDES = {"Name As In Sheet": "pokeapi-identifier"}
 
 ## Scene tab
 
-Pick a team and a scene, and watch the team hang out there. The tab opens on a
-random team and scene; changing one keeps the other.
+Pick a team and a scene, and watch the team hang out there. The dashboard opens
+on this tab (it stays on Teams if there are no teams). Each time the tab opens
+it shows a random team in a random scene; changing one keeps the other.
 
 **Teams to pick from**
 - **Top 6:** the six highest-ranked Pokémon on the Mons tab
@@ -454,7 +455,6 @@ random team and scene; changing one keeps the other.
 
 | Scene | What's there |
 |---|---|
-| Meadow | Rolling hills, a round tree and wildflowers bending in the breeze |
 | Forest | A mossy, open glade in deep old-growth woods: tall mossy trunks with roots ring the clearing, the canopy opens over the middle and wide shafts of sun fall through it, with dappled light, ferns, a fallen log, a hollow stump, a few small red mushrooms, motes and falling leaves |
 | Beach | Rolling waves, a palm tree with coconuts, towel, bucket, shells and starfish, plus a beach ball |
 | Hills | A big sun behind layered hills, a windmill, a fence line, birds flying home and swaying grass |
@@ -469,7 +469,7 @@ random team and scene; changing one keeps the other.
 | Peak | A stormy old battlefield on a summit above a sea of clouds: broken columns round a deep pit (its far wall drops in rock ledges and cracks into a black void, with mist part way down, steam and faint blue sparks rising, a dim glow pulsing far below and pebbles now and then falling off the rim), an island dais on a causeway, a dragon pillar and two blue flames in iron braziers, more blue fires (braziers by both stairways, torches on four columns, two stone fire pits and a beacon on each spire), under four carved rock spires (a ruined watchtower, a stairway, a dragon head and claw marks), with a half-buried dragon skull, spears, shields, a war standard, mist and wind |
 | Swamp | One big island in a murky olive bog under a dark sky: cypress trees with hanging moss in the channels, a hut on stilts with a canoe, lanterns and crates, and drifting mist |
 | Shrine | A forest clearing in golden autumn, carpeted in fallen leaves, at the roots of a giant roped tree: stepping stones to a small stone shrine, a water basin, prayer plaques, paper charms, a great golden maple, stone lanterns, a bell, and shafts of light |
-| Quarry | A busy working quarry in a golden dust storm: a timber-framed mine tunnel with scaffolding on the cut rock face, a tall derrick swinging a cut block, a stone saw, stacks of cut stone, crates and timber, a spoil heap, three boulders, and dust and grit blowing across |
+| Quarry | A quarry in a golden dust storm: an old timber-framed mine tunnel, boarded up with planks, with scaffolding on the cut rock face, a tall derrick swinging a cut block, a stone saw, stacks of cut stone, crates and timber, a spoil heap, three boulders, and dust and grit blowing across |
 
 **How the Pokémon behave**
 - Each picks its next move at random: walk, stand, nap (with floating z's) or
@@ -503,10 +503,6 @@ random team and scene; changing one keeps the other.
   everyone hops. A Water type sprays the edge of a lava pool: it hisses into
   steam and a crust of black rock forms, which slowly heats up and melts away
   over about 20 seconds.
-- **Meadow:** every 20 to 30 seconds one Pokémon runs across pulling a kite
-  that climbs on its string, hangs in the breeze, then drifts down. Grass
-  types leave flowers in their footsteps that sprout, nod and wilt after
-  about 10 seconds.
 - **Forest:** every 15 to 25 seconds a Bug type spins a web beside one of
   the back trunks, spokes then spiral; it glistens for 20 seconds.
 - **Hills:** every 12 to 18 seconds a Flying type beats its wings and a gust
@@ -546,12 +542,9 @@ random team and scene; changing one keeps the other.
   Rock types** can also stand on the cooled crust round each pool. **Ice, Bug and
   Grass types** keep well away from the pools, unless they're also Fire types. Everyone else keeps to open ground. The rules are in the `----- volcano kit -----`
   block of the template's script.
-- **Type activities in the first eleven scenes** take turns: at most one runs
+- **Type activities in the first ten scenes** take turns: at most one runs
   in a scene at a time, and the scenes' own activities carry on as before. They
   are in the `type activities` block of the template's script (`TACT`).
-  - **Meadow:** a Normal type spreads a picnic blanket and two friends sit
-    round it; Bug types pollinate flowers so new ones bloom; a Fairy type
-    dances a ring of toadstools into the grass.
   - **Forest:** a Grass type plants a sapling that grows into a small tree
     (two at most); a Fighting type kicks one of the big trunks, raining
     leaves and a berry; a Dark type hides in a trunk's shadow with only its
@@ -601,9 +594,9 @@ random team and scene; changing one keeps the other.
     round one of them in a swirling cloud that follows it for a few seconds.
     A Fire type breathes into the campfire and it roars up tall with a
     fountain of sparks; the view shakes and anyone close jumps back. A Ghost
-    type floats behind the fire and up to four others gather round to listen:
-    the fire sinks low and turns blue, wisps drift up, then the Ghost lunges
-    with a purple flash, everyone jumps and the fire flares orange again. Now
+    type floats behind the fire and tells a story on its own: the fire sinks
+    low and turns blue, wisps drift up, then the Ghost lunges with a purple
+    flash and the fire flares orange again. The others carry on as normal. Now
     and then a shooting star streaks over the trees; everyone turns to watch,
     then they hop one after another, each with a sparkle.
   - **Cave:** an Electric type charges a crystal and a bolt leaps from
@@ -625,7 +618,7 @@ random team and scene; changing one keeps the other.
     type hides behind a pine with only its red eyes showing, then leaps out
     beside the nearest Pokémon in a burst of snow. A Dragon type roars: the
     view shakes and a blizzard blows for a few seconds (slanting, streaking
-    snow, white gusts) while up to four friends huddle round it. A Poison type
+    snow, white gusts); the others carry on as normal. A Poison type
     breathes a purple mist that freezes into floating violet crystals, which
     fall and shatter. A Ground type stomps three times at the lakeshore: the
     view shakes, cracks shoot across the ice, any Ice type skating there spins,
