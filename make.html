@@ -4036,6 +4036,163 @@ function campFront(c, t, hk, blue){ const w = 400 + 2 * OX, [fx, fy] = campGeo()
   cpPine(c, 2 - OX, 182, 172, '#07110e', ['255,150,80', 1, .28], .32); cpPine(c, 398 + OX, 182, 166, '#07110e', ['255,150,80', -1, .28], .32); }
 const cpShake = (amp, ms) => { if(MOTION_ON && sceneCanvas.animate) sceneCanvas.animate([{transform: `translate(${amp}px,${amp / 2}px)`}, {transform: `translate(${-amp}px,${-amp / 2}px)`}, {transform: 'none'}], {duration: ms}); };
 
+// ----- forest kit (the Forest scene) -----
+// A mossy clearing in deep green old-growth by day, in canvas px: three layers of trunks fading into a green haze,
+// a soft leafy canopy that opens over the middle, tall old trunks round the back, shafts of sun slanting down,
+// a fallen mossy log, a hollow stump, ferns and a few red mushrooms. Two of the back trunks have a branch ending
+// in a leaf clump that a climber can peek out of.
+const FS = {sky: ['#f4fbe4', '#d9efc4', '#b4dcaa', '#93c69a'], far: ['#a9cfb0', '#86b594', '#669c78'], mist: '200,230,205', bark: '#6e5440', barkBack: '#5f5a44', moss: '122,164,66',
+  ground: ['#6a9845', '#56853a', '#446f2e', '#2f5523'], canopy: ['#1e4a24', '#2f6c2e', '#58933c'], fleck: '#a6d46a', grass: '134,184,90', rays: '255,246,205', dapple: '255,240,190',
+  fern: ['#2f6a2c', '#5c9a3e'], cap: '#d9503e', leaves: ['#6aa83e', '#9ccc52', '#d0b84a', '#4f8f34'], gt: 104};
+const fsRng = seed => { let s = Math.abs(Math.round(seed)) * 9301 + 49297; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
+// where everything is: the props spread out on wide screens (more trunks, ferns and mushrooms on the widest); worked out once per canvas size
+let FS_GEO = null, FS_KEY = '';
+function fsGeo(){ const key = OX + ':' + K; if(FS_KEY === key) return FS_GEO; FS_KEY = key;
+  const backs = spreadPts([[62, 120, 16], [132, 118, 22], [268, 118, 20], [338, 120, 15]], [[520, -50, 119, 17], [520, 450, 119, 18], [640, -125, 120, 14], [640, 525, 120, 15]]).map(([x, foot, w]) => ({x, foot, w}));
+  const climbs = [[backs[1], 1], [backs[2], -1]].map(([T, side], i) => ({i, side, x: T.x, edge: T.x + side * T.w * .42, peek: [T.x + side * 46, 36], stand: [T.x + side * (T.w / 2 + 12), 127], br: [T.x + side * T.w * .4, 48]}));
+  const lc = sp(89), log = {x0: lc - 39, x1: lc + 39, y: 146, r: 7}, stump = [sp(306), 136, 13];
+  const ferns = spreadPts([[212, 126, 8], [44, 160, 10]], [[560, 468, 138, 9], [560, -62, 150, 10]]);
+  const shrooms = spreadPts([[156, 154, 1], [236, 172, 2], [352, 152, 1], [96, 170, 1]], [[600, 482, 164, 2], [600, -76, 160, 1]]);
+  const rays = spreadPts([[124, 30, .15], [70, 12, .08], [180, 16, .1]], [[560, 330, 14, .08], [640, -40, 12, .07]]);
+  const webs = [[backs[0].x + backs[0].w / 2 + 19, 80, -1, backs[0].x], [backs[3].x - backs[3].w / 2 - 19, 80, 1, backs[3].x]];   // [x, y, side the trunk is on, trunk x]
+  const blocks = [[(log.x0 + log.x1) / 2 + 3, log.y - 3, (log.x1 - log.x0) / 2 + 6, 6], [stump[0], stump[1], stump[2] + 5, 6], ...ferns.map(([x, y, s]) => [x, y, s * .9, 4]), ...shrooms.map(([x, y]) => [x, y, 5, 2.5])];
+  return FS_GEO = {backs, climbs, log, stump, hollow: [stump[0], stump[1] - 14.3], ferns, shrooms, rays, webs, blocks, gap: [sp(160), sp(250)], rainbow: [sp(214), 140, 24]}; }
+// a smooth trunk lit from the left, with bark grooves, a flared foot and moss creeping up from the ground
+function fsTrunk(c, x, y0, foot, w, col, moss = 0, fl = .5){
+  const path = () => { c.beginPath(); c.moveTo(x - w * .42, y0); c.bezierCurveTo(x - w * .46, foot - w * 1.4, x - w * .5, foot - w * .5, x - w * (.5 + fl), foot); c.lineTo(x + w * (.5 + fl), foot); c.bezierCurveTo(x + w * .5, foot - w * .5, x + w * .46, foot - w * 1.4, x + w * .42, y0); c.closePath(); };
+  const g = c.createLinearGradient(x - w * .5, 0, x + w * .5, 0); g.addColorStop(0, shadeHex(col, 1.32)); g.addColorStop(.3, shadeHex(col, 1.08)); g.addColorStop(.7, col); g.addColorStop(1, shadeHex(col, .58));
+  path(); c.fillStyle = g; c.fill(); c.save(); path(); c.clip(); const r = fsRng(x * 7 + w * 13 + 1);
+  if(w > 6) for(let i = 0; i < Math.max(2, w / 4.5); i++){ const gx = x - w * .4 + r() * w * .8; c.strokeStyle = `rgba(0,0,0,${(.1 + r() * .12).toFixed(2)})`; c.lineWidth = .6 + r() * .8; c.beginPath(); c.moveTo(gx, y0); c.bezierCurveTo(gx + (r() - .5) * 5, y0 + (foot - y0) * .3, gx + (r() - .5) * 5, y0 + (foot - y0) * .7, gx + (gx - x) * .5, foot); c.stroke(); }
+  if(moss){ ptFill(c, x - w * 2, x + w * 2, foot - moss, foot, [`rgba(${FS.moss},0)`, `rgba(${FS.moss},.75)`]); const s = c.createLinearGradient(x - w * .5, 0, x - w * .05, 0); s.addColorStop(0, `rgba(${FS.moss},.32)`); s.addColorStop(1, `rgba(${FS.moss},0)`); c.fillStyle = s; c.fillRect(x - w * .6, y0, w * .55, foot - y0); }
+  c.restore(); }
+// root fingers over the ground: [side, reach, thickness, how far forward the tip comes]
+function fsRoots(c, x, foot, w, col, list){ list.forEach(([side, reach, th, dy]) => { const x0 = x + side * w * .3, tx = x + side * reach, ty = foot + dy, g = c.createLinearGradient(0, foot - th * 1.6, 0, ty + 2);
+  g.addColorStop(0, shadeHex(col, 1.2)); g.addColorStop(1, shadeHex(col, .5)); c.fillStyle = g;
+  c.beginPath(); c.moveTo(x0, foot - th * 1.6); c.quadraticCurveTo(x + side * reach * .55, foot - th * .6, tx, ty); c.quadraticCurveTo(x + side * reach * .5, foot + dy * .7 + th * .35, x0 - side * w * .1, foot + th * .4); c.closePath(); c.fill();
+  c.strokeStyle = `rgba(${FS.moss},.6)`; c.lineWidth = Math.max(.8, th * .35); c.beginPath(); c.moveTo(x0, foot - th * 1.6 + .5); c.quadraticCurveTo(x + side * reach * .55, foot - th * .6 + .5, x0 + (tx - x0) * .85, foot - th + (ty - foot + th) * .85); c.stroke(); }); }
+// a cluster of leaves: overlapping soft-shaded blobs lit from the top left, with light leaf flecks
+function fsClump(c, x, y, r, cols, seed, fleck = FS.fleck){ const rr = fsRng(seed);
+  for(let i = 0; i < 13; i++){ const px = x + (rr() - .5) * r * 1.8, py = y + (rr() - .5) * r * .8 + (i / 13 - .5) * r * .4, s = r * (.36 + rr() * .32), g = c.createRadialGradient(px - s * .35, py - s * .45, s * .1, px, py, s);
+    g.addColorStop(0, cols[2]); g.addColorStop(.55, cols[1]); g.addColorStop(1, cols[0]); ptEll(c, px, py, s, s * .82, g); }
+  if(fleck) for(let i = 0; i < 10; i++){ c.fillStyle = `rgba(${cvNum(fleck).join(',')},${(.25 + rr() * .3).toFixed(2)})`; c.beginPath(); c.ellipse(x - r * .3 + (rr() - .5) * r * 1.2, y - r * .2 + (rr() - .5) * r * .5, 1.4, .6, rr() * 6, 0, 7); c.fill(); } }
+// a fern: arching fronds of small leaflets
+function fsFern(c, x, y, s, cols, seed){ const r = fsRng(seed);
+  for(let i = 5; i >= 0; i--){ const side = i % 2 ? 1 : -1, spread = (Math.floor(i / 2) + .5) / 3, ang = -Math.PI / 2 + side * spread * 1.3 + (r() - .5) * .2, len = s * (1 - spread * .2) * (.85 + r() * .3);
+    const ex = x + Math.cos(ang) * len, ey = y + Math.sin(ang) * len * .7 + len * .3 * spread, cx = x + Math.cos(ang) * len * .5, cy = y + Math.sin(ang) * len * .8 - len * .12;
+    c.fillStyle = mixHex(cols[0], cols[1], 1 - spread * .8);
+    for(let j = 1; j <= 10; j++){ const u = j / 11, px = (1 - u) ** 2 * x + 2 * (1 - u) * u * cx + u * u * ex, py = (1 - u) ** 2 * y + 2 * (1 - u) * u * cy + u * u * ey, a = Math.atan2(2 * (1 - u) * (cy - y) + 2 * u * (ey - cy), 2 * (1 - u) * (cx - x) + 2 * u * (ex - cx)), l = s * .17 * (1 - u * .7);
+      [1, -1].forEach(d => { c.beginPath(); c.ellipse(px + Math.cos(a + d * 1.1) * l * .5, py + Math.sin(a + d * 1.1) * l * .5, l * .55, l * .2, a + d * 1.1, 0, 7); c.fill(); }); } } }
+// a toadstool (x, y = its foot); sq squashes it (1 = as it grows)
+function fsShroom(c, x, y, s, cap, sq = 1, spots = true){ const h = s * 1.3 * sq, cw = s * (1.05 + (1 - sq) * .5), ch = s * .75 * sq;
+  const g = c.createLinearGradient(x - s * .3, 0, x + s * .3, 0); g.addColorStop(0, '#fbf3e0'); g.addColorStop(1, '#c4b28e'); c.fillStyle = g; c.beginPath(); c.moveTo(x - s * .28, y); c.lineTo(x - s * .2, y - h); c.lineTo(x + s * .2, y - h); c.lineTo(x + s * .3, y); c.closePath(); c.fill();
+  const k = c.createRadialGradient(x - cw * .35, y - h - ch * .6, 0, x, y - h, cw * 1.1); k.addColorStop(0, shadeHex(cap, 1.45)); k.addColorStop(.55, cap); k.addColorStop(1, shadeHex(cap, .6)); c.fillStyle = k;
+  c.beginPath(); c.ellipse(x, y - h + .3, cw, ch, 0, Math.PI, 2 * Math.PI); c.closePath(); c.fill(); c.fillStyle = shadeHex(cap, .5); c.beginPath(); c.ellipse(x, y - h + .3, cw, ch * .22, 0, 0, Math.PI); c.fill();
+  if(spots && s > 2.4){ c.fillStyle = 'rgba(255,255,255,.85)'; [[-.45, -.5, .16], [.2, -.7, .13], [.55, -.3, .11]].forEach(([u, v, rr]) => { c.beginPath(); c.arc(x + u * cw, y - h + v * ch, rr * s, 0, 7); c.fill(); }); } }
+function fsBracket(c, x, y, s){ const g = c.createLinearGradient(0, y - s * .6, 0, y + s * .3); g.addColorStop(0, '#ecd6a8'); g.addColorStop(1, '#a37a48'); c.fillStyle = g; c.beginPath(); c.ellipse(x, y, s, s * .45, 0, Math.PI, 2 * Math.PI); c.fill(); }
+// the hollow stump (x, y = its foot, r = its radius), with mossy roots and shelf fungi
+function fsStump(c, x, y, r){ const h = r * 1.1; ptSoft(c, x, y + 1, r * 1.6, r * .45, '0,0,0', .35);
+  fsRoots(c, x, y, r * 1.6, FS.bark, [[-1, r * 1.5, 2.4, 1], [1, r * 1.6, 2.6, 2], [-1, r * .9, 2, 3]]);
+  const g = c.createLinearGradient(x - r, 0, x + r, 0); g.addColorStop(0, shadeHex(FS.bark, 1.3)); g.addColorStop(.6, FS.bark); g.addColorStop(1, shadeHex(FS.bark, .55)); c.fillStyle = g;
+  c.beginPath(); c.moveTo(x - r, y - h); c.lineTo(x - r * 1.08, y); c.quadraticCurveTo(x, y + r * .35, x + r * 1.08, y); c.lineTo(x + r, y - h); c.closePath(); c.fill();
+  const tg = c.createRadialGradient(x - r * .2, y - h - 1, 0, x, y - h, r); tg.addColorStop(0, '#dcbc8c'); tg.addColorStop(1, '#a6825a'); ptEll(c, x, y - h, r, r * .32, tg);
+  for(let k = 1; k < 4; k++) ptRingE(c, x, y - h, r * k / 4.2, r * .32 * k / 4.2, 'rgba(110,76,44,.45)', .5);
+  const hg = c.createRadialGradient(x, y - h, 0, x, y - h, r * .6); hg.addColorStop(0, '#060404'); hg.addColorStop(1, '#2a1c12'); ptEll(c, x, y - h + .3, r * .58, r * .18, hg);
+  ptSoft(c, x - r * .45, y - h - .3, r * .75, r * .2, FS.moss, .8); ptSoft(c, x - r * .55, y - h * .35, r * .55, h * .55, FS.moss, .5);
+  fsBracket(c, x + r * .95, y - h * .58, 3.4); fsBracket(c, x + r * .99, y - h * .32, 2.6); }
+// the fallen log: a broken end on the left, rings on the right, moss along the top, shelf fungi and a small fern
+function fsLog(c, L){ const {x0, x1, y, r} = L; ptSoft(c, (x0 + x1) / 2, y + 1, (x1 - x0) * .62, r * .7, '0,0,0', .35);
+  const g = c.createLinearGradient(0, y - 2 * r, 0, y); g.addColorStop(0, shadeHex(FS.bark, 1.35)); g.addColorStop(.5, FS.bark); g.addColorStop(1, shadeHex(FS.bark, .5)); c.fillStyle = g;
+  c.beginPath(); c.moveTo(x0 + 2, y - 2 * r); c.lineTo(x1, y - 2 * r); c.lineTo(x1, y); c.lineTo(x0, y); c.lineTo(x0 - 2, y - r * .6); c.lineTo(x0 + 1.5, y - r); c.lineTo(x0 - 1, y - r * 1.5); c.closePath(); c.fill();
+  c.strokeStyle = 'rgba(0,0,0,.16)'; c.lineWidth = .6; for(let k = 0; k < 3; k++){ c.beginPath(); c.moveTo(x0 + 4, y - r * (.5 + k * .5)); c.lineTo(x1 - 2, y - r * (.45 + k * .5) + .3); c.stroke(); }
+  const e = c.createRadialGradient(x1 - .5, y - r - .5, 0, x1, y - r, r); e.addColorStop(0, '#dcbc8c'); e.addColorStop(1, '#9a7650'); ptEll(c, x1, y - r, r * .42, r, e);
+  [.25, .55].forEach(k => ptRingE(c, x1, y - r, r * .42 * k, r * k, 'rgba(110,76,44,.5)', .5));
+  const m = c.createLinearGradient(0, y - 2 * r - 1.5, 0, y - r); m.addColorStop(0, `rgba(${FS.moss},.95)`); m.addColorStop(1, `rgba(${FS.moss},0)`); ptEll(c, (x0 + x1) / 2 - 4, y - 2 * r + .6, (x1 - x0) * .44, 2.6, m);
+  fsBracket(c, x0 + 18, y - r * .6, 3); fsBracket(c, x0 + 30, y - r * .6, 2.4); fsFern(c, x0 + 50, y - 2 * r + 1, 6, FS.fern, 77); }
+function fsBranch(c, x0, y0, x1, y1, col){ const g = c.createLinearGradient(0, y1 - 3, 0, y0 + 4); g.addColorStop(0, shadeHex(col, 1.25)); g.addColorStop(1, shadeHex(col, .6)); c.fillStyle = g;
+  c.beginPath(); c.moveTo(x0, y0 - 4); c.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 - 4, x1, y1 - 1.2); c.lineTo(x1, y1 + 1.2); c.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + 2, x0, y0 + 4); c.closePath(); c.fill(); }
+// small pictures made once: the log, the stump, the ferns and the leaf clump a climber peeks out of ([canvas, anchor x, anchor y])
+const FS_SPR = {};
+function fsSprite(key, w, h, ax, ay, draw){ let s = FS_SPR[key]; if(!s){ const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'); g.translate(ax, ay); draw(g); s = FS_SPR[key] = [cv, ax, ay]; } return s; }
+const fsBlit = (c, [cv, ax, ay], x, y) => c.drawImage(cv, Math.round(x - ax), Math.round(y - ay));
+const fsPeekSpr = () => fsSprite('peek', 44, 32, 22, 18, g => fsClump(g, 0, 0, 12, FS.canopy, 4242));
+// the still scenery, drawn from XL to XR: sky through the canopy, three hazy layers of trunks, the forest floor,
+// the back trunks with their roots, the climbers' branches, ferns along the back and a few tiny mushrooms
+function forestPlan(c, XL, XR){ const W = XR - XL, h = cvHash, G = fsGeo();
+  ptFill(c, XL, XR, 0, FS.gt + 6, FS.sky); ptSoft(c, sp(205), -10, 160, 160, FS.rays, .45);
+  [[20, 4, 8, .34], [26, 6, 12, .22], [34, 8, 15, .12]].forEach(([step, w0, w1, mistA], j) => { const foot = FS.gt - 6 + j * 4, cols = FS.canopy.map(c0 => `rgb(${mixRgb(cvNum(c0).join(','), FS.mist, .62 - j * .16)})`);
+    for(let i = Math.floor((XL - 12) / step); i <= Math.ceil((XR + 12) / step); i++) fsTrunk(c, i * step + (h(i, 11 + j) - .5) * step * .8, -6, foot + h(i, 21 + j) * 2, w0 + h(i, 31 + j) * (w1 - w0), FS.far[j], 0, .35);
+    for(let i = Math.floor((XL - 20) / 34); i <= Math.ceil((XR + 20) / 34); i++){ const x = i * 34 + (h(i, 41 + j) - .5) * 20; if(x > G.gap[0] && x < G.gap[1] && h(i, 51 + j) < .7) continue; fsClump(c, x, 2 + h(i, 61 + j) * 14 - j * 3, 13 + h(i, 71 + j) * 8, cols, j * 1000 + i + 5000, null); }
+    c.fillStyle = `rgba(${FS.mist},${mistA})`; c.fillRect(XL, -10, W, foot + 14); });
+  ptFill(c, XL, XR, FS.gt - 4, 180, FS.ground); ptFill(c, XL, XR, FS.gt - 4, FS.gt + 10, ['rgba(0,0,0,.22)', 'rgba(0,0,0,0)']);
+  for(let i = 0; i < 30 * W / 400; i++) ptSoft(c, XL + h(i, 81) * W, FS.gt + 8 + h(i, 82) * 72, 14 + h(i, 83) * 20, 3 + h(i, 84) * 3, FS.moss, .22);
+  for(let i = 0; i < 180 * W / 400; i++){ c.fillStyle = h(i, 85) < .5 ? `rgba(${FS.grass},.35)` : `rgba(${cvNum(FS.leaves[i % 4]).join(',')},.28)`; c.beginPath(); c.ellipse(XL + h(i, 86) * W, FS.gt + 4 + h(i, 87) * 76, 1.4, .6, h(i, 88) * 3, 0, 7); c.fill(); }
+  for(let i = 0; i < 90 * W / 400; i++){ const x = XL + h(i, 91) * W, y = FS.gt + 10 + h(i, 92) * 66, a = (.25 + h(i, 93) * .35) * (.6 + .4 * (y - FS.gt) / 76);
+    c.strokeStyle = `rgba(${FS.grass},${a.toFixed(2)})`; c.lineWidth = .8; for(let b = -1; b <= 1; b++){ c.beginPath(); c.moveTo(x + b * 1.2, y); c.quadraticCurveTo(x + b * 1.6, y - 2.5, x + b * 2.8 + (h(i, b + 95) - .5), y - 3.5 - h(i, b + 98) * 2); c.stroke(); } }
+  const mc = FS.canopy.map(c0 => `rgb(${mixRgb(cvNum(c0).join(','), FS.mist, .25)})`);
+  for(let i = Math.floor((XL - 20) / 28); i <= Math.ceil((XR + 20) / 28); i++){ const x = i * 28 + (h(i, 101) - .5) * 12; if(x > G.gap[0] && x < G.gap[1]) continue; fsClump(c, x, -4 + h(i, 102) * 16, 16 + h(i, 103) * 8, mc, 7000 + i); }
+  G.backs.forEach(({x, foot, w}) => { fsTrunk(c, x, -10, foot, w, FS.barkBack, 24, .6); fsRoots(c, x, foot, w, FS.barkBack, [[-1, w * 1.1, 2, 2], [1, w * 1.2, 2.4, 2]]); });
+  G.climbs.forEach(C => fsBranch(c, ...C.br, C.peek[0] - C.side * 6, C.peek[1] + 4, FS.barkBack));
+  spreadPts([[96, 121, 10], [196, 121, 8], [298, 121, 10], [362, 121, 9]], [[520, 470, 121, 10], [520, -70, 121, 9]]).forEach(([x, y, s], i) => fsFern(c, x, y, s, FS.fern, 40 + i));
+  spreadPts([[40, 112], [176, 114], [248, 111], [318, 115], [380, 113]], [[560, 440, 114], [560, -40, 112]]).forEach(([x, y], i) => fsShroom(c, x, y, 1.4 + h(i, 7) * .6, FS.cap, 1, false)); }
+// the dappled light the shafts of sun leave on the floor (under the Pokémon)
+function forestAnim(c, t, wet){ fsGeo().rays.forEach(([x0, w, a], i) => { const aa = a * (.75 + .25 * Math.sin(t * .4 + i * 2.1)) * (1 - .4 * wet); c.save(); c.globalCompositeOperation = 'lighter'; ptSoft(c, x0 + .55 * 150 + w * .8, 150, w * 1.6, 5, FS.dapple, aa * 1.3); c.restore(); }); }
+// over everything, made once per canvas size: the near canopy (open over the clearing, kept clear round the peek
+// clumps), the two giant framing trunks and big ferns in the bottom corners
+let FS_FRONT = null, FS_FKEY = '';
+function forestFront(){ const key = OX + 'x' + OY; if(FS_FKEY === key) return FS_FRONT; FS_FKEY = key;
+  const cv = FS_FRONT || (FS_FRONT = document.createElement('canvas')); cv.width = CW; cv.height = CH; const c = cv.getContext('2d'), G = fsGeo(), h = cvHash; c.translate(OX, OY);
+  fsTrunk(c, 10 - OX, -OY - 10, 188, 34, mixHex(FS.bark, '#000000', .2), 50, .2); fsTrunk(c, 392 + OX, -OY - 10, 188, 28, mixHex(FS.bark, '#000000', .2), 50, .2);
+  const room = (x, y, r) => { for(const C of G.climbs) if(Math.abs(x - C.peek[0]) < r * .9 + 12) y = Math.min(y, C.peek[1] - 14 - r); return y; };
+  for(let y = -OY; y < -8; y += 22) for(let i = Math.floor((-OX - 30) / 36); i <= Math.ceil((430 + OX) / 36); i++) fsClump(c, i * 36 + (h(i, y) - .5) * 14, y, 24, FS.canopy, 9000 + i * 7 + y);
+  for(let i = Math.floor((-OX - 30) / 40); i <= Math.ceil((430 + OX) / 40); i++){ const x = i * 40 + (h(i, 201) - .5) * 16, gap = x > G.gap[0] + 6 && x < G.gap[1] - 6;
+    if(gap){ fsClump(c, x, -14, 14, FS.canopy, 9500 + i); continue; }
+    const r = 22 + h(i, 202) * 10; fsClump(c, x, room(x, -6 + h(i, 203) * 14, r), r, FS.canopy, 9700 + i);
+    if(h(i, 204) < .35){ const r2 = 12 + h(i, 205) * 4; fsClump(c, x + 14, room(x + 14, 26 + h(i, 206) * 6, r2), r2, FS.canopy, 9900 + i); } }
+  G.climbs.forEach(C => fsClump(c, C.edge, room(C.edge, 12, 18), 18, FS.canopy, 9400 + C.i));
+  fsFern(c, 24 - OX, 188, 32, [mixHex(FS.fern[0], '#000000', .3), FS.fern[0]], 80); fsFern(c, 378 + OX, 186, 30, [mixHex(FS.fern[0], '#000000', .3), FS.fern[0]], 81);
+  return cv; }
+// the shafts of sun, the near canopy and the peek clumps (rustling when a climber moves in them), the Bug types' webs,
+// motes drifting in the light and leaves falling
+function forestOver(c, t, S){ const G = fsGeo(), T = S.tobj || {}, wet = fsWet(S, t);
+  c.save(); c.globalCompositeOperation = 'lighter';
+  G.rays.forEach(([x0, w, a], i) => { const aa = a * (.75 + .25 * Math.sin(t * .4 + i * 2.1)) * (1 - .4 * wet), g = c.createLinearGradient(0, 0, 0, 180);
+    g.addColorStop(0, `rgba(${FS.rays},${(aa * .3).toFixed(3)})`); g.addColorStop(.3, `rgba(${FS.rays},${aa.toFixed(3)})`); g.addColorStop(.85, `rgba(${FS.rays},${(aa * .45).toFixed(3)})`); g.addColorStop(1, `rgba(${FS.rays},0)`);
+    c.fillStyle = g; c.beginPath(); c.moveTo(x0, 0); c.lineTo(x0 + w, 0); c.lineTo(x0 + w * 1.8 + 99, 180); c.lineTo(x0 - w * .2 + 99, 180); c.closePath(); c.fill(); });
+  c.restore();
+  c.drawImage(forestFront(), -OX, -OY);
+  G.climbs.forEach(C => { const R0 = T.rustle && T.rustle.i === C.i ? Math.max(0, 1 - (t - T.rustle.at) / .9) : 0; fsBlit(c, fsPeekSpr(), C.peek[0] + Math.sin(t * 40) * 1.4 * R0, C.peek[1] + 11 + Math.cos(t * 33) * .6 * R0); });
+  S.webs.forEach(w => { const [x, y, side] = G.webs[w.i], p = Math.min(1, (t - w.at) / 3), a = w.gone ? Math.max(0, 1 - (t - w.gone)) : 1, r = 19;
+    c.fillStyle = `rgba(240,248,255,${(.75 * a).toFixed(2)})`;
+    for(let i = 0, n = Math.floor(Math.min(1, p * 2) * 10); i < n; i++){ const ang = i / 10 * Math.PI * 2; for(let k = 0; k <= r; k++) c.fillRect(Math.round(x + Math.cos(ang) * k), Math.round(y + Math.sin(ang) * k), 1, 1); }
+    if(p > .5) for(let k = 0, n = (p - .5) * 2 * 180; k < n; k++){ const ang = k / 40 * Math.PI * 2, rr = 3 + k / 40 * 3.6; if(rr > r) break; c.fillRect(Math.round(x + Math.cos(ang) * rr), Math.round(y + Math.sin(ang) * rr), 1, 1); }
+    c.fillStyle = `rgba(240,248,255,${(.5 * a).toFixed(2)})`; for(let k = 0; k < 16; k++){ c.fillRect(Math.round(x + side * (r + k)), Math.round(y - 4 - k * .2), 1, 1); c.fillRect(Math.round(x - side * 4), Math.round(y - r - k), 1, 1); }
+    if(p >= 1) for(let i = 0; i < 3; i++) if(Math.sin(t * 3 + i * 2 + w.i) > .8){ c.fillStyle = '#ffffff'; c.fillRect(Math.round(x + Math.cos(i * 2.1) * 10), Math.round(y + Math.sin(i * 2.1) * 10), 1, 1); } });
+  const w = CW + 20;
+  for(let i = 0, n = Math.round(30 * CW / 400); i < n; i++){ const x = ((cvHash(i, 1) * w + t * (1 + cvHash(i, 2) * 3) + Math.sin(t * .5 + i) * 8) % w) - 10 - OX, y = 20 + cvHash(i, 3) * 150 + Math.sin(t * .7 + i * 2) * 6;
+    const inRay = G.rays.some(([x0, rw]) => Math.abs(x - (x0 + .55 * y + rw * (.5 + .8 * y / 180))) < rw * (.5 + .5 * y / 180)), al = (inRay ? .75 : .12) * (.5 + .5 * Math.sin(t * 1.3 + i * 5));
+    c.fillStyle = `rgba(255,250,215,${al.toFixed(2)})`; c.fillRect(Math.round(x), Math.round(y), 1, 1); }
+  for(let i = 0, n = Math.round(7 * CW / 400); i < n; i++){ const sp0 = 10 + cvHash(i, 5) * 6, y = (cvHash(i, 6) * 230 + t * sp0) % 230 - 20, x = ((cvHash(i, 7) * w + Math.sin(t + i) * 10 + t * 3) % w) - 10 - OX;
+    if(y > 172) continue; c.save(); c.translate(x + Math.sin(t * 1.5 + i) * 5, y); c.rotate(Math.sin(t * 2 + i) * 1.2); c.fillStyle = FS.leaves[i % 4]; c.beginPath(); c.ellipse(0, 0, 1.9, .8, 0, 0, 7); c.fill(); c.restore(); } }
+// how wet it is (0 to 1) during a Water type's canopy shower
+const fsWet = (S, t) => { const R0 = S.tobj && S.tobj.rain; return R0 ? Math.max(0, Math.min(1, (t - R0.at) / .5, (R0.until + .5 - t) / .8)) : 0; };
+// helpers for the Forest's type activities: the back trunks on screen (shuffled), a burst of leaves from a clump,
+// a lifted leaf's place in the Leaf dance, a toadstool's place in a fairy ring, and a wisp's place on its trip
+const fsTrunksInView = () => fsGeo().backs.filter(T => T.x > 24 - OX && T.x < 376 + OX).sort(() => Math.random() - .5);
+const fsLeafFx = ([x, y], n) => { for(let k = 0; k < n; k++) addFx({col: pickOne(FS.leaves), x: x + rand(-10, 10), y: y + rand(4, 14), vx: rand(-22, 22), vy: rand(6, 26), g: 12, size: 2, life: rand(1.6, 2.6)}); };
+function fsOrbit(O, it, t){ const e = t - O.at - it.d; if(e < 0) return [it.x0, it.y0, 0];
+  const a = it.ang + e * 1.7 * it.sp, ob = [O.x + Math.cos(a) * it.r, O.y - it.h + Math.sin(a) * it.r * .32 + Math.sin(e * 2 + it.ang) * 1.5];
+  if(e < 1.4){ const k = tSm(e / 1.4); return [tLerp(it.x0, ob[0], k), tLerp(it.y0, ob[1], k) - Math.sin(k * Math.PI) * 6, k]; }
+  if(e < 4.6) return [...ob, 1];
+  const k = tSm((e - 4.6) / 1.6); return [tLerp(ob[0], it.x1, k) + Math.sin(e * 5 + it.ang) * 3 * (1 - k), tLerp(ob[1], it.y1, k), 1 - k]; }
+const fsRingPt = (o, i) => { const a = (i + .5) / 8 * Math.PI * 2; return [o.x + Math.cos(a) * 20, o.y + Math.sin(a) * 7]; };
+function fsWispPos(S, W0, i, t){ const e = t - W0.at - i * .3; if(e < 0) return null; const [hx, hy] = S.geo.hollow, g = headOf(W0.g), tk = W0.others[i % Math.max(1, W0.others.length)];
+  const orb = () => { const a = e * 1.8 + i * Math.PI * 2 / 5; return [g.x + Math.cos(a) * 16, g.y + 4 + Math.sin(a) * 6 + Math.sin(e * 3 + i) * 2]; };
+  const tour = () => { if(!tk || !tk.ready) return orb(); const h = headOf(tk), a = e * 3 + i; return [h.x + Math.cos(a) * 9, h.y - 4 + Math.sin(a) * 3.5]; };
+  const hm = [hx + Math.sin(e * 2 + i) * 2, hy], seg = (u0, u1) => tSm((e - u0) / (u1 - u0)), lp = (p, q, k) => [tLerp(p[0], q[0], k), tLerp(p[1], q[1], k)];
+  let p, al = Math.min(1, e / .5);
+  if(e < 1.4) p = lp(hm, orb(), seg(0, 1.4)); else if(e < 3.6) p = orb(); else if(e < 4.6) p = lp(orb(), tour(), seg(3.6, 4.6)); else if(e < 6.6) p = tour(); else if(e < 7.8) p = lp(tour(), hm, seg(6.6, 7.8)); else { p = hm; al = Math.max(0, 1 - (e - 7.8) / .4); }
+  return [p[0], p[1], al]; }
+
 // ----- port kit (the Port scene) -----
 // A tropical pier, in canvas px: a plank deck along the front over clear turquoise water, low hazy
 // islands far out, red buoys, a sailboat drifting along the horizon and a rowing boat for the Water types.
@@ -4175,7 +4332,7 @@ const snShakeCanvas = (amp, ms) => { if(MOTION_ON && sceneCanvas.animate) sceneC
 // optional glow / sunA to tone down the glow or sunlight where it washes out.
 const SCENE_LOOK = {
   meadow: {hz: 88,  haze: '#c2e3f8', sun: [60, 24],     grade: '255,214,150'},
-  forest: {hz: 96,  haze: '#c8ebf5', sun: [150, 0],     grade: '255,224,140'},
+  forest: {hz: 102, haze: '#d4ecc6', sun: [205, 0],     grade: '255,228,150'},
   beach:  {hz: 100, haze: '#b2def7', sun: [330, 24, 1], grade: '255,205,140'},
   sunset: {hz: 104, haze: '#f8b57a', sun: [270, 75, 1], grade: '255,120,80'},
   night:  {hz: 100, haze: '#1a2436',                    grade: '90,110,200', glow: .04},
@@ -5075,7 +5232,7 @@ const ART = (() => {
     peak: peakPlan,
     swamp: swampPlan,
     shrine: shrineGroveBg, quarry: quarryPlan,
-    arena(c){ arenaPlan(c, XL, XR); }, port(c){ portPlan(c, XL, XR); }, snow(c){ snowPlan(c, XL, XR); }, night(c){ campPlan(c, XL, XR); }, caveBlue(c){ cavePlan(c, CAVE.blue, XL, XR); }, caveMint(c){ cavePlan(c, CAVE.mint, XL, XR); },
+    arena(c){ arenaPlan(c, XL, XR); }, port(c){ portPlan(c, XL, XR); }, snow(c){ snowPlan(c, XL, XR); }, night(c){ campPlan(c, XL, XR); }, forest(c){ forestPlan(c, XL, XR); }, caveBlue(c){ cavePlan(c, CAVE.blue, XL, XR); }, caveMint(c){ cavePlan(c, CAVE.mint, XL, XR); },
   };
   // moons are drawn each frame rather than in the plan, so the mirrored sides don't repeat them
   const moon = {graveyard(c){ const x = sp(300), y = 34, g = c.createRadialGradient(x, y, 0, x, y, 57); g.addColorStop(0, 'rgba(230,236,255,.35)'); g.addColorStop(1, 'rgba(230,236,255,0)'); c.fillStyle = g; c.fillRect(x - 57, y - 57, 114, 114);
@@ -5617,82 +5774,44 @@ const SCENERY = {
       }
     },
   },
-  // Forest: layered woods, sunbeams, a fallen log, mushrooms and drifting leaves
+  // Forest: a mossy clearing in deep green old-growth by day (see the forest kit). Shafts of sun slant through a gap
+  // in the canopy onto the moss; a fallen log, a hollow stump, ferns and a few red mushrooms stand about.
+  // Silk webs: every 15-25 s a Bug type spins a web beside one of the outer back trunks (spokes, then a spiral);
+  // it glistens for 20 s, then breaks away.
   forest: {
-    sky: '#9fd8ee',
-    top: 70, bot: 114, sleep: .15,
-    ok(x, y){ return y >= 70 && y <= 114 && x > 10 - XU && x < 254 + XU && !(x > 46 - SXU && x < 92 - SXU && y > 92 && y < 104); },
-    // Silk webs: every 15-25 s a Bug type spins a web beside one of the big
-    // trunks (spokes, then a spiral); it glistens for 20 s, then breaks away.
+    key: 'forest', sky: '#d9efc4', top: 122 / 1.5, bot: 176 / 1.5, sleep: .15,
+    get geo(){ return fsGeo(); },
+    ok(x, y){ const X = x * 1.5, Y = y * 1.5; if(Y < 122 || Y > 176 || X < 30 - OX || X > 370 + OX) return false; return !this.geo.blocks.some(([bx, by, rx, ry]) => inE(X, Y, bx, by, rx, ry)); },
+    spot(){ return {x: rand(32 - OX, 368 + OX) / 1.5, y: rand(122, 176) / 1.5}; },
     webs: [], spin: null, nextWeb: 8,
-    reset(){ this.spin = null; },
-    // where a web hangs beside each trunk, in units: [x, y, side the trunk is on]
-    webSpots(){ return [[29 - SXU, 50, -1], [229.5 + SXU, 50, 1]]; },
+    reset(){ this.spin = null; this.webs = []; },
     tick(t){
       this.webs = this.webs.filter(w => !(w.gone && t - w.gone > 1));
       this.webs.forEach(w => { if(w.done && t - w.done > 20 && !w.gone) w.gone = t; });
-      const B = this.spin;
-      if(B){
-        const m = B.m;
+      const B = this.spin, G = this.geo;
+      if(B){ const m = B.m;
         if(!SCENE.mons.includes(m) || m.task !== B){ if(B.web && !B.web.done) B.web.gone = t; this.spin = null; }
-        else if(!B.web && parkedAt(m)){ faceX(m, B.spot[0]); holdAct(m, animOf(m, ['Shoot', 'Charge', 'Idle'])); B.web = {i: B.i, at: t}; this.webs.push(B.web); }
+        else if(!B.web && parkedAt(m)){ faceX(m, G.webs[B.i][0] / 1.5); holdAct(m, animOf(m, ['Shoot', 'Charge', 'Idle'])); B.web = {i: B.i, at: t}; this.webs.push(B.web); }
         else if(B.web && t - B.web.at > 3){ B.web.done = t; this.spin = null; this.nextWeb = t + rand(15, 25); releaseTask(m); }
       } else if(t > this.nextWeb && MOTION_ON){
-        const free = SCENE.mons.filter(m => taskFree(m) && m.bug), spots = this.webSpots().map((s, i) => i).filter(i => !this.webs.some(w => w.i === i && !w.gone));
-        if(free.length && spots.length){ const m = pickOne(free), i = pickOne(spots), s = this.webSpots()[i], task = {m, i, spot: s};
-          if(sendTo(m, {x: s[0] - s[2] * 4, y: 72}, task)) this.spin = task; }
+        const free = SCENE.mons.filter(m => taskFree(m) && m.bug), spots = G.webs.map((s, i) => i).filter(i => G.webs[i][0] > 10 - OX && G.webs[i][0] < 390 + OX && !this.webs.some(w => w.i === i && !w.gone));
+        if(free.length && spots.length){ const m = pickOne(free), i = pickOne(spots), [wx, , side] = G.webs[i], task = {m, i};
+          if(goPx(m, wx - side * 6, 127, task)) this.spin = task; }
         if(!this.spin) this.nextWeb = t + 5;
       }
     },
-    back(c, t){
-      skyGrad(c, 0, 40, ['#9fd8ee', '#b4e2f2', '#c8ebf5']);
-      [[.3, 12, 20], [.75, 7, 16]].forEach(([x, y, w]) => cloud(c, ((x + t * .003) % 1.2) * (BW + 2 * XU) - XU - 16, y, w));
-      const r = rng(41);
-      for(let x = -6 - XU; x < BW + XU + 10; x += 9) pine(c, x, 58, 30 + r() * 12, '#5f9f86');
-      for(let x = -2 - XU; x < BW + XU + 10; x += 13) pine(c, x + 4, 64, 34 + r() * 14, '#3d7a58');
-      R(c, -XU, 62, BW + 2 * XU, BH, '#5aa24c'); bands(c, 62, 68, ['#4f9443']);
-      tufts(c, 5, 66, 60, '#4c9440');
-      // mushrooms, leaf litter
-      // leaf litter
-      texture(c, 102, 68, 35, (x, y, i) => R(c, x, y, 2, 1, i % 2 ? '#4f9443' : '#64ad54'));
-      [[120, 106, '#e3504a'], [126, 108, '#e3504a'], [200, 100, '#c78c3a']].forEach(([x, y, col]) => {
-        R(c, x, y, 2, 3, '#f1e6d0'); R(c, x + 1, y, 1, 3, '#d4c6aa');
-        R(c, x - 2, y - 2, 6, 2, col); R(c, x - 2, y - 1, 6, 1, col === '#e3504a' ? '#b83a36' : '#a06e2a');
-        R(c, x, y - 2, 1, 1, '#ffffff');
-      });
-      specks(c, 9, 70, 40, '#c78c3a');
-    },
-    near(c){   // big framing trunks
-      [[8 - SXU, 10], [250 + SXU, 9]].forEach(([x, w]) => {
-        R(c, x - w / 2, 0, w, 74, '#5a3b26'); R(c, x - w / 2 + 2, 0, 2, 74, '#6e4a30');
-        R(c, x + w / 2 - 2, 0, 2, 74, '#46301e');
-        disc(c, x, 6, 22, '#2f6b45', 12);
-        disc(c, x - 2, 3, 18, '#3a7d52', 8);
-      });
-    },
-    // the fallen log, walked around and drawn in depth order with the Pokémon
-    props(){ return [{y: 101, draw: c => toSide(c, -1, () => {
-      R(c, 48, 94, 42, 7, '#7a4f30'); R(c, 48, 94, 42, 2, '#946240');
-      R(c, 48, 100, 42, 1, '#5e3c22');
-      disc(c, 89, 97, 3, '#c9a07a', 4); disc(c, 89, 97, 1, '#7a4f30', 2);
-    })}]; },
-    front(c, t){
-      c.globalAlpha = .1 + .04 * Math.sin(t * .6); // sunbeams
-      scaled(c, () => [[60, 22], [140, 16], [200, 26]].forEach(([x, w]) => { c.fillStyle = '#fff6c8'; c.beginPath(); c.moveTo(x, 0); c.lineTo(x + w, 0); c.lineTo(x + w + 40, BH); c.lineTo(x + 30, BH); c.fill(); }));
-      c.globalAlpha = 1;
-      for(let i = 0; i < 8; i++){ const p = (t * .08 + i / 8) % 1, x = (i * 37 + Math.sin(t + i) * 8 + p * 30) % BW; R(c, x, p * BH, 2, 1, i % 2 ? '#d9a13a' : '#b8762e'); }
-      // the Bug types' webs: spokes first, then a spiral, tied to the trunk and glistening
-      px(() => this.webs.forEach(w => {
-        const [ux, uy, side] = this.webSpots()[w.i], x = ux * 1.5, y = uy * 1.5, p = Math.min(1, (t - w.at) / 3), a = w.gone ? Math.max(0, 1 - (t - w.gone)) : 1, r = 19;
-        c.fillStyle = `rgba(240,248,255,${(.75 * a).toFixed(2)})`;
-        const spokes = Math.floor(Math.min(1, p * 2) * 10);
-        for(let i = 0; i < spokes; i++){ const ang = i / 10 * Math.PI * 2, n = Math.round(r); for(let k = 0; k <= n; k++) c.fillRect(Math.round(x + Math.cos(ang) * k), Math.round(y + Math.sin(ang) * k), 1, 1); }
-        if(p > .5) for(let k = 0, n = (p - .5) * 2 * 4.5 * 40; k < n; k++){ const ang = k / 40 * Math.PI * 2, rr = 3 + k / 40 * 3.6; if(rr > r) break; c.fillRect(Math.round(x + Math.cos(ang) * rr), Math.round(y + Math.sin(ang) * rr), 1, 1); }
-        c.fillStyle = `rgba(240,248,255,${(.5 * a).toFixed(2)})`;
-        for(let k = 0; k < 16; k++){ c.fillRect(Math.round(x + side * (r + k)), Math.round(y - 4 - k * .2), 1, 1); c.fillRect(Math.round(x - side * 4), Math.round(y - r - k), 1, 1); }   // threads to the trunk and up
-        if(p >= 1) for(let i = 0; i < 3; i++) if(Math.sin(t * 3 + i * 2 + w.i) > .8){ c.fillStyle = '#ffffff'; c.fillRect(Math.round(x + Math.cos(i * 2.1) * 10), Math.round(y + Math.sin(i * 2.1) * 10), 1, 1); }
-      }));
-    },
+    back(c, t){ px(() => { c.drawImage(wideBg(this), -OX, -OY); forestAnim(c, t, fsWet(this, t)); }); },
+    // the log, the stump, the ferns and the red mushrooms (one squashes when a Poison type bumps it; they bob in a shower), in depth order
+    props(t){ const G = this.geo, P = this.tobj && this.tobj.puff, wet = fsWet(this, t);
+      const squash = i => { const e = P && P.i === i ? t - P.at : 9; return e < 1.2 ? 1 - .7 * Math.sin(e / 1.2 * Math.PI) * (1 - e / 1.2) : 1; };
+      return [[G.log.y, c => fsBlit(c, fsSprite('log', 100, 30, 46, 24, g => fsLog(g, {x0: -39, x1: 39, y: 0, r: 7})), (G.log.x0 + G.log.x1) / 2, G.log.y)],
+        [G.stump[1], c => fsBlit(c, fsSprite('stump', 60, 34, 30, 24, g => fsStump(g, 0, 0, G.stump[2])), G.stump[0], G.stump[1])],
+        ...G.ferns.map(([x, y, s]) => [y, c => fsBlit(c, fsSprite('fern' + s, 4 * s, 3 * s, 2 * s, 2.2 * s, g => fsFern(g, 0, 0, s, FS.fern, 60 + s)), x, y)]),
+        ...G.shrooms.map(([x, y, n], i) => [y, c => { const q = squash(i) * (1 + .06 * wet * Math.sin(t * 9 + i)); ptSoft(c, x, y + 1, 6 * n, 2, '0,0,0', .25);
+          if(n > 1) fsShroom(c, x + 3.5, y + 1, 2.4, FS.cap, q); fsShroom(c, x - (n > 1 ? 2 : 0), y, 3.2, FS.cap, q); }])]
+        .map(([y, d]) => ({y: y / 1.5, plain: true, draw: g => px(() => d(g))})); },
+    lights(){ return [[sp(214), 150, 110, '255,236,180', .1]]; },
+    front(c, t){ px(() => forestOver(c, t, this)); },
   },
   // Beach: waves rolling in and out; Water types swim, Gyarados-like ones stay in the sea
   beach: {
@@ -6775,18 +6894,18 @@ const TACT = {
     blocks(S){ return (S.tobj.saplings || []).filter(o => !o.gone).map(o => [o.x, o.y, 9, 4]); },
     items(S, t){ return (S.tobj.saplings || []).map(o => [o.y, c => { const g = Math.min(1, (t - o.at) / 8); c.globalAlpha = o.gone ? Math.max(0, 1 - (t - o.gone) / 1.5) : 1;
       if(g < .25){ c.fillStyle = '#4f9a3c'; c.fillRect(o.x, o.y - 3, 1, 3); c.fillRect(o.x - 2, o.y - 4, 2, 1); c.fillRect(o.x + 1, o.y - 4, 2, 1); } else treePx(c, o.x, o.y, .3 + .45 * (g - .25) / .75); c.globalAlpha = 1; }]); }},
-  // Fighting (Forest): a flurry of kicks at one of the big trunks; leaves rain down and a berry drops
+  // Fighting (Forest): a flurry of kicks at one of the back trunks; leaves rain down and a berry drops
   kicks: {id: 'kicks', type: 'Fighting', gap: [8, 12],
-    start(S, m, t){ for(const side of [Math.random() < .5 ? -1 : 1].flatMap(s => [s, -s])){ const tx = side < 0 ? (8 - SXU) * 1.5 : (250 + SXU) * 1.5, st = {m, stage: 'go', tx};
-      if(goPx(m, tx - side * 21, 114 + rand(0, 6), st)) return st; } return null; },
+    start(S, m, t){ for(const T of fsTrunksInView()) for(const sd of [T.x < m.x * 1.5 ? 1 : -1].flatMap(v => [v, -v])){ const st = {m, stage: 'go', tx: T.x, foot: T.foot};
+      if(goPx(m, T.x + sd * (T.w / 2 + 14), T.foot + 8, st)) return st; } return null; },
     step(S, st, t){ const m = st.m; if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'kick'; st.at = t; faceX(m, st.tx / 1.5); holdAct(m, animOf(m, ['Attack', 'Strike', 'Kick'])); return true; }
-      if(Math.random() < .5) addFx({col: pickOne(['#3f9455', '#2f6b45', '#d9a13a']), x: st.tx + rand(-26, 26), y: rand(0, 30), vx: rand(-10, 10), vy: rand(5, 20), g: 25, size: 2, life: 1.4});
-      if(t - st.at < 1.6) return true; addFx({col: '#d23a4a', x: st.tx + rand(-10, 10), y: 30, vy: 10, g: 220, size: 2, life: .8, bounce: 116}); return false; }},
-  // Dark (Forest): slips into a trunk's shadow with only its red eyes peeking out; the others
+      if(Math.random() < .5) addFx({col: pickOne(FS.leaves), x: st.tx + rand(-26, 26), y: rand(0, 30), vx: rand(-10, 10), vy: rand(5, 20), g: 25, size: 2, life: 1.4});
+      if(t - st.at < 1.6) return true; addFx({col: '#d23a4a', x: st.tx + rand(-10, 10), y: 30, vy: 10, g: 220, size: 2, life: .8, bounce: st.foot + 4}); return false; }},
+  // Dark (Forest): slips into a back trunk's shadow with only its red eyes peeking out; the others
   // wander about looking for it until it leaps out beside one of them and everyone jumps
   seek: {id: 'seek', type: 'Dark', gap: [14, 20],
-    start(S, m, t){ for(const side of [Math.random() < .5 ? -1 : 1].flatMap(s => [s, -s])){ const tx = side < 0 ? (12 - SXU) * 1.5 : (248 + SXU) * 1.5, st = {m, stage: 'go', tx, watch: []};
-      if(goPx(m, tx, 108, st)) return st; } return null; },
+    start(S, m, t){ for(const T of fsTrunksInView()){ const st = {m, stage: 'go', tx: T.x, watch: []};
+      if(goPx(m, T.x + (Math.random() < .5 ? -1 : 1) * T.w * .25, 123, st)) return st; } return null; },
     step(S, st, t){ const m = st.m;
       if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'hide'; st.at = t; holdAct(m, 'Idle'); S.tobj.seek = {m, x: st.tx, at: t};
         SCENE.mons.filter(q => q !== m && taskFree(q)).slice(0, 4).forEach(q => { const p = scenePoint(q), w = {watch: true}; if(goPx(q, p.x * 1.5, p.y * 1.5, w)) st.watch.push([q, w]); }); return true; }
@@ -6801,8 +6920,119 @@ const TACT = {
     stop(S, st){ st.watch.forEach(([q, w]) => { if(q.task === w) releaseTask(q); }); },
     every(S, t){ if(S.tobj.seek && S.tobj.seek.found && t - S.tobj.seek.found > 1.2) S.tobj.seek = null; },
     over(S, c, t){ const N = S.tobj.seek; if(!N) return;
-      if(!N.found && t - N.at > .8 && Math.floor(t * 1.5) % 4){ const x = Math.round(N.x) + 1, y = 98; c.fillStyle = '#ff4a5a'; c.fillRect(x - 2, y, 1, 1); c.fillRect(x + 2, y, 1, 1); }
+      if(!N.found && t - N.at > .8 && Math.floor(t * 1.5) % 4){ const h = headOf(N.m), x = Math.round(h.x), y = Math.round(h.y); c.fillStyle = '#ff4a5a'; c.fillRect(x - 2, y, 1, 1); c.fillRect(x + 2, y, 1, 1); }
       if(N.found) SCENE.mons.filter(q => q !== N.m && q.ready).forEach(q => { const h = headOf(q), x = Math.round(h.x), y = Math.round(h.y) - 12; c.fillStyle = '#ffffff'; c.fillRect(x - 1, y - 6, 2, 5); c.fillRect(x - 1, y, 2, 2); }); }},
+  // Normal, Bug or Grass (Forest): climbs a back trunk and disappears into the canopy; the branch rustles, it peeks
+  // out of the leaf clump at the end and looks round while the others look up, then drops down in a shower of leaves
+  fsPeek: {id: 'fsPeek', who: m => ['Normal', 'Bug', 'Grass'].some(ty => hasType(m, ty)), gap: [14, 20],
+    start(S, m, t){ for(const C of S.geo.climbs.filter(C => C.x > 30 - OX && C.x < 370 + OX).sort(() => Math.random() - .5)){ const st = {m, stage: 'go', C}; if(goPx(m, ...C.stand, st)) return st; } return null; },
+    step(S, st, t){ const m = st.m, C = st.C, a = t - st.at, Y = m.y * 1.5;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'up'; st.at = t; st.x0 = m.x; holdAct(m, animOf(m, ['Walk'])); m.dir = 4; return true; }
+      if(st.stage === 'up'){ const u = Math.min(1, a / 2.4); m.x = st.x0 + (C.edge / 1.5 - st.x0) * tSm(u * 3); m.z = (Y - 26) / 1.5 * tSm(u); m.dir = 4;
+        if(Math.random() < .06) addFx({col: pickOne(FS.leaves), x: m.x * 1.5, y: Y - m.z * 1.5 - 10, vx: rand(-8, 8), vy: rand(8, 16), size: 2, life: 1.4});
+        if(u < 1) return true; st.stage = 'hide'; st.at = t; m.alpha = 0; S.tobj.rustle = {i: C.i, at: t}; fsLeafFx(C.peek, 6); return true; }
+      if(st.stage === 'hide'){ if(a < 1.3) return true; st.stage = 'peek'; st.at = t; m.x = C.peek[0] / 1.5; st.zp = (Y - (C.peek[1] - 1 + tallOf(m) * .55)) / 1.5; m.z = st.zp - tallOf(m) / 3; m.alpha = 1; m.dir = 0; holdAct(m, 'Idle');
+        S.tobj.rustle = {i: C.i, at: t}; fsLeafFx(C.peek, 5); SCENE.mons.forEach(q => { if(q !== m && isIdleHere(q)) faceX(q, m.x); }); return true; }
+      if(st.stage === 'peek'){ m.z = st.zp - tallOf(m) / 3 * (1 - tSm(a / .4)); if(a > .6) m.dir = Math.floor(a / .8) % 2 ? 2 : 6;
+        if(a < 3) return true; st.stage = 'drop'; st.at = t; st.z0 = m.z; st.x1 = S.ok(m.x, m.y, m) ? m.x : st.x0; S.tobj.rustle = {i: C.i, at: t}; fsLeafFx(C.peek, 14); m.dir = 0; holdAct(m, animOf(m, ['Hop', 'Idle'])); return true; }
+      if(st.stage === 'drop'){ const u = Math.min(1, a / .7); m.x = C.peek[0] / 1.5 + (st.x1 - C.peek[0] / 1.5) * u; m.z = st.z0 * (1 - u * u); if(u < 1) return true;
+        m.z = 0; st.stage = 'land'; st.at = t; holdAct(m, animOf(m, ['Pose', 'Hop', 'Idle'])); pkShake(1.5, 220); hopAll(m, m.x * 1.5, Y, 110);
+        for(let k = 0; k < 10; k++) addFx({col: 'rgba(150,130,90,.7)', x: m.x * 1.5 + rand(-6, 6), y: Y - 1, vx: rand(-24, 24), vy: rand(-12, -2), g: 30, size: 2, life: .7}); return true; }
+      return a < 1; },
+    stop(S, st){ const m = st.m; if(m.z || m.alpha < 1){ m.z = 0; m.alpha = 1; if(st.stage !== 'go' && st.stage !== 'land') m.x = st.x1 ?? st.x0; } },
+    every(S, t){ if(S.tobj.rustle && t - S.tobj.rustle.at > 1) S.tobj.rustle = null; }},
+  // Psychic (Forest): floats up with a pink glow; fallen leaves and pebbles rise and circle round it, then flutter back down
+  fsLeaf: {id: 'fsLeaf', type: 'Psychic', gap: [12, 16],
+    start(S, m, t){ const p = spotFor(S, m, 0, (x, y) => y > 134); if(!p) return null; const st = {m, stage: 'go'}; return goPx(m, p.x, p.y, st) ? st : null; },
+    step(S, st, t){ const m = st.m, X = m.x * 1.5, Y = m.y * 1.5;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'lift'; st.at = t; holdAct(m, animOf(m, ['Charge', 'Shoot', 'Idle']));
+        S.tobj.orbit = {at: t, x: X, y: Y, items: Array.from({length: 12}, (_, i) => { const x0 = X + rand(-40, 40), y0 = Math.min(176, Math.max(124, Y + rand(-6, 12)));
+          return {ang: i / 12 * Math.PI * 2, d: i * .05, r: rand(14, 24) + (m.half || 12) * .7, h: tallOf(m) * .5 + rand(-2, 8), sp: rand(.85, 1.25), x0, y0, x1: x0 + rand(-12, 12), y1: y0 + rand(-4, 4), peb: i % 4 === 0, col: pickOne(FS.leaves)}; })};
+        addFx({kind: 'ring', rgb: '255,140,210', x: X, y: Y, r: 40, life: .9}); SCENE.mons.forEach(q => { if(q !== m && isIdleHere(q)) faceX(q, m.x); }); return true; }
+      const a = t - st.at; m.z = Math.max(0, 4 * tSm(a / .6) * (1 - tSm((a - 4.4) / .8)) + (a < 5 ? Math.sin(t * 3) * .4 : 0));
+      if(a > 6.2 && !st.cheer){ st.cheer = true; hopAll(m, X, Y, 100); }
+      return a < 6.8; },
+    stop(S, st){ st.m.z = 0; },
+    every(S, t){ if(S.tobj.orbit && t - S.tobj.orbit.at > 7.2) S.tobj.orbit = null; },
+    over(S, c, t){ const O = S.tobj.orbit; if(!O) return; const oe = t - O.at; c.globalAlpha = Math.max(0, Math.min(1, oe / .3, (7.1 - oe) / .6));
+      O.items.forEach(it => { const [x, y, lift] = fsOrbit(O, it, t); if(lift > .05) ART.glow(c, x, y, 7, '255,140,210', .45 * lift);
+        if(it.peb) ptEll(c, x, y, 1.8, 1.4, '#8d8a80'); else { c.save(); c.translate(x, y); c.rotate(Math.sin(oe * 4 + it.ang) * 1.2); ptEll(c, 0, 0, 3, 1.3, it.col); c.restore(); } });
+      c.globalAlpha = 1; },
+    glows(S){ const st = S.acts.fsLeaf; return st && st.stage === 'lift' ? [[st.m.x * 1.5, st.m.y * 1.5 - 14, 30, '255,130,200', .35]] : []; }},
+  // Fairy (Forest): dances round in a circle; a ring of pale toadstools pushes up out of the moss as it goes, each
+  // one lighting up, then the whole ring glows in a burst of sparkles and the toadstools sink away a few seconds later
+  fsRing: {id: 'fsRing', type: 'Fairy', gap: [14, 20],
+    start(S, m, t){ if(S.tobj.fring) return null; for(let k = 0; k < 10; k++){ const c0 = spotFor(S, m, 0); if(!c0) continue;
+      const pts = Array.from({length: 9}, (_, i) => ({x: c0.x + Math.cos(i / 8 * Math.PI * 2) * 28, y: c0.y + Math.sin(i / 8 * Math.PI * 2) * 10}));
+      if(!pts.every(p => S.ok(p.x / 1.5, p.y / 1.5, m))) continue; const st = {m, pts, i: 0, o: {x: c0.x, y: c0.y, lit: [], bloom: 0}}; if(goPx(m, pts[0].x, pts[0].y, st)) return st; } return null; },
+    step(S, st, t){ const m = st.m, o = st.o;
+      if(st.bloom) return t - o.bloom < 2.4;
+      if(!parkedAt(m)) return true;
+      if(!st.i) S.tobj.fring = o;
+      if(st.i < 8){ o.lit[st.i] = t; const [x, y] = fsRingPt(o, st.i); for(let k = 0; k < 5; k++) addFx({col: pickOne(['#ffd6ee', '#c8f4ff', '#fff2b0']), x: x + rand(-3, 3), y: y - rand(4, 10), vx: rand(-12, 12), vy: rand(-26, -8), life: .8}); }
+      if(++st.i <= 8) return goPx(m, st.pts[st.i].x, st.pts[st.i].y, st);
+      st.bloom = true; o.bloom = t; faceX(m, o.x / 1.5); holdAct(m, animOf(m, ['Pose', 'Hop', 'Idle'])); hopAll(m, o.x, o.y, 120);
+      for(let k = 0; k < 26; k++) addFx({col: pickOne(['#ffd6ee', '#c8f4ff', '#fff2b0', '#ffffff']), x: o.x + rand(-22, 22), y: o.y + rand(-7, 7) - 4, vx: rand(-10, 10), vy: rand(-30, -10), life: rand(.9, 1.5)}); return true; },
+    every(S, t){ const o = S.tobj.fring; if(o && ((o.bloom && t - o.bloom > 10) || (!o.bloom && !S.acts.fsRing))) S.tobj.fring = null; },
+    items(S, t){ const o = S.tobj.fring; if(!o) return []; const sink = o.bloom ? Math.max(0, Math.min(1, 1 - (t - o.bloom - 8) / 1.5)) : 1;
+      return o.lit.map((at, i) => { const [x, y] = fsRingPt(o, i), e = t - at, pop = (e < .35 ? tSm(e / .35) * 1.15 : 1 + .15 * Math.max(0, 1 - (e - .35) / .3)) * sink;
+        return [y, c => { if(pop > .05) fsShroom(c, x, y, 2.6, i % 2 ? '#f6c6dc' : '#fbf1f4', pop, false); }]; }); },
+    glows(S, t){ const o = S.tobj.fring; if(!o) return []; const sink = o.bloom ? Math.max(0, Math.min(1, 1 - (t - o.bloom - 8) / 1.5)) : 1, bl = o.bloom ? Math.max(0, 1 - (t - o.bloom) / 3) : 0;
+      return o.lit.map((at, i) => { const [x, y] = fsRingPt(o, i); return [x, y - 4, 10 + 3 * bl, ['255,170,225', '160,235,255', '255,232,150'][i % 3], (.16 + .14 * bl) * Math.min(1, (t - at) / .3) * sink]; }); }},
+  // Poison (Forest): bumps one of the red mushrooms; it squashes and puffs out a purple cloud of spores, and the Pokémon
+  // close by shiver, then sneeze and scurry back
+  fsSpore: {id: 'fsSpore', type: 'Poison', gap: [12, 16],
+    start(S, m, t){ const L = S.geo.shrooms; for(const i of L.map((s, i) => i).filter(i => L[i][0] > 24 - OX && L[i][0] < 376 + OX).sort(() => Math.random() - .5)){ const [x, y] = L[i];
+      for(const sd of [x < m.x * 1.5 ? 1 : -1].flatMap(v => [v, -v])){ const st = {m, stage: 'go', i, watch: []}; if(goPx(m, x + sd * (8 + (m.half || 12) * .7), y + 1, st)) return st; } } return null; },
+    step(S, st, t){ const m = st.m, [x, y] = S.geo.shrooms[st.i], a = t - st.at;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'bump'; st.at = t; faceX(m, x / 1.5); holdAct(m, animOf(m, ['Attack', 'Strike', 'Hop'])); return true; }
+      if(st.stage === 'bump'){ if(a < .35) return true; st.stage = 'puff'; st.at = t; S.tobj.puff = {i: st.i, x, y: y - 6, at: t, sneeze: []};
+        for(let k = 0; k < 40; k++) addFx({col: pickOne(['#d0a0ff', '#b070e0', '#c8f0a0']), x: x + rand(-4, 4), y: y - 7, vx: rand(-32, 32), vy: rand(-30, -6), g: 6, life: rand(1.8, 3)});
+        SCENE.mons.filter(q => q !== m && taskFree(q) && Math.hypot(q.x * 1.5 - x, q.y * 1.5 - y) < 80).forEach(q => { const w = {watch: true}; q.task = w; holdAct(q, animOf(q, ['Hurt', 'Idle'])); faceX(q, x / 1.5); st.watch.push([q, w]); }); return true; }
+      if(st.stage === 'puff'){ if(a < 1.6) return true; st.stage = 'sneeze'; st.at = t;
+        st.watch.forEach(([q, w], k) => { if(q.task !== w) return; releaseTask(q); const dx = q.x * 1.5 - x, dy = q.y * 1.5 - y, d = Math.hypot(dx, dy) || 1, sx = dx < 0 ? -1 : 1;
+          S.tobj.puff.sneeze.push({x: q.x * 1.5 + sx * 6, y: q.y * 1.5 - tallOf(q) * .55, sx, at: t + k * .15});
+          const p = {x: q.x + dx / d * 18, y: q.y + dy / d * 6}; if(!(S.ok(p.x, p.y, q) && sendTo(q, p, null))) setAct(q, {kind: 'hop', anim: 'Hop', ms: 900}); });
+        st.watch = []; holdAct(m, animOf(m, ['Pose', 'Idle'])); return true; }
+      return a < 1.6; },
+    stop(S, st){ st.watch.forEach(([q, w]) => { if(q.task === w) releaseTask(q); }); },
+    every(S, t){ if(S.tobj.puff && t - S.tobj.puff.at > 5) S.tobj.puff = null; },
+    over(S, c, t){ const P = S.tobj.puff; if(!P) return; const e = t - P.at;
+      for(let k = 0; k < 9; k++){ const a = e - k * .05, r = 8 + a * 10; if(a > 0) ptSoft(c, P.x + Math.cos(k * 2.4) * a * 11, P.y - 4 - a * 5 + Math.sin(k * 1.7) * a * 3, r, r * .7, k % 3 ? '170,96,210' : '150,205,120', .55 * Math.min(1, a / .25) * Math.max(0, 1 - a / 3.4)); }
+      P.sneeze.forEach(s => { const a = t - s.at; if(a > 0 && a < .7) ptSoft(c, s.x + s.sx * a * 18, s.y, 3 + a * 10, 2 + a * 6, '240,240,255', .55 * (1 - a / .7)); }); }},
+  // Ghost (Forest): floats over to the hollow stump; little blue wisps come out, circle it, visit each of the others
+  // (who hop as one arrives), then go home, and the hollow glows while they're out
+  fsWisps: {id: 'fsWisps', type: 'Ghost', gap: [16, 22],
+    start(S, m, t){ const [hx, hy] = S.geo.hollow; for(const sd of [hx < m.x * 1.5 ? 1 : -1].flatMap(v => [v, -v])){ const st = {m, stage: 'go', at: t}; if(goPx(m, hx + sd * 28, hy + 26, st)) return st; } return null; },
+    step(S, st, t){ const m = st.m, [hx] = S.geo.hollow;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return t - st.at < 12; st.stage = 'call'; st.at = t; faceX(m, hx / 1.5); holdAct(m, animOf(m, ['Charge', 'Pose', 'Idle']));
+        S.tobj.wisps = {at: t, g: m, others: SCENE.mons.filter(q => q !== m && q.ready).slice(0, 5), hopped: []}; SCENE.mons.forEach(q => { if(q !== m && isIdleHere(q)) faceX(q, hx / 1.5); }); return true; }
+      const W0 = S.tobj.wisps, e = t - st.at; if(!W0) return false;
+      W0.others.forEach((q, i) => { if(!W0.hopped[i] && e - i * .3 > 4.7){ W0.hopped[i] = true; if(isIdleHere(q)) setAct(q, {kind: 'hop', anim: 'Hop', ms: 900}); } });
+      return e < 9.8; },
+    stop(S){ S.tobj.wisps = null; },
+    over(S, c, t){ const W0 = S.tobj.wisps; if(!W0) return; for(let i = 0; i < 5; i++){ const p = fsWispPos(S, W0, i, t); if(!p) continue;
+      for(let j = 3; j >= 1; j--){ const q = fsWispPos(S, W0, i, t - j * .06); if(q) ART.glow(c, q[0], q[1], 5 - j, '150,190,255', .3 * p[2] * (1 - j / 4)); }
+      wisp(c, p[0], p[1], '150,190,255', .6 * p[2]); } },
+    glows(S, t){ const W0 = S.tobj.wisps; return W0 ? [[...S.geo.hollow, 18, '150,190,255', .3 * Math.min(1, (t - W0.at) / .5)]] : []; }},
+  // Water (Forest): sprays a jet up into the canopy; drops patter down all over the floor with little ripples, the
+  // mushrooms bob, a small rainbow shows in a shaft of sun and everyone hops
+  fsShower: {id: 'fsShower', type: 'Water', gap: [14, 20],
+    start(S, m, t){ const p = spotFor(S, m, 0, (x, y) => y > 130); if(!p) return null; const st = {m, stage: 'go'}; return goPx(m, p.x, p.y, st) ? st : null; },
+    step(S, st, t){ const m = st.m, a = t - st.at;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'spray'; st.at = t; st.last = t; m.dir = 0; holdAct(m, animOf(m, ['Shoot', 'Charge', 'Attack'])); return true; }
+      if(st.stage === 'spray'){ const o = mouthOf(m, 0); for(let k = 0, n = Math.max(1, Math.round((t - st.last) * 70)); k < n; k++) addFx({col: k % 2 ? '#cfe8ff' : '#ffffff', x: o.x + rand(-1.5, 1.5), y: o.y, vx: rand(-16, 16), vy: rand(-220, -170), g: 90, life: .95});
+        st.last = t; if(a < 1.3) return true; st.stage = 'rain'; st.at = t; S.tobj.rain = {at: t, until: t + 4.5}; holdAct(m, animOf(m, ['Pose', 'Hop', 'Idle'])); return true; }
+      if(a > .6 && !st.hopped){ st.hopped = true; hopAll(m, 0, 0); }
+      return a < 5.6; },
+    every(S, t){ if(S.tobj.rain && t > S.tobj.rain.until + 1) S.tobj.rain = null; },
+    over(S, c, t){ const k = fsWet(S, t); if(!k) return; const e = t - S.tobj.rain.at;
+      c.strokeStyle = `rgba(236,246,255,${(.85 * k).toFixed(2)})`; c.lineWidth = 1;
+      for(let i = 0, n = Math.round(60 * CW / 400); i < n; i++){ const x = -OX + cvHash(i, 1) * CW, land = 124 + cvHash(i, 2) * 52, per = .45 + cvHash(i, 3) * .3, ph = (e / per + cvHash(i, 4)) % 1, y = 10 + (land - 10) * ph;
+        c.beginPath(); c.moveTo(x, y); c.lineTo(x - .8, y - 6); c.stroke();
+        if(ph > .85) ptRingE(c, x, land, 1 + (ph - .85) * 40, .4 + (ph - .85) * 12, `rgba(220,240,255,${(.5 * k * (1 - (ph - .85) / .15)).toFixed(2)})`, .6); }
+      const [rx, ry, rr] = S.geo.rainbow; c.save(); c.globalCompositeOperation = 'lighter';
+      ['255,80,80', '255,170,60', '255,240,90', '90,220,110', '80,150,255', '170,100,255'].forEach((col, i) => { c.strokeStyle = `rgba(${col},${(.11 * k).toFixed(3)})`; c.lineWidth = 1.4; c.beginPath(); c.arc(rx, ry, rr - i * 1.3, Math.PI * 1.08, Math.PI * 1.92); c.stroke(); }); c.restore(); }},
   // Normal (Beach): draws a big doodle in the wet sand: a heart, a star or a spiral (three at most)
   doodle: {id: 'doodle', type: 'Normal', gap: [7, 11],
     start(S, m, t){ const p = spotFor(S, m, 22, sandOnly); if(!p) return null; const st = {m, stage: 'go', p}; return goPx(m, p.x, p.y, st) ? st : null; },
@@ -7337,7 +7567,7 @@ function addTypeActs(S, list){
   S.props = function(t){ return [...(props ? props.call(this, t) : []), ...list.flatMap(A => A.items ? A.items(this, t) : []).map(([y, d]) => ({y: y / 1.5, plain: true, draw: g => px(() => d(g))}))]; };
   S.lights = function(t){ return [...(lights ? lights.call(this, t) : []), ...list.flatMap(A => A.glows ? A.glows(this, t) : [])]; };
 }
-[['meadow', ['picnic', 'pollen', 'ring']], ['forest', ['sapling', 'kicks', 'seek']], ['beach', ['doodle', 'sculpt']], ['sunset', ['cairn', 'kite', 'fenceSpark', 'halo', 'burrow', 'holdSun', 'shadows']], ['night', ['swarm', 'cpBreath', 'cpStar', 'cpStory']],
+[['meadow', ['picnic', 'pollen', 'ring']], ['forest', ['sapling', 'kicks', 'seek', 'fsPeek', 'fsLeaf', 'fsRing', 'fsSpore', 'fsWisps', 'fsShower']], ['beach', ['doodle', 'sculpt']], ['sunset', ['cairn', 'kite', 'fenceSpark', 'halo', 'burrow', 'holdSun', 'shadows']], ['night', ['swarm', 'cpBreath', 'cpStar', 'cpStory']],
  ['port', ['crates', 'tow']], ['rain', ['umbrella', 'lightning', 'freeze', 'mud']], ['arena', ['boards', 'drum', 'braziers', 'lift']], ['volcano', ['stomp', 'cool']], ['snow', ['skate', 'melt', 'snPull', 'snSparkle', 'snShake', 'snHaunt', 'snPounce', 'snRoar', 'snFumes', 'snCrack']]].forEach(([k, ids]) => addTypeActs(SCENERY[k], ids.map(id => TACT[id])));
 
 // ----- the Pokémon -----

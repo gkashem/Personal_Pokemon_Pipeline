@@ -455,7 +455,7 @@ random team and scene; changing one keeps the other.
 | Scene | What's there |
 |---|---|
 | Meadow | Rolling hills, a round tree and wildflowers bending in the breeze |
-| Forest | Layered pines, sunbeams, mushrooms, drifting leaves and a fallen log |
+| Forest | A mossy, open glade in deep old-growth woods: tall mossy trunks with roots ring the clearing, the canopy opens over the middle and wide shafts of sun fall through it, with dappled light, ferns, a fallen log, a hollow stump, a few small red mushrooms, motes and falling leaves |
 | Beach | Rolling waves, a palm tree, towel, bucket, shells and starfish, plus a beach ball |
 | Hills | A big sun behind layered hills, a windmill, a fence line, birds flying home and swaying grass |
 | Camp | A deep hollow in tall, dark pine woods at night: a small moon high on the left, two rows of pines with moonlit edges, a thin mist drifting over the grass, fireflies, a pine standing in the clearing (more on wide screens), giant pines framing both sides, and a campfire that never goes out, with its stone ring and woodpile |
@@ -508,7 +508,7 @@ random team and scene; changing one keeps the other.
   types leave flowers in their footsteps that sprout, nod and wilt after
   about 10 seconds.
 - **Forest:** every 15 to 25 seconds a Bug type spins a web beside one of
-  the big trunks, spokes then spiral; it glistens for 20 seconds.
+  the back trunks, spokes then spiral; it glistens for 20 seconds.
 - **Hills:** every 12 to 18 seconds a Flying type beats its wings and a gust
   rolls across: the long grass bends flat, petals whirl up and the windmill
   spins fast for a few seconds.
@@ -556,6 +556,15 @@ random team and scene; changing one keeps the other.
     (two at most); a Fighting type kicks one of the big trunks, raining
     leaves and a berry; a Dark type hides in a trunk's shadow with only its
     eyes showing while the others search, then leaps out beside one of them.
+    A Normal, Bug or Grass type climbs a trunk into the canopy, peeks out of
+    a leaf clump and looks round, then drops down in a shower of leaves; a
+    Psychic type floats up while leaves and pebbles circle it; a Fairy type
+    dances a ring of glowing toadstools up out of the moss, which sink away a
+    few seconds later; a Poison type bumps a red mushroom into a purple puff
+    of spores that makes the others sneeze and back off; a Ghost type calls
+    blue wisps out of the hollow stump to circle it and visit the others; a
+    Water type sprays the canopy so drops patter down, the mushrooms bob and
+    a small rainbow shows in the sun.
   - **Beach:** a Normal type draws a heart, star or spiral in the sand; an
     Ice type carves an ice sculpture that melts away.
   - **Hills:** a Rock type stacks a cairn (three at most). A Normal type
