@@ -413,9 +413,35 @@ Sprites come from PokeAPI's sprite collection; Idle Animation comes from
 Pokémon Showdown.
 
 In Pixel Art, Pokémon without a Black/White animated sprite (Gen 6 onwards and
-alternate forms) use their still front sprite, with a gentle bob and a small
-hop every few seconds. The speeds are `--bob-time` (1.6s) and `--hop-time`
-(4.2s) in the Sprite styles section of the template.
+alternate forms) use their still front sprite, which moves in a way that suits
+its type. Flying types hover and Ghost types drift; everyone else goes by their
+first type:
+
+| Family | Types | Motion |
+|---|---|---|
+| Hover | any Flying | loops in a slow oval with a wing-beat, and swoops now and then |
+| Drift | any Ghost | drifts side to side, fades, and shrinks away and back |
+| Orbit | Psychic | lifts into a slow orbit and pulses |
+| Buzz | Bug | wing hum, darts in a zigzag |
+| Sway | Grass | sways from the feet and hops forward |
+| Ripple | Water | a wave rolls through it |
+| Ooze | Poison | jelly wobble |
+| Heavy | Rock, Ground, Steel | leans and stomps |
+| Bounce | Normal | double hop |
+| Flutter | Fairy | lifts, sways and twirls |
+| Crackle | Electric | bounces on its toes, with jolts of charge |
+| Shuffle | Fighting | boxer's shuffle, and jabs |
+| Flicker | Fire | flame-like breathing, and flares up |
+| Shiver | Ice | one breath, holds still, then shivers |
+| Proud | Dragon | deep breaths, and rears up |
+| Prowl | Dark | glances about, and crouches to pounce |
+
+The families are `IDLE_FAMILIES` in the template, with `IDLE_OVERRIDE` for the
+few the type rule gets wrong (Hawlucha, Decidueye, Frosmoth, Golisopod).
+`--idle-speed` (1.3) speeds them all up; each sprite also gets its own speed
+(±12%) and start point, so neighbours never move in step. A Pokémon with no
+known types keeps the old bob (`--bob-time`, 1.6s) and hop (`--hop-time`, 4.2s).
+All of it is off for anyone who has "reduce motion" turned on.
 
 In the Full and Flip card views, Pixel Art sprites show at 1.5× their own size
 (`--pixel-card-scale` in the template) and Idle Animation sprites at their own

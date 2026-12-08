@@ -415,7 +415,7 @@
   .nc-face{transition:visibility 0s .14s;}
   .nc-fc .nc-back, .nc-fc.flipped .nc-front{visibility:hidden;}
   .nc-fc.flipped .nc-back{visibility:visible;}
-  .nc-fc.flipped .cv-sprite img{animation:none;}
+  .nc-fc.flipped .cv-sprite img{animation:none !important;}
   /* black, with a diagonal band split between the two type colours */
   .nc-front{background:linear-gradient(135deg, #000 0 34%, var(--c1) 34% 50%, var(--c2) 50% 66%, #000 66%); color:#fff; box-shadow:0 10px 24px -10px #000, inset 0 0 0 1px rgba(255,255,255,.1);}
   .nc-front::after{content:""; position:absolute; inset:0; background:linear-gradient(180deg, rgba(0,0,0,0) 45%, rgba(0,0,0,.7));}
@@ -933,13 +933,19 @@
     --hop-base:var(--front-fallback-scale);
   }
   /* Pixel Art: Front Static sprites are still images, so they get some motion
-     (markFrontSprite() in script adds .sprite-hop): a constant idle bob, plus a
-     mini hop (crouch, jump, soft landing) every --hop-time. The bob animates
-     `scale` and the hop `translate` + `transform`, so the two combine; the hop's
-     squash multiplies --hop-base, so an untrimmed front keeps its 1.14x size.
-     Each sprite starts at a random point in each loop (--bob-phase /
-     --hop-phase, 0-1, set by script) so a team doesn't move in step. Off for anyone who has "reduce motion" turned on. */
-  :root{--bob-time:1.6s; --hop-time:4.2s;}
+     (markFrontSprite() in script adds .sprite-hop and an .idle-<family> class).
+     Each Pokémon gets a motion family from its types (IDLE_FAMILY in script):
+     Flying types hover, Ghost types drift, the rest go by their first type.
+     A family layers up to four loops that add up because each animates its
+     own property: scale (breathing), translate (travel), rotate (lean) and
+     transform (a short idle break near the end of its loop, borrowed from
+     Pokémon Emerald's front-sprite animations). Idle breaks multiply
+     --hop-base, so an untrimmed front keeps its 1.14x size.
+     --idle-speed (1.3) speeds every family up; each sprite also gets its own
+     speed (--idle-jit, ±12%) and start point (--idle-p) so neighbours never
+     move in step. A Pokémon with no family (no types known) keeps the old
+     bob + hop. Off for anyone who has "reduce motion" turned on. */
+  :root{--bob-time:1.6s; --hop-time:4.2s; --idle-speed:1.3;}
   @keyframes sprite-bob{
     0%, 100%{scale:1 1;}
     50%{scale:1.025 .955;}
@@ -955,8 +961,48 @@
     animation:sprite-bob var(--bob-time) ease-in-out calc(var(--bob-time) * var(--bob-phase, 0) * -1) infinite,
               sprite-hop var(--hop-time) ease-out calc(var(--hop-time) * var(--hop-phase, 0) * -1) infinite;
   }
+  /* floaters turn about their middle, not their feet */
+  body.sprite-pixelated .sprite-hop.idle-hover, body.sprite-pixelated .sprite-hop.idle-drift, body.sprite-pixelated .sprite-hop.idle-buzz{transform-origin:50% 65%;}
+  /* breathing (scale) */
+  @keyframes idle-br{0%, 100%{scale:1 1;} 50%{scale:1.02 .97;}}
+  @keyframes idle-brD{0%, 100%{scale:1 1;} 50%{scale:1.035 .95;}}
+  @keyframes idle-brF{0%, 100%{scale:1 1;} 22%{scale:.985 1.035;} 40%{scale:1.01 .99;} 63%{scale:.98 1.045;} 80%{scale:1.005 .995;}}
+  @keyframes idle-brJ{0%, 100%{scale:1 1;} 25%{scale:1.06 .93;} 50%{scale:1 1;} 75%{scale:.96 1.05;}}
+  @keyframes idle-brHold{0%, 100%{scale:1 1;} 20%{scale:1.015 .98;} 40%{scale:1 1;}}
+  @keyframes idle-flap{0%, 100%{scale:1 1;} 50%{scale:1.03 .95;}}
+  @keyframes idle-hum{0%, 100%{scale:1 1;} 50%{scale:1.015 .985;}}
+  @keyframes idle-hopSq{0%, 58%, 100%{scale:1 1;} 64%{scale:1.07 .91;} 74%{scale:.95 1.06;} 86%{scale:1.07 .92;} 93%{scale:1 1;}}
+  /* travel (translate) */
+  @keyframes idle-flS{0%, 100%{translate:0 0;} 50%{translate:0 -3%;}}
+  @keyframes idle-f8{0%, 100%{translate:0 -1%;} 25%{translate:3% -5%;} 50%{translate:0 -8%;} 75%{translate:-3% -5%;}}
+  @keyframes idle-dr{0%, 100%{translate:-3% -1%;} 50%{translate:3% -7%;}}
+  @keyframes idle-box{0%, 100%{translate:0 0;} 25%{translate:-1.5% 1.5%;} 50%{translate:0 0;} 75%{translate:1.5% 1.5%;}}
+  @keyframes idle-hop2{0%, 46%, 100%{translate:0 0;} 56%{translate:0 -9%;} 66%{translate:0 0;} 76%{translate:0 -5%;} 86%{translate:0 0;}}
+  /* lean (rotate) */
+  @keyframes idle-sw{0%, 100%{rotate:-2deg;} 50%{rotate:2deg;}}
+  @keyframes idle-swB{0%, 100%{rotate:-3.5deg;} 50%{rotate:3.5deg;}}
+  @keyframes idle-tilt{0%, 100%{rotate:-1.5deg;} 50%{rotate:1.5deg;}}
+  @keyframes idle-look{0%, 28%, 100%{rotate:0deg;} 34%, 52%{rotate:-2.5deg;} 58%, 78%{rotate:2deg;} 84%{rotate:0deg;}}
+  @keyframes idle-fadeD{0%, 66%, 100%{opacity:1;} 80%{opacity:.35;} 90%{opacity:.8;}}
+  /* idle breaks and ripples (transform; --hop-base first) */
+  @keyframes idle-rip{0%, 100%{transform:scale(var(--hop-base, 1)) skewX(-2.5deg);} 50%{transform:scale(var(--hop-base, 1)) skewX(2.5deg);}}
+  @keyframes idle-kTip{0%, 84%, 95%, 100%{transform:scale(var(--hop-base, 1));} 88%{transform:scale(var(--hop-base, 1)) rotate(-7deg) translateY(-5%);} 92%{transform:scale(var(--hop-base, 1)) rotate(2deg);}}
+  @keyframes idle-kShiver{0%, 84%, 98%, 100%{transform:scale(var(--hop-base, 1));} 85%, 87%, 89%, 91%, 93%, 95%{transform:scale(var(--hop-base, 1)) translateX(-1.2%);} 86%, 88%, 90%, 92%, 94%, 96%{transform:scale(var(--hop-base, 1)) translateX(1.2%);}}
+  @keyframes idle-kJolt{0%, 88%, 94%, 100%{transform:scale(var(--hop-base, 1));} 89%{transform:scale(var(--hop-base, 1)) translate(-3%, -4%) scale(1.05);} 90.5%{transform:scale(var(--hop-base, 1)) translate(3%, 0);} 92%{transform:scale(var(--hop-base, 1)) translate(-2%, -3%) scale(1.03);}}
+  @keyframes idle-kSlam{0%, 80%, 97%, 100%{transform:scale(var(--hop-base, 1));} 87%{transform:scale(var(--hop-base, 1)) rotate(4deg) translateY(-4%);} 91%{transform:scale(var(--hop-base, 1)) scale(1.08, .9);} 94%{transform:scale(var(--hop-base, 1)) translateY(-1%) scale(.98, 1.02);}}
+  @keyframes idle-kLunge{0%, 82%, 95%, 100%{transform:scale(var(--hop-base, 1));} 87%{transform:scale(var(--hop-base, 1)) translateX(5%) scale(.98, 1.02);} 90%{transform:scale(var(--hop-base, 1)) translateX(-9%) scale(1.05, .96);}}
+  @keyframes idle-kSpin{0%, 84%, 96%, 100%{transform:scale(var(--hop-base, 1));} 87%, 93%{transform:scale(var(--hop-base, 1)) translateY(-5%) scaleX(.1);} 90%{transform:scale(var(--hop-base, 1)) translateY(-7%) scaleX(-1);}}
+  @keyframes idle-kRise{0%, 84%, 96%, 100%{transform:scale(var(--hop-base, 1));} 88%, 92%{transform:scale(var(--hop-base, 1)) scale(1.07, 1.12) translateX(-1.5%);} 90%{transform:scale(var(--hop-base, 1)) scale(1.05, 1.1) translateX(1.5%);}}
+  @keyframes idle-kPulse{0%, 84%, 96%, 100%{transform:scale(var(--hop-base, 1));} 90%{transform:scale(var(--hop-base, 1)) scale(1.1);} 93%{transform:scale(var(--hop-base, 1)) scale(.97);}}
+  @keyframes idle-kShrink{0%, 82%, 97%, 100%{transform:scale(var(--hop-base, 1));} 88%{transform:scale(var(--hop-base, 1)) scale(.82);} 94%{transform:scale(var(--hop-base, 1)) scale(1.06);}}
+  @keyframes idle-kWave{0%, 80%, 96%, 100%{transform:scale(var(--hop-base, 1));} 85%{transform:scale(var(--hop-base, 1)) translateX(-5%) skewX(5deg);} 89%{transform:scale(var(--hop-base, 1)) translateX(4%) skewX(-4deg);} 93%{transform:scale(var(--hop-base, 1)) translateX(-1.5%) skewX(1.5deg);}}
+  @keyframes idle-kSwoop{0%, 82%, 96%, 100%{transform:scale(var(--hop-base, 1));} 87%{transform:scale(var(--hop-base, 1)) translateY(7%) rotate(-5deg);} 92%{transform:scale(var(--hop-base, 1)) translateY(-4%) rotate(2deg);}}
+  @keyframes idle-kZig{0%, 82%, 97%, 100%{transform:scale(var(--hop-base, 1));} 85%{transform:scale(var(--hop-base, 1)) translate(-5%, -3%);} 88%{transform:scale(var(--hop-base, 1)) translate(4%, -7%);} 91%{transform:scale(var(--hop-base, 1)) translate(-4%, -3%);} 94%{transform:scale(var(--hop-base, 1)) translate(2%, -5%);}}
+  @keyframes idle-kRear{0%, 80%, 96%, 100%{transform:scale(var(--hop-base, 1));} 88%{transform:scale(var(--hop-base, 1)) rotate(6deg) translateY(-5%) scale(1.04);} 92%{transform:scale(var(--hop-base, 1)) rotate(-1deg) scale(1.06, .93);}}
+  @keyframes idle-kCrouch{0%, 80%, 96%, 100%{transform:scale(var(--hop-base, 1));} 84%, 92%{transform:scale(var(--hop-base, 1)) translateX(-4%) scale(1.04, .93);}}
+  /* the .idle-<family> rules are written by script from IDLE_FAMILIES */
   @media (prefers-reduced-motion: reduce){
-    body.sprite-pixelated .sprite-hop{animation:none;}
+    body.sprite-pixelated .sprite-hop{animation:none !important;}
   }
 
   /* =====================================================================
@@ -1414,6 +1460,7 @@ function monRef(name, p){
 const FRONT_FILL = 0.91;
 const FRONT_CROPPED = new Map(), FRONT_PENDING = new Map();
 const FRONT_CROPPED_URLS = new Set();   // the trimmed data URLs, to recognise them later
+const FRONT_SOURCE = new Map();         // trimmed data URL -> the front URL it came from
 const isFrontUrl = u => /\/sprites\/pokemon\/\d+\.png$/.test(u || '');
 function cropFrontSprite(u){
   if(FRONT_CROPPED.has(u)) return Promise.resolve(FRONT_CROPPED.get(u));
@@ -1437,7 +1484,7 @@ function cropFrontSprite(u){
         o.width = Math.round(w / FRONT_FILL); o.height = Math.round(h / FRONT_FILL);
         o.getContext('2d').drawImage(c, x0, y0, w, h, Math.round((o.width - w) / 2), Math.round((o.height - h) / 2), w, h);
         const url = o.toDataURL('image/png');
-        FRONT_CROPPED.set(u, url); FRONT_CROPPED_URLS.add(url); res(url);
+        FRONT_CROPPED.set(u, url); FRONT_CROPPED_URLS.add(url); FRONT_SOURCE.set(url, u); res(url);
       }catch(e){ rej(e); }
     };
     im.src = u;
@@ -1446,16 +1493,69 @@ function cropFrontSprite(u){
   pr.catch(() => {}).finally(() => FRONT_PENDING.delete(u));
   return pr;
 }
+// Pixel Art idle motion families for Front Static sprites (keyframes idle-* in
+// the Sprite styles CSS): per family, its loops as [keyframes, seconds at
+// speed 1]. Each loop runs for seconds x --idle-jit / --idle-speed, all from
+// the same random start point (--idle-p), so loops of equal length stay in step.
+const IDLE_FAMILIES = {
+  hover:   [['f8', 4.2], ['flap', .45], ['tilt', 3.1], ['kSwoop', 7]],              // Flying: oval loop, wing-beat, swoops
+  drift:   [['dr', 4.6], ['swB', 5.2], ['fadeD', 6], ['kShrink', 8.5]],             // Ghost: drifts, fades, shrinks away and back
+  orbit:   [['f8', 5], ['br', 2], ['kPulse', 6]],                                   // Psychic: lifts into an orbit, pulses
+  buzz:    [['f8', 3.4], ['hum', .16], ['kZig', 6]],                                // Bug: wing hum, darts in a zigzag
+  sway:    [['brD', 2.6], ['swB', 4], ['kTip', 7.5]],                               // Grass: sways from the feet, hops forward
+  ripple:  [['brD', 2.3], ['tilt', 3.4], ['kWave', 6.5]],                           // Water: a wave rolls through it
+  ooze:    [['brJ', 2], ['rip', 3]],                                                // Poison: jelly wobble
+  heavy:   [['brD', 3], ['sw', 5], ['kSlam', 6]],                                   // Rock, Ground, Steel: leans and stomps
+  bounce:  [['hop2', 2.8], ['hopSq', 2.8], ['tilt', 2.8]],                          // Normal: double hop
+  flutter: [['flS', 2], ['swB', 3], ['br', 1.6], ['kSpin', 7]],                     // Fairy: lifts, sways, twirls
+  crackle: [['br', 1.3], ['box', 1.1], ['kJolt', 4.5]],                             // Electric: on its toes, jolts of charge
+  shuffle: [['box', 1], ['br', 1], ['kLunge', 5]],                                  // Fighting: boxer's shuffle, jabs
+  flicker: [['brF', .9], ['sw', 2.2], ['kRise', 5]],                                // Fire: flame-like breathing, flares up
+  shiver:  [['brHold', 4.2], ['kShiver', 4.2]],                                     // Ice: one breath, holds still, shivers
+  proud:   [['brD', 3], ['tilt', 6], ['kRear', 7]],                                 // Dragon: deep breaths, rears up
+  prowl:   [['br', 1.8], ['look', 5], ['kCrouch', 7]],                              // Dark: glances about, crouches to pounce
+};
+const IDLE_BY_TYPE = {Flying: 'hover', Ghost: 'drift', Psychic: 'orbit', Bug: 'buzz', Grass: 'sway', Water: 'ripple', Poison: 'ooze',
+  Rock: 'heavy', Ground: 'heavy', Steel: 'heavy', Normal: 'bounce', Fairy: 'flutter', Electric: 'crackle', Fighting: 'shuffle',
+  Fire: 'flicker', Ice: 'shiver', Dragon: 'proud', Dark: 'prowl'};
+const IDLE_OVERRIDE = {Hawlucha: 'shuffle', Decidueye: 'sway', Frosmoth: 'buzz', Golisopod: 'heavy'};   // where the type rule picks wrong
+document.head.insertAdjacentHTML('beforeend', '<style>' + Object.entries(IDLE_FAMILIES).map(([fam, loops]) =>
+  `body.sprite-pixelated .sprite-hop.idle-${fam}{animation:${loops.map(([k, s]) => {
+    const t = `calc(${s}s * var(--idle-jit, 1) / var(--idle-speed, 1))`;
+    return `idle-${k} ${t} ease-in-out calc(${t} * var(--idle-p, 0) * -1) infinite`;
+  }).join(', ')};}`).join('\n') + '</style>');
+// Flying or Ghost anywhere floats; otherwise the first type decides
+function idleFamily(name, types){
+  const base = (name || '').split('-')[0];
+  if(IDLE_OVERRIDE[base]) return IDLE_OVERRIDE[base];
+  if(types.includes('Flying')) return 'hover';
+  if(types.includes('Ghost')) return 'drift';
+  return IDLE_BY_TYPE[types[0]] || null;
+}
+// which Pokémon a front URL (or its trimmed data URL) belongs to
+let FRONT_OWNER = null;
+function frontOwner(u){
+  if(!FRONT_OWNER){
+    FRONT_OWNER = new Map();
+    DATA.teams.forEach(t => t.pokemons.forEach(p => [p.spriteFront, p.spritePixel].forEach(s => { if(s && !FRONT_OWNER.has(s)) FRONT_OWNER.set(s, p); })));
+  }
+  return FRONT_OWNER.get(FRONT_SOURCE.get(u) || u);
+}
 // Pixel Art: a loaded Front Static sprite (untrimmed or trimmed) gets
-// .sprite-hop, the idle bob + mini hop in the Sprite styles CSS, starting at a
-// random point in each loop. Anything else loses it, as a reused image (a
-// Grid cell shuffling) can switch to a Black/White GIF.
+// .sprite-hop and its .idle-<family>, starting at a random point with its own
+// speed; with no family it keeps the old bob + mini hop. Anything else loses
+// them, as a reused image (a Grid cell shuffling) can switch to a Black/White GIF.
 function markFrontSprite(el, u){
   const front = isFrontUrl(u) || FRONT_CROPPED_URLS.has(u);
   el.classList.toggle('sprite-hop', front);
+  const p = front ? frontOwner(u) : null, fam = p ? idleFamily(p.pokemon, p.types || []) : null;
+  [...el.classList].forEach(c => { if(c.startsWith('idle-') && c !== 'idle-' + fam) el.classList.remove(c); });
+  if(fam) el.classList.add('idle-' + fam);
   if(front && !el.style.getPropertyValue('--hop-phase')){
     el.style.setProperty('--bob-phase', Math.random().toFixed(2));
     el.style.setProperty('--hop-phase', Math.random().toFixed(2));
+    el.style.setProperty('--idle-p', Math.random().toFixed(2));
+    el.style.setProperty('--idle-jit', (.88 + Math.random() * .24).toFixed(2));
   }
 }
 document.addEventListener('load', e => {
