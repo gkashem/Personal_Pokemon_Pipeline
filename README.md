@@ -456,7 +456,7 @@ random team and scene; changing one keeps the other.
 |---|---|
 | Meadow | Rolling hills, a round tree and wildflowers bending in the breeze |
 | Forest | A mossy, open glade in deep old-growth woods: tall mossy trunks with roots ring the clearing, the canopy opens over the middle and wide shafts of sun fall through it, with dappled light, ferns, a fallen log, a hollow stump, a few small red mushrooms, motes and falling leaves |
-| Beach | Rolling waves, a palm tree, towel, bucket, shells and starfish, plus a beach ball |
+| Beach | Rolling waves, a palm tree with coconuts, towel, bucket, shells and starfish, plus a beach ball |
 | Hills | A big sun behind layered hills, a windmill, a fence line, birds flying home and swaying grass |
 | Camp | A deep hollow in tall, dark pine woods at night: a small moon high on the left, two rows of pines with moonlit edges, a thin mist drifting over the grass, fireflies, a pine standing in the clearing (more on wide screens), giant pines framing both sides, and a campfire that never goes out, with its stone ring and woodpile |
 | Snow | A frozen lake at night under teal curtains of northern lights: dark mountains run down to the snowfield, the big lake in the bottom left mirrors the lights, stars twinkle, frosted pines (snow on their tips) drop clumps of snow, a dark brown rail fence runs along the back right, a snowman in a red scarf and black hat stands on the right bank, and snow falls over it all, plus the little snowmen the Pokémon build |
@@ -566,7 +566,23 @@ random team and scene; changing one keeps the other.
     Water type sprays the canopy so drops patter down, the mushrooms bob and
     a small rainbow shows in the sun.
   - **Beach:** a Normal type draws a heart, star or spiral in the sand; an
-    Ice type carves an ice sculpture that melts away.
+    Ice type carves an ice sculpture that melts away. A Psychic type glows
+    pink and the tide pulls back, leaving wet sand with glinting shells; two
+    friends walk out to look before the tide rolls back in. A Dragon type
+    roars, the sea draws back and one huge wave crashes far up the sand:
+    everyone near the water runs back, the bucket is carried along and the
+    sand stays dark and wet for a while. A Ground type digs a dry moat and
+    builds a sandcastle (one at most). A Rock type sets stones in a ring at the
+    water's edge and a wave fills it into a rock pool (one at most). The big
+    wave washes away the sandcastle and the rock pool. A Fighting type kicks
+    the palm; it shakes and its three coconuts drop, lie on the sand a while,
+    fade, and grow back. A Steel type sweeps the sand like a metal detector,
+    beeping faster as it closes in, then digs up a glinting gold coin. A Grass
+    type sunbathes on the towel: the sun shines down on it, sparkles rise and
+    little flowers pop up round the towel. A Fairy type twirls at the
+    waterline and the foam turns pastel while the sea glitters. A Dark type
+    buries itself with only its red eyes showing, then bursts out when a
+    friend walks up; the friend runs off and the others hop.
   - **Hills:** a Rock type stacks a cairn (three at most). A Normal type
     flies a kite; when a gust rolls across (a Flying type's, or a breeze that
     comes along if there's none) the kite shoots up high and everyone hops. An
