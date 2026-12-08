@@ -218,6 +218,7 @@ top right.
 
 | Tab | What it shows |
 |---|---|
+| **Scene** | A team of six roaming a pixel-art scene (see [Scene tab](#scene-tab)). It's the first tab, and the dashboard opens on it |
 | **Teams** | Every team and its Pokémon, with types, moves and ratings |
 | **Types** | Per type: how many different Pokémon I used (Mons) and how many times (Used), as a Lineup or a Chart (see below) |
 | **Generations** | The same as Types, per generation. The Generation filter also has **No Gen 1** |
@@ -225,7 +226,6 @@ top right.
 | **Mons** | Pokémon I used more than once, ranked (on `make.html`, every Pokémon when none is used twice) |
 | **Overlap** | How teams link through the Pokémon they share |
 | **Grid** | Type × generation, showing the Pokémon I've used in each |
-| **Scene** | A team of six roaming a pixel-art scene (see [Scene tab](#scene-tab)) |
 
 ### Header buttons
 
@@ -497,7 +497,7 @@ it shows a random team in a random scene; changing one keeps the other.
 | Peak | A stormy old battlefield on a summit above a sea of clouds: broken columns round a deep pit (its far wall drops in rock ledges and cracks into a black void, with mist part way down, steam and faint blue sparks rising, a dim glow pulsing far below and pebbles now and then falling off the rim), an island dais on a causeway, a dragon pillar and two blue flames in iron braziers, more blue fires (braziers by both stairways, torches on four columns, two stone fire pits and a beacon on each spire), under four carved rock spires (a ruined watchtower, a stairway, a dragon head and claw marks), with a half-buried dragon skull, spears, shields, a war standard, mist and wind |
 | Swamp | One big island in a murky olive bog under a dark sky: cypress trees with hanging moss in the channels, a hut on stilts with a canoe, lanterns and crates, and drifting mist |
 | Shrine | A forest clearing in golden autumn, carpeted in fallen leaves, at the roots of a giant roped tree: stepping stones to a small stone shrine, a water basin, prayer plaques, paper charms, a great golden maple, stone lanterns, a bell, and shafts of light |
-| Quarry | A quarry in a golden dust storm: an old timber-framed mine tunnel, boarded up with planks, with scaffolding on the cut rock face, a tall derrick swinging a cut block, a stone saw, stacks of cut stone, crates and timber, a spoil heap, three boulders, and dust and grit blowing across |
+| Quarry | A quarry in a golden dust storm: an old timber-framed mine tunnel, boarded up with planks, with scaffolding on the cut rock face, a tall derrick swinging a cut block, a stone saw, an iron brazier, a lantern hanging over the tunnel, stacks of cut stone, crates and timber, a spoil heap, three boulders, and dust and grit blowing across |
 
 **How the Pokémon behave**
 - Each picks its next move at random: walk, stand, nap (with floating z's) or
@@ -755,13 +755,50 @@ it shows a random team in a random scene; changing one keeps the other.
   Dark type brings on dusk: the light shafts fade, the clearing turns deep
   orange, then violet, the lanterns and the shrine glow, fireflies come
   out and the others fall asleep until the light comes back.
-- **Quarry:** a Ground type digs down and a bulge races under the floor,
-  leaving a ridge, until it bursts up somewhere else, throwing up a cloud of
-  dust where it dives in and where it comes out. A Rock type headbutts a
-  boulder three times until it shatters in a burst of dust (it's back 10
-  seconds later). A Steel type lays a mine-cart track one length at a time;
-  then a cart rolls to the derrick, which swings over and lowers a cut block
-  into it, and the cart rolls on and the track is cleared.
+- **Quarry:** every type but Normal has an activity, and they take turns
+  (one at a time). None of them shows any text.
+  - **Ground:** digs down and a bulge races under the floor, leaving a
+    ridge, until it bursts up somewhere else, throwing up a cloud of dust
+    where it dives in and where it comes out.
+  - **Fire:** lights the brazier by the timber stack. Sparks swirl up into
+    the storm and the ground round it glows orange, then the fire burns
+    down to embers. Nobody else joins in.
+  - **Water:** sprays the spoil heap. The dust round the heap settles, the
+    grit thins out, and the heap and the ground go dark and wet, then dry
+    out.
+  - **Electric:** touches the stone saw, which screams into life in a fan
+    of sparks and cuts its block in half. The halves drop off either side
+    and everyone nearby hops.
+  - **Grass:** the scaffolding creaks in the wind. Vines climb the poles and
+    wrap the planks, flowers open along them and it stops creaking.
+  - **Ice:** freezes a crack in the rock face. The ice spreads, then a slab
+    breaks off and crashes down in a burst of dust and frost. The screen
+    shakes and everyone flinches.
+  - **Fighting:** karate-chops a cut block into four pieces and tosses each
+    onto a stack, which gets wobblier and topples over. Nobody else joins in.
+  - **Poison:** drips acid on a slab of stone. It fizzes in green smoke and
+    leaves a rough smiley face etched there, and two friends come to look.
+  - **Flying:** flaps hard and the dust storm parts. The haze and grit
+    clear, sunbeams shine down and everyone hops, then the dust blows back.
+  - **Psychic:** takes over the derrick with its mind. The hook lifts a
+    boulder, carries it across in a pink glow and sets it down somewhere new.
+  - **Bug:** squeezes between the planks into the old tunnel. Glowing eyes
+    blink in the gaps, then it pops out holding up a shiny gem.
+  - **Rock:** stomps and the spoil heap rumbles. A small rockslide tumbles
+    down it, anyone at the bottom leaps clear, and the stones settle in a
+    pile for a while.
+  - **Ghost:** the planks across the tunnel rattle, cold blue light leaks
+    through the gaps and the lantern swings wildly. Everyone nearby backs
+    away, then it all goes still.
+  - **Dragon:** sets its shoulder against a boulder and heaves. It rolls
+    across the floor, carving a groove, and stops with a thud.
+  - **Dark:** the storm thickens and the light dims. Hidden in the dust, it
+    creeps up behind a friend and jumps out at them. The friend leaps and
+    bolts, the others laugh, then the light comes back.
+  - **Steel and Fairy:** polishes a dusty cut block until it sparkles. It
+    glints in the sun until a gust dusts it over again.
+  - A boulder the derrick or a Dragon moves stays where it was put for 40
+    seconds, then slides back home.
 
 **How it's drawn**
 - Everything is drawn in code on a small 400 × 180 canvas that's scaled up, so
