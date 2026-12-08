@@ -18,6 +18,9 @@
 'use strict';
 
 const RATING_STARS = {MVP: 'mvp', HM: 'hm'};
+// Points per use (the dashboard's POINTS): MVP 3, HM 1.5, unrated 0.5
+const USE_POINTS = {mvp: 3, hm: 1.5};
+const usePts = star => USE_POINTS[star] ?? 0.5;
 const GAME_SUFFIX = /\s*\(\d+\)\s*$/;
 const GEN_KEY = /^gen(?:eration)?\s*(\d+)$/i;
 const PREF_MISSING = 11;
@@ -217,11 +220,11 @@ const pyText = v => v === null ? 'None' : String(v);
 const byCode = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 
 function genTypeMatrix(mons, sprites, prefTypes, prefGens){
-  const used = new Map(), mvp = new Map(), hm = new Map(), first = new Map(), avg = new Map();
+  const used = new Map(), pts = new Map(), first = new Map(), avg = new Map();
   const inc = (m, k, d) => m.set(k, (m.get(k) || 0) + d);
   mons.forEach((p, i) => {
     const n = p.pokemon;
-    inc(used, n, 1); inc(mvp, n, p.star === 'mvp' ? 1 : 0); inc(hm, n, p.star === 'hm' ? 1 : 0);
+    inc(used, n, 1); inc(pts, n, usePts(p.star));
     if(!first.has(n)){ first.set(n, i); avg.set(n, prefAverage(n, p.types, p.generation, prefTypes, prefGens)); }
   });
   const pools = new Map();
@@ -232,7 +235,7 @@ function genTypeMatrix(mons, sprites, prefTypes, prefGens){
   }
   const out = {};
   for(const [k, names] of pools){
-    names.sort((a, b) => used.get(b) - used.get(a) || mvp.get(b) - mvp.get(a) || avg.get(a) - avg.get(b) || hm.get(b) - hm.get(a) || first.get(a) - first.get(b));
+    names.sort((a, b) => used.get(b) - used.get(a) || pts.get(b) - pts.get(a) || avg.get(a) - avg.get(b) || first.get(a) - first.get(b));
     out[k] = names.map(n => ({name: n, ...sprites.fields(n)}));
   }
   const isDigit = g => /^\d+$/.test(g);

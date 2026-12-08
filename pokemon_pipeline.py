@@ -87,6 +87,8 @@ SERVICE_WORKER_FILE = HERE / "sw.js"
 ICON_DIR = HERE / "icons"
 
 RATING_STARS = {"MVP": "mvp", "HM": "hm"}
+# Points per use (the dashboard's POINTS): MVP 3, HM 1.5, unrated 0.5
+USE_POINTS = {"mvp": 3, "hm": 1.5, None: 0.5}
 
 # "Violet (2)" and "Violet" are the same game for the Games Played count
 GAME_SUFFIX = re.compile(r"\s*\(\d+\)\s*$")
@@ -402,15 +404,14 @@ def pref_average(name, types, gen, pref_types, pref_gens):
 def gen_type_matrix(mons, sprites, pref_types, pref_gens):
     """Grid tab: for every type x generation, every Pokemon used with that type
     (either slot) and generation, ranked like the Mons tab: most uses, then most
-    MVPs, then the best average Preference position (pref_average), then most
-    HMs, then first on the Teams sheet. The first one is what a cell shows
-    before shuffling."""
-    used, mvp, hm, first, avg = Counter(), Counter(), Counter(), {}, {}
+    points (MVP 3, HM 1.5, unrated 0.5 per use), then the best average
+    Preference position (pref_average), then first on the Teams sheet. The
+    first one is what a cell shows before shuffling."""
+    used, pts, first, avg = Counter(), Counter(), {}, {}
     for i, p in enumerate(mons):
         n = p["pokemon"]
         used[n] += 1
-        mvp[n] += p["star"] == "mvp"
-        hm[n] += p["star"] == "hm"
+        pts[n] += USE_POINTS.get(p["star"], USE_POINTS[None])
         if n not in first:
             first[n] = i
             avg[n] = pref_average(n, p["types"], p["generation"], pref_types, pref_gens)
@@ -423,7 +424,7 @@ def gen_type_matrix(mons, sprites, pref_types, pref_gens):
                 pools[k].append(p["pokemon"])
     out = {}
     for k, names in pools.items():
-        names.sort(key=lambda n: (-used[n], -mvp[n], avg[n], -hm[n], first[n]))
+        names.sort(key=lambda n: (-used[n], -pts[n], avg[n], first[n]))
         out[k] = [{"name": n, **sprites.fields(n)} for n in names]
     gens = sorted({p["generation"] for p in mons if p["generation"]},
                   key=lambda g: (not g.isdigit(), int(g) if g.isdigit() else 0, g))

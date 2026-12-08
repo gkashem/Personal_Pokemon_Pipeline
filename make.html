@@ -1640,8 +1640,8 @@ function starMatches(p, v){
 }
 
 // Points for one use of a Pokémon: MVP 3, HM 1.5, unrated 0.5. Used to rank
-// the Types / Generations Lineups and the Teams Rating sort.
-// (The pipeline uses the same points to order the Grid.)
+// the Mons tab (after Used count), the Types / Generations Lineups and the Teams
+// Rating sort. (The pipeline uses the same points to order the Grid.)
 const POINTS = {mvp: 3, hm: 1.5, none: 0.5};
 const usePoints = p => POINTS[p.star] ?? POINTS.none;
 
@@ -3039,19 +3039,19 @@ fillOptions(monUsageTypeFilter, types);
 const USE_INDEX = new Map(allUsedMons.map((p, i) => [p, i]));
 
 // Mons ranking (also the Scene's Top 6): most used first; same Used Count ->
-// more MVPs, then the better average Preference position across its type and
-// generation rows (prefAverage, section 3), then more HMs, then first on the
-// Teams sheet
+// more points (usePoints: MVP 3, HM 1.5, unrated 0.5), then the better average
+// Preference position across its type and generation rows (prefAverage,
+// section 3), then first on the Teams sheet
 function rankMonRows(rows){
   rows.forEach(r => {
     const p = r.entries[0];
     r.mvp = r.entries.filter(e => e.star === 'mvp').length;
     r.hm = r.entries.filter(e => e.star === 'hm').length;
+    r.points = r.entries.reduce((sum, e) => sum + usePoints(e), 0);
     r.pref = prefAverage(r.pokemon, [...p.types.map(t => ['types', t]), ['gens', p.generation]]);
     r.first = USE_INDEX.get(p);
   });
-  const byRating = (a, b) => b.mvp - a.mvp || a.pref - b.pref || b.hm - a.hm || a.first - b.first;
-  return rows.sort((a, b) => b.used_count - a.used_count || byRating(a, b));
+  return rows.sort((a, b) => b.used_count - a.used_count || b.points - a.points || a.pref - b.pref || a.first - b.first);
 }
 
 // the view: Leader board by default, remembered separately for phone and

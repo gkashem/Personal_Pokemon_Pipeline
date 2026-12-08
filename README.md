@@ -369,8 +369,8 @@ list its shared Pokémon below.
 |---|---|---|
 | Types / Generations Lineup | Most points | Preference row, then more uses, then first on the Teams sheet |
 | Teams, Rating sort | The team's total points | Latest team first |
-| Mons tab | Most uses, then most MVPs, then the best average Preference position across the Pokémon's type and generation rows, then most HMs | First on the Teams sheet |
-| Grid | The same as the Mons tab: most uses, then most MVPs, then the best average Preference position, then most HMs | First on the Teams sheet |
+| Mons tab | Most uses, then most points (MVP 3, HM 1.5, unrated 0.5 per use), then the best average Preference position across the Pokémon's type and generation rows | First on the Teams sheet |
+| Grid | The same as the Mons tab: most uses, then most points, then the best average Preference position | First on the Teams sheet |
 
 **Average Preference position (Mons and Grid tabs):** the Pokémon's position on each of
 its type rows and its generation row (1 = Ace), averaged. A row it isn't on
