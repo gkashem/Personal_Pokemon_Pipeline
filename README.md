@@ -492,7 +492,7 @@ it shows a random team in a random scene; changing one keeps the other.
 | Port | A tropical pier: a plank deck along the front over clear turquoise water, with light rippling over the sand below, low hazy islands far out, a sailboat drifting along the horizon, red buoys, a rowing boat, gulls, a life ring, a rope coil and a waving flag |
 | Volcano | A night eruption: lava bombs from the crater and three vents, two lava pools and clusters of basalt columns. Every 12 to 18 seconds the cone erupts: the scene shakes, lava bombs arc down and land glowing, lava runs down the cone and everyone hops |
 | Pond | A woodland pond in a thunderstorm: dark clouds, heavy slanted rain and lightning flickering in the clouds, a wooden shelter whose gutter pours rainwater, two lit lamp posts, a stream running into the pond, and puddles and rain rings |
-| Arena | An evening dojo: dusk through high paper windows, a raised tatami ring, a crowd in silhouette on two balconies, camera flashes, paper lanterns, banners, braziers, a big drum, a weapon rack and potted plants |
+| Arena | An evening dojo: dusk through high paper windows, a raised tatami ring, a crowd in silhouette on two balconies, camera flashes, paper lanterns, banners, braziers, a big drum, a weapon rack and wooden board stands |
 | Graveyard | A churchyard on a foggy full-moon night: a dirt path winds in through the gate past a weeping willow, an old well and two bare trees, between gravestones and lanterns; a ruined chapel stands on the hill behind, fog rolls between the stones and two will-o'-wisps wander |
 | Peak | A stormy old battlefield on a summit above a sea of clouds: broken columns round a deep pit (its far wall drops in rock ledges and cracks into a black void, with mist part way down, steam and faint blue sparks rising, a dim glow pulsing far below and pebbles now and then falling off the rim), an island dais on a causeway, a dragon pillar and two blue flames in iron braziers, more blue fires (braziers by both stairways, torches on four columns, two stone fire pits and a beacon on each spire), under four carved rock spires (a ruined watchtower, a stairway, a dragon head and claw marks), with a half-buried dragon skull, spears, shields, a war standard, mist and wind |
 | Swamp | One big island in a murky olive bog under a dark sky: cypress trees with hanging moss in the channels, a hut on stilts with a canoe, lanterns and crates, and drifting mist |
@@ -517,7 +517,7 @@ it shows a random team in a random scene; changing one keeps the other.
   oldest melts away.
 - **Beach activity:** every 20 to 30 seconds two Pokémon on the sand bat a beach ball back and forth six times, each playing its
   attack animation, then one misses and the ball bounces away.
-- **Cave activity:** every 8 to 12 seconds a Dragon type taps at a crystal
+- **Cave activity:** every 8 to 12 seconds a Dragon or Steel type taps at a crystal
   cluster. Chips fly, it flares and the other crystals flare after it in a
   ripple, dust falls from the roof, and two glowing shards drop to the floor
   and glimmer for 20 seconds (eight at most).
@@ -536,10 +536,10 @@ it shows a random team in a random scene; changing one keeps the other.
 - **Hills:** every 12 to 18 seconds a Flying type beats its wings and a gust
   rolls across: the long grass bends flat, petals whirl up and the windmill
   spins fast for a few seconds.
-- **Camp:** every 12 to 18 seconds one Pokémon fetches a stick from the edge
+- **Camp:** every 12 to 18 seconds a Normal type fetches a stick from the edge
   of the woods and tosses it on the fire, which flares up with a fountain of
   sparks; a small woodpile builds up beside it. The fire never goes out.
-- **Pond:** every 10 to 15 seconds one Pokémon takes a run-up and jumps into
+- **Pond:** every 10 to 15 seconds a Normal type takes a run-up and jumps into
   a puddle: a crown of droplets, rings, splash marks that soak away, and
   anyone close jumps back.
 - These activities are run by each scene's `tick()`, using the
@@ -604,20 +604,17 @@ it shows a random team in a random scene; changing one keeps the other.
     waterline and the foam turns pastel while the sea glitters. A Dark type
     buries itself with only its red eyes showing, then bursts out when a
     friend walks up; the friend runs off and the others hop.
-  - **Hills:** a Rock type stacks a cairn (three at most). A Normal type
-    flies a kite; when a gust rolls across (a Flying type's, or a breeze that
-    comes along if there's none) the kite shoots up high and everyone hops. An
-    Electric type touches the end of the fence and a spark races along the
-    wires to the far end, each post flashing as it passes, while everyone
-    crackles with static and jumps. An Ice type breathes cold air at the sky:
-    ice crystals glitter and a pale halo forms round the sun, with a bright
-    spot on each side. A Ground type digs down, a mound runs along under the
-    long grass (parting the blades) while the others turn to watch, and it
-    pops up beside a friend. A Psychic type lifts the setting sun back up
-    over the hills: the sky brightens towards day, then the sun slowly sinks
-    again. A Ghost type makes everyone's shadow stretch long across the grass,
-    then its own shadow peels off and wanders round the others, giving each a
-    fright, before it slips back.
+  - **Hills:** a Normal type flies a kite; when a gust rolls across (a
+    Flying type's, or a breeze that comes along if there's none) the kite
+    shoots up high. An Electric type touches the end of the fence and a spark
+    races along the wires to the far end, each post flashing as it passes. An
+    Ice type breathes cold air at the sky: ice crystals glitter and a pale
+    halo forms round the sun, with a bright spot on each side. A Ground type
+    digs down, a mound runs along under the long grass (parting the blades)
+    and it pops up somewhere else. A Psychic type lifts the setting sun back
+    up over the hills: the sky brightens towards day, then the sun slowly
+    sinks again. A Ghost type makes everyone's shadow stretch long across the
+    grass. No activity affects other Pokémon.
   - **Camp:** Bug types always glow; now and then the fireflies gather
     round one of them in a swirling cloud that follows it for a few seconds.
     A Fire type breathes into the campfire and it roars up tall with a
@@ -630,7 +627,7 @@ it shows a random team in a random scene; changing one keeps the other.
   - **Cave:** every type but Normal, Flying, Grass and Ghost has an
     activity, and they take turns (one at a time). None of them moves or
     startles the other Pokémon.
-    - **Dragon:** taps at a crystal (see Cave activity above).
+    - **Dragon / Steel:** taps at a crystal (see Cave activity above).
     - **Electric:** charges a crystal and a bolt leaps from crystal to
       crystal: the cave flashes, the roof cracks flicker and the crystals
       crackle.
@@ -703,12 +700,14 @@ it shows a random team in a random scene; changing one keeps the other.
     spin on it); the rain round it turns to snow and frost is left on the
     grass. A Ground type rolls in a mud bath and comes out spotted; mud
     spatters the ground and anyone close.
-  - **Arena:** a Fighting type chops through a stack of boards. A Normal
-    type beats the big drum five times: shockwaves cross the floor, the crowd
-    bounces and the lanterns swing, and on the last beat the hall shakes and
-    the crowd roars. A Fire type breathes fire into each brazier in turn, and
-    they burn higher for 25 seconds. A Psychic type glows pink and lifts three
-    boards that circle round it, then settle into a stack.
+  - **Arena:** the board stands are permanent scenery at fixed positions.
+    A Fighting type chops one of the board stands: it breaks apart and
+    self-repairs after 15 seconds. A Normal type beats the big drum five
+    times: shockwaves cross the floor, the crowd bounces and the lanterns
+    swing, and on the last beat the hall shakes and the crowd roars. A Fire
+    type breathes fire into each brazier in turn, and they burn higher for
+    25 seconds. A Psychic type walks to the weapon rack and lifts sticks
+    that float around it before settling back.
 - **The newer scenes** (Graveyard, Peak, Swamp, Shrine, Quarry) are
   drawn in canvas pixels on a 400 × 180 plan. Their art and activities are in
   the `newer scenes` blocks of the template's script (`ART`, `ACT`, `planScene`).
@@ -733,12 +732,25 @@ it shows a random team in a random scene; changing one keeps the other.
   close by jumps. A Dark type creeps up to a lantern: it goes out, darkness
   pools round it (the fog there turns black) until only its red eyes show, the
   other lanterns flicker and the wisps flee. When it leaves, the lantern flares
-  back up. On wide screens the stones, lanterns, trees, willow and well spread
-  out, with more of them (and a third wisp) on the widest.
+  back up. The type activities take turns (one at a time). A Psychic type
+  walks to a gravestone, glows pink and lifts it, rotating it slowly, then
+  sets it back with a thud. A Fire type walks to a bare tree and breathes
+  fire: the branches catch blue-purple fire and wisps flee. A Fairy type
+  dances near a stone as flowers push up around the base and motes drift. An
+  Ice type breathes on the ground and a frost circle with crystal veins
+  spreads, the well ices over. A Water type walks to the well and draws up a
+  column of water that shimmers and splashes back, with fog ripples. An
+  Electric type touches the fence and a spark races along it, all the
+  lanterns flare and the chapel windows flash. A Poison type stomps near a
+  grave and green fog seeps up, the wisps change colour. A Fighting type
+  shadowboxes a gravestone: cracks appear, dust flies, a kick wobbles the
+  stone. No activity affects other Pokémon. On wide screens the stones,
+  lanterns, trees, willow and well spread out, with more of them (and a
+  third wisp) on the widest.
 - **Arena:** on wide screens the ring widens, and the windows, lanterns and
   crowd fill the width; the braziers, drum, weapon rack, sliding doors,
-  banners and plants spread out, with two more banners and two more plants on
-  the widest.
+  banners and board stands spread out, with two more banners and two more
+  board stands on the widest.
 - **Cave:** the cave holds each of its two shades (cool blue, then a mossy
   mint-mushroom cave) for 3 seconds and fades between them over 1.5 seconds;
   each shade has its own still plan (`caveBlue`, `caveMint`) and the
@@ -750,11 +762,11 @@ it shows a random team in a random scene; changing one keeps the other.
   every blue fire (braziers, column torches, fire pits and spire beacons)
   bursts up to three times its height, the
   runes on the dais and the carved dragon's eye flare, a glow rises out of the
-  pit with a rush of blue sparks, stones fall in, and everyone else jumps.
+  pit with a rush of blue sparks, and stones fall in.
   The type activities take turns (one at a time). An Electric type calls
   the storm: the sky darkens, lightning strikes each spire beacon and then
   the orb on the dragon pillar, the last flash lights the pit far deeper
-  than usual, the ground shakes and everyone jumps. An Ice type breathes an
+  than usual and the ground shakes. An Ice type breathes an
   icy wind over the pit from the near rim: the steam freezes into ice
   crystals that sparkle as they fall into the dark, and frost creeps all
   the way round the rim before it melts. A Steel type rallies the arms: the
