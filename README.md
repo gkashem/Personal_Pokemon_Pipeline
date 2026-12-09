@@ -517,10 +517,10 @@ it shows a random team in a random scene; changing one keeps the other.
   oldest melts away.
 - **Beach activity:** every 20 to 30 seconds two Pokémon on the sand bat a beach ball back and forth six times, each playing its
   attack animation, then one misses and the ball bounces away.
-- **Cave activity:** every 8 to 12 seconds one Pokémon of any type taps at a
-  crystal cluster. Chips fly, it flares and the other crystals flare after it
-  in a ripple, dust falls from the roof, and two glowing shards drop to the
-  floor and glimmer for 20 seconds (eight at most).
+- **Cave activity:** every 8 to 12 seconds a Dragon type taps at a crystal
+  cluster. Chips fly, it flares and the other crystals flare after it in a
+  ripple, dust falls from the roof, and two glowing shards drop to the floor
+  and glimmer for 20 seconds (eight at most).
 - **Fire types breathe fire in the Volcano:** every 8 to 12 seconds one
   breathes a long, smooth flamethrower across the ground, leaving scorch marks
   that glow, then cool and fade. Every 20 to 30 seconds two face off and breathe at each
@@ -627,11 +627,52 @@ it shows a random team in a random scene; changing one keeps the other.
     flash and the fire flares orange again. The others carry on as normal. Now
     and then a shooting star streaks over the trees; everyone turns to watch,
     then they hop one after another, each with a sparkle.
-  - **Cave:** an Electric type charges a crystal and a bolt leaps from
-    crystal to crystal: the cave flashes, the roof cracks flicker, the
-    crystals crackle and everyone jumps. A Poison type stomps up clouds of
-    glowing spores, the mushrooms puff out spores of their own and anyone
-    close by backs away. One activity runs at a time.
+  - **Cave:** every type but Normal, Flying, Grass and Ghost has an
+    activity, and they take turns (one at a time). None of them moves or
+    startles the other Pokémon.
+    - **Dragon:** taps at a crystal (see Cave activity above).
+    - **Electric:** charges a crystal and a bolt leaps from crystal to
+      crystal: the cave flashes, the roof cracks flicker and the crystals
+      crackle.
+    - **Poison:** stomps up clouds of glowing spores and the mushrooms puff
+      out spores of their own.
+    - **Ground (Tremor):** stomps three times. The view shakes, the two big
+      stalactites wobble, dust rains from the roof cracks and pebbles tumble
+      down the walls. A crack runs across the floor from its feet, and
+      crystal shards jut up along it, then sink back.
+    - **Water (Pool Dive):** hops into the pool. Ripples spread wide, the
+      shimmer grows, droplets arc up in the crystal light and a rainbow forms
+      across the roof. It surfaces and hops back out, dripping.
+    - **Fire (Forge):** breathes fire onto a crystal. It glows white-hot,
+      then pulses red, heat shimmers above it, the mushrooms nearby shrink
+      back and lean away, and the cave turns warm until it cools.
+    - **Ice (Frost):** breathes cold at the pool. Ice creeps across the
+      water and the drips freeze in mid-fall and hang still, then the ice
+      cracks and shatters and the frozen drips fall.
+    - **Psychic (Resonate):** meditates and floats a little. Every crystal
+      lifts off the floor and circles in place, rings of light pulse out and
+      the mushrooms sway in time, then all settles back with a chime flash.
+    - **Fighting (Boulder Smash):** punches the back wall until a chunk
+      breaks loose, kicks it into the air, leaps after it and smashes it
+      apart. Crystal grit rains down and sparkles on the floor, then the
+      wall settles.
+    - **Fairy (Glow Dance):** twirls in front of a clump of mushrooms. They
+      light up one by one, left to right, like fairy lights, sparkles spiral
+      up, the cave turns soft pastel and the glowing motes gather round it.
+    - **Steel (Echo):** clangs against a crystal. Rings of sound ripple out,
+      bounce off the walls and the roof and come back, the other crystals
+      ring in turn as the sound reaches them, and dust shakes down.
+    - **Dark (Shadow Pool):** sinks into its own shadow beside the pool.
+      Darkness spreads across the water, the cave's light dims, red eyes
+      open in the dark corners and its own eyes peer up from the pool, then
+      it rises back out and the light returns.
+    - **Bug (Web Bridge):** spins silk between two crystals into a hanging
+      web. Glints run along the threads, small glowing insects fly in and
+      settle on it, then it dissolves into falling sparkles.
+    - **Rock (Geode):** stomps once and a round stone rises out of the
+      floor. It headbutts the stone, which cracks and falls open into two
+      halves lined with glowing crystals; light spills up the walls, then
+      the halves crumble to sand.
   - **Snow:** an Ice type glides out onto the lake and breathes frost over it:
     a ring of frost sweeps across the ice and everyone near hops, then it
     skates figure-eights for a few seconds, leaving white trails. A Fire type
