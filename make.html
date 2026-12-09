@@ -4065,8 +4065,11 @@ function arDrum(c, x, y, hit){ c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.
   const g = c.createLinearGradient(x - 11, 0, x + 11, 0); g.addColorStop(0, '#6a2a1a'); g.addColorStop(.4, '#a8442a'); g.addColorStop(1, '#5a2214'); c.fillStyle = g; c.beginPath(); c.ellipse(x, y - 14, 11, 10, 0, 0, 7); c.fill();
   c.fillStyle = '#2a1a10'; for(let a = 0; a < 6.28; a += .6){ c.beginPath(); c.arc(x + Math.cos(a) * 10.5, y - 14 + Math.sin(a) * 9.5, .6, 0, 7); c.fill(); }
   c.fillStyle = `rgb(${Math.round(232 + 23 * hit)},${Math.round(216 + 39 * hit)},${Math.round(180 + 60 * hit)})`; c.beginPath(); c.ellipse(x - 3, y - 14, 3.5, 8, 0, 0, 7); c.fill(); c.fillStyle = '#b81e1e'; c.beginPath(); c.ellipse(x - 3, y - 14, 1.8, 3.5, 0, 0, 7); c.fill(); }
-function arRack(c, x, y){ c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(x + 1, y + 1, 14, 3, 0, 0, 7); c.fill(); c.fillStyle = '#4a2e1a'; c.fillRect(x - 13, y - 22, 2, 22); c.fillRect(x + 11, y - 22, 2, 22); c.fillRect(x - 13, y - 20, 26, 2); c.fillRect(x - 13, y - 6, 26, 2);
-  ['#b89060', '#7a5a3a', '#b89060', '#906840'].forEach((col, i) => { c.fillStyle = col; c.fillRect(x - 9 + i * 5, y - 30 + (i % 2) * 3, 1.6, 30 - (i % 2) * 3); }); }
+const AR_STICKS = ['#b89060', '#7a5a3a', '#b89060', '#906840'];
+// stick i in the weapon rack: its centre and length (canvas px)
+const arStick = (x, y, i) => { const len = 30 - (i % 2) * 3; return {x: x - 9 + i * 5 + .8, y: y - 30 + (i % 2) * 3 + len / 2, len}; };
+function arRack(c, x, y, empty){ c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(x + 1, y + 1, 14, 3, 0, 0, 7); c.fill(); c.fillStyle = '#4a2e1a'; c.fillRect(x - 13, y - 22, 2, 22); c.fillRect(x + 11, y - 22, 2, 22); c.fillRect(x - 13, y - 20, 26, 2); c.fillRect(x - 13, y - 6, 26, 2);
+  if(!empty) AR_STICKS.forEach((col, i) => { c.fillStyle = col; c.fillRect(x - 9 + i * 5, y - 30 + (i % 2) * 3, 1.6, 30 - (i % 2) * 3); }); }
 function arPlant(c, x, y, t){ c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(x + 1, y + 1, 8, 2, 0, 0, 7); c.fill(); const g = c.createLinearGradient(x - 6, 0, x + 6, 0); g.addColorStop(0, '#4a5a6a'); g.addColorStop(1, '#222a34'); c.fillStyle = g;
   c.beginPath(); c.moveTo(x - 6, y - 9); c.lineTo(x + 6, y - 9); c.lineTo(x + 4.5, y); c.lineTo(x - 4.5, y); c.closePath(); c.fill();
   [[-4, 22, -.3], [0, 28, 0], [4, 20, .35], [-1, 16, -.6], [2, 24, .2]].forEach(([dx, h, l], i) => { const sw = Math.sin(t * .8 + i) * .8; c.strokeStyle = '#3e6a32'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x + dx, y - 9); c.quadraticCurveTo(x + dx + l * 6, y - 9 - h * .6, x + dx + l * 10 + sw, y - 9 - h); c.stroke();
@@ -4479,6 +4482,12 @@ function sail(c, x, base, w, h, col){ for(let k = 0; k < h; k++) R(c, x + 1, bas
 // action, then lets it go. Effects go in SCENE.fx, in canvas pixels, drawn crisp
 // over everything by drawFx (kind: fire, ember, sand, chip, ball).
 const pickOne = a => a[Math.floor(Math.random() * a.length)];
+// taking turns: each Pokémon's count of activities done in each scene (m.goes[scene]); the next go goes to
+// whoever has had the fewest (ties at random), so everyone with an activity in a scene gets a turn in time
+const goesOf = m => (m.goes && m.goes[SCENE.bg]) || 0;
+const tookGo = m => { (m.goes || (m.goes = {}))[SCENE.bg] = goesOf(m) + 1; };
+const fairOne = list => { const lo = Math.min(...list.map(goesOf)); return pickOne(list.filter(m => goesOf(m) === lo)); };
+const fairPick = list => { const m = fairOne(list); tookGo(m); return m; };
 const taskFree = m => m.ready && m.act && ['idle', 'walk'].includes(m.act.kind) && !m.z && !m.task && !m.bout && !inWater(m);
 const wetFree = m => m.ready && m.act && ['idle', 'walk'].includes(m.act.kind) && !m.z && !m.task && !m.bout;   // free, in the water or out (activities with wet set)
 const parkedAt = m => m.act.kind === 'idle' && m.act.ms === Infinity;
@@ -4970,7 +4979,7 @@ const ART = (() => {
     for(let i = 0, n = Math.round(4 * K); i < n; i++){ const w = 140 * K, x = 200 - w / 2 + ((hash(i, 3) * w + t * (3 + i % 4)) % w); softBlob(c, x, my + i % 2, 38, 3.2, '170,160,220', .16); }
     pkPeb.forEach(p => { const e = t - p.at; if(e < 0) return; const u = e / p.life, y = p.y + 30 * u * u, x = p.x + (200 - p.x) * .05 * u, r = p.r * (1 - u * .75), a = 1 - u;
       if(e < .3) softBlob(c, p.x, p.y - 1, 4, 2, '200,190,230', .4 * (1 - e / .3)); c.fillStyle = `rgba(${Math.round(150 * a)},${Math.round(140 * a)},${Math.round(180 * a)},${Math.min(1, a * 1.4).toFixed(2)})`; c.beginPath(); c.ellipse(x, y, r, r, 0, 0, Math.PI * 2); c.fill(); });
-    pkPitIn(c, t, Z); c.restore(); pkPitOut(c, t, Z); c.drawImage(pkIsle(), 0, 0);
+    pkGloomPit(c, t, Z); pkPitIn(c, t, Z); c.restore(); pkPitOut(c, t, Z); c.drawImage(pkIsle(), 0, 0); pkGloomRim(c, t, Z);
     // faint blue sparks drift up out of the dark (a rush of them after a roar)
     for(let i = 0, n = Math.round(16 * K + 30 * s); i < n; i++){ const p = (t * (.07 + hash(i, 71) * .06 + s * .2) + hash(71, i)) % 1, x = 200 + (hash(i, 72) - .5) * v.rx * 1.6 + Math.sin(t * 1.5 + i) * 4, y = v.y - p * 96;
       R6(c, x, y, 1, 1, `rgba(150,175,255,${(Math.sin(p * Math.PI) * .75).toFixed(2)})`); } }
@@ -5105,7 +5114,7 @@ const ART = (() => {
     return [...[180, 220].map(x => { const fk = .5 + .25 * Math.sin(t * 9.1 + x) + .15 * Math.sin(t * 13.7); const h = pkHot(Z, x, 104, t); return [x, 80 - s * 14, 26 + 22 * s, pkMix(h, '140,180,255'), .22 + .1 * fk + .4 * s + .15 * h]; }), [204, 48, 8 + 34 * pkOrb(Z, t), '255,170,80', .4 + .1 * Math.sin(t * 2) + .6 * pkOrb(Z, t)],
       ...(F => [...F.braz.map(([x, y]) => [x, y - 24 - s * 14, 26 + 22 * s, pkMix(pkHot(Z, x, y, t), '140,180,255'), .22 + .1 * pkFk(t, x) + .4 * s]), ...F.torches.map(([x, y, h]) => [x, y - h - 10 - s * 8, 18 + 14 * s, '140,180,255', .18 + .08 * pkFk(t, x) + .3 * s]),
         ...F.pits.map(([x, y]) => [x, y - 14 - s * 10, 22 + 18 * s, '140,180,255', .2 + .1 * pkFk(t, x) + .35 * s]), ...F.beacons.map(([x, y], i) => { const b = pkBeaconFlare(Z, i, t); return [x, y - 8 - s * 6, 16 + 14 * s + 30 * b, b > .05 ? '220,230,255' : '140,180,255', .22 + .1 * pkFk(t, x) + .3 * s + .5 * b]; })])(pkFires()), ...pkActLights(t, Z)]; }
-  // ----- the Peak's type activities: what each one draws (their state is in the scene's pk: storm, frost, rally, edge, depths, kindle) -----
+  // ----- the Peak's type activities: what each one draws (their state is in the scene's pk: storm, frost, rally, edge, depths, kindle, gloom) -----
   const pkE = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
   const pkFx = Z => (Z && Z.pk) || {};
   const pkRim = (g, k = 1) => [200 + Math.cos(g) * 96 * K * k, 136 + Math.sin(g) * 20 * k];
@@ -5134,16 +5143,30 @@ const ART = (() => {
   function pkShieldUp(c, x, y, up, z){ c.fillStyle = 'rgba(0,0,0,.22)'; disc(c, x + 1, y + 1, 5, 1.6); const ry = 2 + 3.2 * up, cy = y - z - 5 * up;
     c.fillStyle = '#3a2e24'; disc(c, x, cy + .6, 5.4, ry + .4); const g = c.createLinearGradient(x - 5, 0, x + 5, 0); g.addColorStop(0, '#b8a888'); g.addColorStop(.5, '#7a6a50'); g.addColorStop(1, '#5a4a38'); c.fillStyle = g; disc(c, x, cy, 5, ry);
     c.fillStyle = '#d8b04a'; disc(c, x, cy, 1, Math.max(.6, ry * .26)); }
-  // Rock: a jagged spike of three stones bursting up from the rim (it cracks before it crumbles)
+  // Rock: a jagged spike of three stones bursting up from the rim, in the peak's own grey-violet stone (it cracks before it crumbles)
   function pkSpike(c, s, a){ const h = s.h * pkE((a - s.at) / .18); if(h < .5) return;
-    [[-4, h * .6, -.3], [0, h, 0], [3.5, h * .75, .25]].forEach(([dx, hh, lean]) => { const g = c.createLinearGradient(s.x + dx - 3, 0, s.x + dx + 3, 0); g.addColorStop(0, '#d0c090'); g.addColorStop(.45, '#a08e62'); g.addColorStop(1, '#5e5034'); c.fillStyle = g;
+    [[-4, h * .6, -.3], [0, h, 0], [3.5, h * .75, .25]].forEach(([dx, hh, lean]) => { const g = c.createLinearGradient(s.x + dx - 3, 0, s.x + dx + 3, 0); g.addColorStop(0, '#9a90b4'); g.addColorStop(.45, '#6e6484'); g.addColorStop(1, '#3a3450'); c.fillStyle = g;
       pkPath(c, [[s.x + dx - 3, s.y + 1], [s.x + dx + lean * hh, s.y - hh], [s.x + dx + 3, s.y + 1]], true); });
-    if(a > s.crack){ c.strokeStyle = 'rgba(40,30,20,.8)'; c.lineWidth = .7; pkPath(c, [[s.x - 1, s.y - h * .8], [s.x + 1, s.y - h * .5], [s.x - 1.5, s.y - h * .2]]); }
-    if(a - s.at < .4) softBlob(c, s.x, s.y, 10, 3.5, '210,200,180', .5 * (1 - (a - s.at) / .4)); }
+    if(a > s.crack){ c.strokeStyle = 'rgba(30,24,48,.85)'; c.lineWidth = .7; pkPath(c, [[s.x - 1, s.y - h * .8], [s.x + 1, s.y - h * .5], [s.x - 1.5, s.y - h * .2]]); }
+    if(a - s.at < .4) softBlob(c, s.x, s.y, 10, 3.5, '176,168,204', .5 * (1 - (a - s.at) / .4)); }
   // in the pit, under its mist: a lightning flash lights the wall far down
   function pkPitLit(c, t, Z){ const T = pkFx(Z).storm; if(!T) return; let k = 0;
     T.hits.forEach(([ht, , , big]) => { const e = t - ht; if(e >= 0) k = Math.max(k, big ? (e < 1.8 ? Math.pow(1 - e / 1.8, 1.4) : 0) : (e < .25 ? .35 * (1 - e / .25) : 0)); });
     if(k > 0){ c.globalAlpha = k; c.drawImage(pkLit(), 0, 0); c.globalAlpha = 1; } }
+  // Dark: how far the mist has come (0 to 1): it wells up the pit, spills over the rim and creeps out, holds, then sinks back
+  const pkGloomK = (Z, t) => { const G = pkFx(Z).gloom; if(!G) return [0, 0]; const a = t - G.at; return [pkE((a - .5) / 1.6) * (1 - pkE((a - 6.2) / 1.2)), pkE((a - 1.6) / 2.4) * (1 - pkE((a - 5.8) / 1.6))]; };
+  // in the pit: black-violet mist boiling up out of the void and filling the pit to the brim
+  function pkGloomPit(c, t, Z){ const [rise] = pkGloomK(Z, t); if(rise <= 0) return; const v = pitVoid(), top = v.y - (v.y - 124) * rise;
+    softBlob(c, 200, (v.y + top) / 2 + 6, 96 * K * (.75 + .3 * rise), 14 + 14 * rise, '20,8,34', .8 * rise);
+    for(let i = 0, n = Math.round(22 * K); i < n; i++){ const p = (t * (.18 + hash(i, 41) * .12) + hash(41, i)) % 1, x = 200 + (hash(i, 42) - .5) * 160 * K + Math.sin(t * 1.3 + i) * 5, y = v.y - p * (v.y - top + 8), a = rise * Math.sin(p * Math.PI);
+      softBlob(c, x, y, 14 + p * 16, 5 + p * 5, i % 3 ? '40,18,66' : '74,36,110', .7 * a); softBlob(c, x - 2, y - 3 - p * 2, 8 + p * 8, 2.5 + p * 2, '120,80,170', .22 * a); } }
+  // on the ground round the pit (under everyone): the mist spilling over the rim in slow, rolling tongues and creeping out across the summit
+  function pkGloomRim(c, t, Z){ const [rise, out] = pkGloomK(Z, t); if(rise <= 0) return;
+    softBlob(c, 200, 136, 96 * K + 10, 24, '16,6,28', .6 * rise);
+    for(let i = 0, n = Math.round(34 * K); i < n; i++){ const g = i / n * Math.PI * 2 + hash(i, 43) * .2, [rx, ry] = pkRim(g), reach = (20 + hash(43, i) * 52) * (.7 + .3 * K), d = out * reach + Math.sin(t * .7 + i) * 3;
+      for(let k = 0; k < 3; k++){ const u = k / 2, dd = d * u, x = rx + Math.cos(g) * dd + Math.sin(t * .9 + i + k) * 2, y = ry + Math.sin(g) * dd * .38 + 1, w = (14 + hash(i, 44 + k) * 10) * (1 - u * .35) + out * 6;
+        softBlob(c, x, y, w * 1.15, 7 + hash(44, i + k) * 3, i % 4 ? '30,12,50' : '60,28,92', (.9 - u * .3) * rise * (k ? out : 1));
+        softBlob(c, x - 2, y - 3.5, w * .6, 2.5, '140,100,190', .22 * rise * (k ? out : 1)); } } }
   // in the pit, over its mist: the Psychic type's pink rings sinking down the wall, and pink motes rising out of the dark
   function pkPitIn(c, t, Z){ const P = pkFx(Z).depths; if(!P) return; const a = t - P.at, RX = 96 * K, D = PIT.D;
     [.5, 1.4, 2.3].forEach(s0 => { const e = a - s0; if(e < 0 || e > 2.6) return; const u = e / 2.6, d = D * 1.25 * Math.pow(u, 1.3), dd = Math.min(D, d), f = PIT.f(dd), cy = 136 + PIT.s(dd) + Math.max(0, d - D) * .4, k = (1 - u) * Math.min(1, u * 10);
@@ -5157,7 +5180,7 @@ const ART = (() => {
         c.fillStyle = `rgba(230,250,255,${al.toFixed(2)})`; pkPath(c, [[x, y - r * 1.6], [x + r * .5, y], [x, y + r * 1.6], [x - r * .5, y]], true); pkPath(c, [[x - r * 1.4, y], [x, y - r * .4], [x + r * 1.4, y], [x, y + r * .4]], true); glow(c, x, y, 5, '180,230,255', .3 * al); }
       c.restore(); }
     if(E){ const a = t - E.at; E.spikes.forEach(s => { for(let k = 0; k < 5; k++){ const e = a - s.fall - k * .05, u = e / 1.5; if(e < 0 || u > 1) continue; const x = s.x + (hash(s.i, k) - .5) * 7, y = s.y - hash(k, s.i) * s.h + 34 * u * u, r = (1 + hash(k, 7) * 1.4) * (1 - u * .7), al = 1 - u;
-      c.fillStyle = `rgba(${Math.round(176 * al)},${Math.round(160 * al)},${Math.round(110 * al)},${Math.min(1, al * 1.5).toFixed(2)})`; disc(c, x, y, r, r * .8); } }); } }
+      c.fillStyle = `rgba(${Math.round(122 * al)},${Math.round(112 * al)},${Math.round(148 * al)},${Math.min(1, al * 1.5).toFixed(2)})`; disc(c, x, y, r, r * .8); } }); } }
   // under everyone: frost creeping both ways round the rim from where the Ice type stands, then melting into drips
   function pkFrostRim(c, t, Z){ const F = pkFx(Z).frost; if(!F) return; const a = t - F.at, e = pkE((a - .3) / 2) * Math.PI, al = 1 - pkE((a - 4) / 1.2); if(e <= 0 || al <= 0) return;
     c.fillStyle = `rgba(225,248,255,${(.85 * al).toFixed(2)})`; for(let g = F.a0 - e; g <= F.a0 + e; g += .012 / K){ const [x, y] = pkRim(g, 1.015); c.fillRect(x - .8, y - .6, 1.6, 1.4); }
@@ -5176,6 +5199,7 @@ const ART = (() => {
   function pkActLights(t, Z){ const fx = pkFx(Z), out = [];
     if(fx.storm){ const T = fx.storm, a = t - T.at; if(a > .3 && t < T.hits[T.hits.length - 1][0]){ const [ax, ay] = pkHead(T.m); out.push([ax, ay, 26, '255,220,60', .3]); } }
     if(fx.frost){ const F = fx.frost, a = t - F.at; if(a > 0 && a < 2){ const o = mouthOf(F.m, F.sx); out.push([o.x, o.y, 22, '200,240,255', .3]); } }
+    if(fx.gloom){ const a = t - fx.gloom.at, k = Math.min(1, a / .4) * Math.max(0, Math.min(1, (7 - a) / .6)); if(k > 0){ const [ax, ay] = pkHead(fx.gloom.m); out.push([ax, ay, 14, '255,40,70', .4 * k]); } }
     if(fx.depths){ const a = t - fx.depths.at, k = Math.min(1, Math.max(0, a - .4) / .5) * Math.max(0, Math.min(1, (5 - a) / .8)); if(k > 0) out.push([200, 146, 60 * K, '255,120,180', .3 * k]); }
     return out; }
   // over everyone: the storm (gloom, bolts, flashes), the icy breath, the clang of arms landing, the stomp, the glowing eyes, the leaping spark
@@ -5196,9 +5220,17 @@ const ART = (() => {
       R.arms.forEach((r, j) => { const s = pkArm(R, j, a), e = a - s.land; if(e < 0 || e > .4) return; const x = s.sx, y = s.sy - 5, k = 1 - e / .4;
         for(let q = 0; q < 7; q++){ const g = q / 7 * Math.PI * 2 + j, rr = 3 + e * 26; R6(c, x + Math.cos(g) * rr, y + Math.sin(g) * rr * .5, 1, 1, `rgba(255,245,190,${k.toFixed(2)})`); }
         c.fillStyle = `rgba(255,255,255,${(.6 * k).toFixed(2)})`; ring(c, x, y + 4, 4 + e * 20, 1.5 + e * 6, 24); glow(c, x, y, 14, '255,240,200', .5 * k); }); }
-    if(fx.edge){ const E = fx.edge, e = t - E.at - .45; if(e > 0 && e < .6){ const x = E.m.x * 1.5, y = E.m.y * 1.5, k = 1 - e / .6; c.fillStyle = `rgba(230,215,170,${(.7 * k).toFixed(2)})`; ring(c, x, y, 4 + e * 40, 1.5 + e * 12, 28); softBlob(c, x, y, 16, 4, '200,190,160', .5 * k); } }
+    if(fx.edge){ const E = fx.edge, e = t - E.at - .45; if(e > 0 && e < .6){ const x = E.m.x * 1.5, y = E.m.y * 1.5, k = 1 - e / .6; c.fillStyle = `rgba(200,192,226,${(.7 * k).toFixed(2)})`; ring(c, x, y, 4 + e * 40, 1.5 + e * 12, 28); softBlob(c, x, y, 16, 4, '160,152,188', .5 * k); } }
     if(fx.depths){ const P = fx.depths, a = t - P.at, [ax, ay] = pkHead(P.m); if(a > 0 && a < 4.5){ const k = Math.min(1, a / .3) * Math.min(1, (4.5 - a) / .3); softBlob(c, ax, ay, 14, 12, '249,85,135', .35 * k); glow(c, ax, ay, 6, '255,200,225', .6 * k); }
       const e = a - .2; if(e > 0 && e < .6){ c.fillStyle = `rgba(255,190,220,${(.8 * (1 - e / .6)).toFixed(2)})`; ring(c, ax, ay, 4 + e * 30, 3 + e * 20, 28); } }
+    if(fx.gloom){ const G = fx.gloom, a = t - G.at, [rise, out] = pkGloomK(Z, t), [ax, ay] = pkHead(G.m), k = Math.min(1, a / .4) * Math.max(0, Math.min(1, (7 - a) / .6));
+      if(rise > 0){ c.fillStyle = `rgba(10,4,22,${(.28 * Math.max(rise, out)).toFixed(3)})`; c.fillRect(-700, -300, 1800, 700);
+        for(let i = 0, n = Math.round(20 * K); i < n; i++){ const p = (t * (.1 + hash(i, 45) * .08) + hash(45, i)) % 1, x = 200 + (hash(i, 46) - .5) * 180 * K + Math.sin(t + i * 2) * 6 + (hash(i, 47) - .5) * p * 40, y = 134 - p * 64, a = rise * Math.sin(p * Math.PI);
+          softBlob(c, x, y, 10 + p * 22, 5 + p * 10, i % 3 ? '30,12,50' : '56,24,86', .6 * a); softBlob(c, x - 3, y - 4 - p * 3, 6 + p * 12, 2 + p * 4, '140,100,190', .16 * a); }
+        // a thin layer of it over everyone's feet round the rim
+        for(let i = 0, n = Math.round(16 * K); i < n; i++){ const g = i / n * Math.PI * 2, [rx, ry] = pkRim(g), d = out * (24 + hash(i, 48) * 30), x = rx + Math.cos(g) * d + Math.sin(t * .8 + i) * 4, y = ry + Math.sin(g) * d * .38 + 2;
+          softBlob(c, x, y, 22, 4, '30,12,50', .35 * out * rise); } }
+      if(k > 0){ softBlob(c, ax, ay, 12, 10, '30,6,40', .4 * k); [-2, 2].forEach(dx => { glow(c, ax + dx, ay, 4, '255,40,70', .8 * k); R6(c, ax + dx, ay, 1, 1, `rgba(255,190,200,${k.toFixed(2)})`); }); } }
     if(fx.kindle){ const R = fx.kindle, e = t - R.at - .9; if(e > 0 && e < .3){ const u = e / .3, x0 = R.a[0], y0 = R.a[1] - 22, x1 = R.b[0], y1 = R.b[1] - 22, at = v => [x0 + (x1 - x0) * v, y0 + (y1 - y0) * v - Math.sin(v * Math.PI) * R.arc], [x, y] = at(u);
       for(let k = 1; k < 5; k++){ const [xx, yy] = at(Math.max(0, u - k * .06)); R6(c, xx, yy, 1, 1, `rgba(255,200,120,${(.8 - k * .15).toFixed(2)})`); }
       softBlob(c, x, y, 4, 4, '255,170,60', .9); glow(c, x, y, 14, '255,140,50', .6); } } }
@@ -5388,28 +5420,43 @@ const goPx = (m, x, y, st) => sendTo(m, {x: x / 1.5, y: y / 1.5}, st);   // walk
 const pkShake = (amp, ms) => { if(MOTION_ON && sceneCanvas.animate) sceneCanvas.animate([{transform: `translate(${amp}px,${amp / 2}px)`}, {transform: `translate(${-amp}px,${-amp / 2}px)`}, {transform: `translate(${amp / 2}px,0)`}, {transform: 'none'}], {duration: ms}); };
 function runActs(S, t){
   if(!MOTION_ON) return;
-  const busy = S.turns && Object.values(S.acts).some(Boolean);
-  (S.turns ? [...S.activities].sort(() => Math.random() - .5) : S.activities).forEach(A => {
+  const pool = A => SCENE.mons.filter(m => (A.wet ? wetFree(m) : taskFree(m)) && (A.who ? A.who(m) : hasType(m, A.type)));
+  // the least-used one free to do it starts it; if it can't (no way there, say), the next least-used tries
+  const launch = (A, free) => { const lo = Math.min(...free.map(goesOf)), tries = free.filter(m => goesOf(m) === lo).sort(() => Math.random() - .5);
+    for(const m of tries){ const ns = A.start(S, m, t); if(ns){ S.acts[A.id] = ns; tookGo(m); return ns; } } return null; };
+  // the ones running take their step; an activity that's over waits its gap before it may run again
+  S.activities.forEach(A => {
     if(!A.start) return;
     const st = S.acts[A.id];
-    if(st){
-      const gone = !SCENE.mons.includes(st.m) || st.m.task !== st, done = gone || A.step(S, st, t) === false;
-      if(!done) return;
-      if(A.stop) A.stop(S, st, t);
-      st.m.alpha = 1; st.m.under = false;
-      // a walk that fails mid-activity (sendTo finds the way blocked) has already cleared the task but left the
-      // Pokémon in its held pose, or parked, with no end (ms Infinity), so it's let go here too; an activity
-      // that clears the task itself to end on a hop is left alone
-      if(st.m.task === st || (st.m.task == null && st.m.act && st.m.act.ms === Infinity)) releaseTask(st.m);
-      S.acts[A.id] = null; S.next[A.id] = t + (gone ? 3 : rand(A.gap[0], A.gap[1]));
-    } else {
-      if(S.next[A.id] == null) S.next[A.id] = t + rand(3, 7);
-      if(t < S.next[A.id] || (busy || (S.turns && Object.values(S.acts).some(Boolean)))) return;
-      if(A.need && !A.need(S)){ S.next[A.id] = t + 3; return; }
-      const free = SCENE.mons.filter(m => (A.wet ? wetFree(m) : taskFree(m)) && (A.who ? A.who(m) : hasType(m, A.type))), ns = free.length ? A.start(S, pickOne(free), t) : null;
-      if(ns) S.acts[A.id] = ns; else S.next[A.id] = t + (free.length ? 2 : 5);
-    }
+    if(!st){ if(S.next[A.id] == null) S.next[A.id] = t + rand(3, 7); return; }
+    const gone = !SCENE.mons.includes(st.m) || st.m.task !== st, done = gone || A.step(S, st, t) === false;
+    if(!done) return;
+    if(A.stop) A.stop(S, st, t);
+    st.m.alpha = 1; st.m.under = false;
+    // a walk that fails mid-activity (sendTo finds the way blocked) has already cleared the task but left the
+    // Pokémon in its held pose, or parked, with no end (ms Infinity), so it's let go here too; an activity
+    // that clears the task itself to end on a hop is left alone
+    if(st.m.task === st || (st.m.task == null && st.m.act && st.m.act.ms === Infinity)) releaseTask(st.m);
+    S.acts[A.id] = null; S.next[A.id] = t + (gone ? 3 : rand(A.gap[0], A.gap[1]));
   });
+  const hold = S.hold || (S.hold = {}), ready = A => A.start && !S.acts[A.id] && !(t < (hold[A.id] || 0)) && (!A.need || A.need(S) || (hold[A.id] = t + 3, false));
+  if(!S.turns){   // each activity on its own clock, done by whichever of its types has had the fewest goes
+    S.activities.forEach(A => { if(!ready(A) || t < S.next[A.id]) return; const free = pool(A); if(!free.length || !launch(A, free)) hold[A.id] = t + (free.length ? 2 : 5); });
+    return;
+  }
+  // with turns, one at a time: once any activity's gap is up, the go passes to whoever has had the fewest goes in
+  // this scene among those free to do something now (its activity may skip the rest of its gap), ties at random
+  if(Object.values(S.acts).some(Boolean) || !S.activities.some(A => A.start && t >= S.next[A.id])) return;
+  const cands = S.activities.filter(ready).map(A => { const free = pool(A); return {A, free, lo: free.length ? Math.min(...free.map(goesOf)) : Infinity, due: t >= S.next[A.id], r: Math.random()}; }).filter(c => c.free.length);
+  if(!cands.length){ S.activities.forEach(A => { if(A.start && t >= S.next[A.id]) S.next[A.id] = t + 3; }); S.waitAt = null; return; }
+  cands.sort((a, b) => a.lo - b.lo || b.due - a.due || a.r - b.r);
+  // one with fewer goes that's only busy for a moment (hopping, chatting, napping), or whose activity just failed to
+  // start (no room, no way there) and will try again shortly, is waited for, up to 6 s
+  const soon = S.activities.filter(A => A.start && !S.acts[A.id] && (!A.need || A.need(S)))
+    .flatMap(A => SCENE.mons.filter(m => m.ready && !m.task && !m.bout && (A.who ? A.who(m) : hasType(m, A.type))));
+  if(soon.length && Math.min(...soon.map(goesOf)) < cands[0].lo){ if(S.waitAt == null || t < S.waitAt) S.waitAt = t; if(t - S.waitAt < 6) return; }
+  S.waitAt = null;
+  if(!launch(cands[0].A, cands[0].free)) hold[cands[0].A.id] = t + 2;
 }
 // a graveyard lantern is out while a Dark type snuffs it, and flickers for a moment after one is snuffed
 const graveLit = (S, i) => !(S.snuff && S.snuff.i === i) && !(S.flick && S.t - S.flick < 1.5 && Math.sin(S.t * 40 + i * 3) < -.3);
@@ -5424,7 +5471,7 @@ function planScene(o){
     back(c, t){ px(() => { c.drawImage(wideBg(this), -OX, -OY); if(this.anim) this.anim(c, t); }); },
     props(t){ return this.items(t).map(([y, d]) => ({y: y / 1.5, plain: true, draw: g => ART.glowOff(() => px(() => d(g)))})); },   // plain: their art has its own dark edges, so no extra outline
     tick(t){ this.t = t; if(this.every) this.every(t); runActs(this, t); },
-    reset(){ Object.values(this.acts).forEach(st => { if(st){ st.m.alpha = 1; st.m.under = false; } }); this.acts = {}; this.next = {}; if(this.clear) this.clear(); },
+    reset(){ Object.values(this.acts).forEach(st => { if(st){ st.m.alpha = 1; st.m.under = false; } }); this.acts = {}; this.next = {}; this.hold = {}; this.waitAt = null; if(this.clear) this.clear(); },
   }, Object.getOwnPropertyDescriptors(o));
 }
 // a glowing will-o'-wisp: a soft light with a bright core
@@ -5876,6 +5923,18 @@ const ACT = {
       if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'glow'; st.at = t; faceX(m, 200 / 1.5); holdAct(m, animOf(m, ['Charge', 'Shoot', 'Pose'])); S.pk.depths = {at: t, m}; return true; }
       return t - st.at < 5.2; },
     stop(S){ S.pk.depths = null; }},
+  // Dark (Peak): stands at the rim (the nearest part it can reach), its eyes glow red, and black-violet mist boils up out of the pit, spills over the
+  // rim and creeps out across the summit round everyone; the light dims, then the mist sinks back into the dark
+  pkGloom: {id: 'pkGloom', type: 'Dark', gap: [12, 18],
+    start(S, m, t){ const st = {m, stage: 'go'}, spots = [];
+      for(let k = 0; k < 16; k++){ const g = k / 16 * Math.PI * 2 + rand(-.1, .1), far = Math.sin(g) < 0, x = 200 + Math.cos(g) * (96 * K + (far ? 8 : 10)), y = 136 + Math.sin(g) * (far ? 27 : 29);
+        if(!(far && Math.abs(x - 200) < 22) && S.okPx(x, y)) spots.push([x, y]); }
+      for(const [x, y] of spots.sort((a, b) => Math.hypot(a[0] - m.x * 1.5, a[1] - m.y * 1.5) - Math.hypot(b[0] - m.x * 1.5, b[1] - m.y * 1.5))) if(goPx(m, x, y, st)) return st;
+      return null; },
+    step(S, st, t){ const m = st.m;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'gloom'; st.at = t; faceX(m, 200 / 1.5); holdAct(m, animOf(m, ['Charge', 'Shoot', 'Pose'])); S.pk.gloom = {at: t, m}; return true; }
+      return t - st.at < 7.6; },
+    stop(S){ S.pk.gloom = null; }},
   // Fire (Peak): breathes into a brazier and the blue fire burns orange; a spark leaps across (over the dragon pillar,
   // or over the stairway) to light its partner, and a while later both flicker back to blue
   pkKindle: {id: 'pkKindle', type: 'Fire', gap: [12, 18],
@@ -6491,8 +6550,8 @@ const SCENERY = {
         else if(B.web && t - B.web.at > 3){ B.web.done = t; this.spin = null; this.nextWeb = t + rand(15, 25); releaseTask(m); }
       } else if(t > this.nextWeb && MOTION_ON){
         const free = SCENE.mons.filter(m => taskFree(m) && m.bug), spots = G.webs.map((s, i) => i).filter(i => G.webs[i][0] > 10 - OX && G.webs[i][0] < 390 + OX && !this.webs.some(w => w.i === i && !w.gone));
-        if(free.length && spots.length){ const m = pickOne(free), i = pickOne(spots), [wx, , side] = G.webs[i], task = {m, i};
-          if(goPx(m, wx - side * 6, 127, task)) this.spin = task; }
+        if(free.length && spots.length){ const m = fairOne(free), i = pickOne(spots), [wx, , side] = G.webs[i], task = {m, i};
+          if(goPx(m, wx - side * 6, 127, task)){ this.spin = task; tookGo(m); } }
         if(!this.spin) this.nextWeb = t + 5;
       }
     },
@@ -6548,10 +6607,10 @@ const SCENERY = {
       } else if(t > this.nextRally && MOTION_ON){
         const free = SCENE.mons.filter(onSand);
         for(let k = 0; k < 30 && free.length > 1; k++){
-          const a = pickOne(free), b = pickOne(free.filter(m => m !== a)), dx = Math.abs(a.x - b.x);
+          const a = k < 15 ? fairOne(free) : pickOne(free), b = k < 15 ? fairOne(free.filter(m => m !== a)) : pickOne(free.filter(m => m !== a)), dx = Math.abs(a.x - b.x);
           if(dx < 35 || dx > 110 || Math.abs(a.y - b.y) > 18) continue;
           const task = {a, b, at: t + .5, n: -1}; a.task = b.task = task;
-          faceX(a, b.x); faceX(b, a.x); holdAct(a, 'Idle'); holdAct(b, 'Idle'); this.rally = task; break;
+          faceX(a, b.x); faceX(b, a.x); holdAct(a, 'Idle'); holdAct(b, 'Idle'); this.rally = task; tookGo(a); tookGo(b); break;
         }
         if(!this.rally) this.nextRally = t + 4;
       }
@@ -6638,7 +6697,7 @@ const SCENERY = {
         else if(Math.random() < .3) SCENE.fx.push({col: 'rgba(255,255,255,.8)', x: m.x * 1.5 + F.dir * rand(8, 20), y: m.y * 1.5 - rand(4, 20), vx: F.dir * 80, vy: 0, at: t, life: .3, size: 1});
       } else if(t > this.nextGust && MOTION_ON && !this.gust){
         const free = SCENE.mons.filter(m => taskFree(m) && m.fly);
-        if(free.length){ const m = pickOne(free), dir = m.x < BW / 2 ? 1 : -1, task = {m, dir, at: t}; m.task = task; faceX(m, m.x + dir); holdAct(m, animOf(m, ['Attack', 'Shoot', 'Hop'])); this.flap = task; }
+        if(free.length){ const m = fairPick(free), dir = m.x < BW / 2 ? 1 : -1, task = {m, dir, at: t}; m.task = task; faceX(m, m.x + dir); holdAct(m, animOf(m, ['Attack', 'Shoot', 'Hop'])); this.flap = task; }
         else this.nextGust = t + 5;
       }
     },
@@ -6735,8 +6794,8 @@ const SCENERY = {
       } else if(t > this.nextWood && MOTION_ON){
         const free = SCENE.mons.filter(m => taskFree(m) && hasType(m, 'Normal'));
         for(let k = 0; k < 20 && free.length; k++){
-          const m = pickOne(free), p = {x: rand(36 - OX, 364 + OX) / 1.5, y: 122 / 1.5}, task = {m, phase: 'fetch'};
-          if(this.ok(p.x, p.y, m) && sendTo(m, p, task)){ this.wood = task; break; }
+          const m = k < 10 ? fairOne(free) : pickOne(free), p = {x: rand(36 - OX, 364 + OX) / 1.5, y: 122 / 1.5}, task = {m, phase: 'fetch'};
+          if(this.ok(p.x, p.y, m) && sendTo(m, p, task)){ this.wood = task; tookGo(m); break; }
         }
         if(!this.wood) this.nextWood = t + 4;
       }
@@ -7003,7 +7062,7 @@ const SCENERY = {
         }
       } else if(t > this.nextFlame && MOTION_ON && !this.duel){
         const f = fires();
-        if(f.length){ const m = pickOne(f), task = {m, sx: m.x < BW / 2 ? 1 : -1}; m.task = task; this.flame = task; }
+        if(f.length){ const m = fairPick(f), task = {m, sx: m.x < BW / 2 ? 1 : -1}; m.task = task; this.flame = task; }
         else this.nextFlame = t + 5;
       }
       const D = this.duel;
@@ -7024,11 +7083,11 @@ const SCENERY = {
       } else if(t > this.nextDuel && MOTION_ON && !this.flame){
         const f = fires();
         for(let k = 0; k < 20 && f.length > 1; k++){
-          const a = pickOne(f), b = pickOne(f.filter(m => m !== a)), mid = {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2};
+          const a = k < 10 ? fairOne(f) : pickOne(f), b = k < 10 ? fairOne(f.filter(m => m !== a)) : pickOne(f.filter(m => m !== a)), mid = {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2};
           const [pa, pb] = a.x < b.x ? [{x: mid.x - 22, y: mid.y}, {x: mid.x + 22, y: mid.y}] : [{x: mid.x + 22, y: mid.y}, {x: mid.x - 22, y: mid.y}];
           if(!this.ok(pa.x, pa.y, a) || !this.ok(pb.x, pb.y, b) || this.depth(pa.x, pa.y) || this.depth(pb.x, pb.y)) continue;   // on solid ground, not in a pool
           const task = {a, b};
-          if(sendTo(a, pa, task) && sendTo(b, pb, task)){ this.duel = task; break; }
+          if(sendTo(a, pa, task) && sendTo(b, pb, task)){ this.duel = task; tookGo(a); tookGo(b); break; }
           [a, b].forEach(m => { if(m.task === task) releaseTask(m); });
         }
         if(!this.duel) this.nextDuel = t + 5;
@@ -7152,8 +7211,8 @@ const SCENERY = {
       } else if(t > this.nextJump && MOTION_ON){
         const free = SCENE.mons.filter(m => taskFree(m) && hasType(m, 'Normal'));
         for(let k = 0; k < 20 && free.length; k++){
-          const m = pickOne(free), puddle = pickOne(this.puddles), sx = Math.random() < .5 ? 1 : -1, p = {x: puddle[0] - sx * 16, y: puddle[1]}, task = {m, puddle};
-          if(this.ok(p.x, p.y, m) && sendTo(m, p, task)){ this.jump = task; break; }
+          const m = k < 10 ? fairOne(free) : pickOne(free), puddle = pickOne(this.puddles), sx = Math.random() < .5 ? 1 : -1, p = {x: puddle[0] - sx * 16, y: puddle[1]}, task = {m, puddle};
+          if(this.ok(p.x, p.y, m) && sendTo(m, p, task)){ this.jump = task; tookGo(m); break; }
         }
         if(!this.jump) this.nextJump = t + 4;
       }
@@ -7286,7 +7345,7 @@ const SCENERY = {
   arena: {
     key: 'arena', sky: '#2a160e', top: 54, bot: 114, sleep: .08, night: .2,
     centre: [133.3, 80.7],   // the middle of the ring, in units
-    bout: null, next: 0, dust: [], cheerAt: null, cheerSeed: 0, impacts: [], roar: -9, winner: null, flash: -9,
+    bout: null, nextBout: 0, dust: [], cheerAt: null, cheerSeed: 0, impacts: [], roar: -9, winner: null, flash: -9,
     get geo(){ return arenaGeo(); },
     get blocks(){ const G = this.geo; return [[...G.rack, 14, 4], ...G.braziers.map(([x, y]) => [x, y, 9, 3]), [...G.drum, 13, 4], ...G.boardStands.map(([x, y]) => [x, y, 8, 3])]; },
     get drumAt(){ return this.geo.drum; }, get brazierAt(){ return this.geo.braziers; },
@@ -7301,7 +7360,7 @@ const SCENERY = {
       return !this.blocks.some(([bx, by, rx, ry]) => inE(x * 1.5, y * 1.5, bx, by, rx, ry)); },
     // the paper lanterns, [x, y] in canvas pixels, one between each pair of beams
     lanterns(){ return arBeams(-OX, SCENE_W + OX).map(b => [sp(b * 100 + 50), b % 2 ? 22 : 18, b]); },
-    reset(){ this.impacts = []; this.winner = null; },
+    reset(){ this.impacts = []; this.winner = null; this.nextBout = 0; },
     // runs every frame: starts a bout, plays it beat by beat, crowns a winner, then sends the fighters back out
     tick(t){
       this.dust = this.dust.filter(d => t - d.at < .5); this.impacts = this.impacts.filter(o => t - o.at < .5);
@@ -7309,7 +7368,7 @@ const SCENERY = {
       if(B && (!SCENE.mons.includes(B.a) || !SCENE.mons.includes(B.b))){ this.bout = null; return; }   // the team changed
       const parked = m => m.act.kind === 'idle' && m.act.ms === Infinity;
       if(!B){
-        if(t < this.next || !MOTION_ON) return;
+        if(t < this.nextBout || !MOTION_ON) return;
         const free = ready.filter(m => !m.bout && !m.task && m.act && m.act.kind !== 'fly' && !m.z);   // not one busy with an activity
         for(let k = 0; k < 20 && free.length >= 2; k++){
           const a = free[Math.floor(Math.random() * free.length)], b = free.filter(m => m !== a)[Math.floor(Math.random() * (free.length - 1))];
@@ -7321,7 +7380,7 @@ const SCENERY = {
           }
           a.bout = b.bout = false;
         }
-        this.next = t + 2; return;
+        this.nextBout = t + 2; return;
       }
       if(B.phase === 'in' && parked(B.a) && parked(B.b)){ B.phase = 'fight'; B.start = t; B.beat = -1; }
       if(B.phase === 'fight'){
@@ -7354,7 +7413,7 @@ const SCENERY = {
       }
       if(B.phase === 'out'){
         [B.a, B.b].forEach(m => { if(m.bout && parked(m)){ m.bout = false; nextAct(m); } });
-        if(!B.a.bout && !B.b.bout){ this.bout = null; this.next = t + rand(1.5, 3); }
+        if(!B.a.bout && !B.b.bout){ this.bout = null; this.nextBout = t + rand(1.5, 3); }
       }
     },
     // the still dojo, then the crowd (it cheers on each blow, roars for a winner, bounces to the drum), the
@@ -7382,7 +7441,7 @@ const SCENERY = {
     // the braziers (burning higher once a Fire type lights them), the drum, the weapon rack and the plants
     props(t){ const G = this.geo, T = this.tobj || {}, lit = i => { const l = T.lit && T.lit[i]; return .6 + (l && t - l < 25 ? .4 + Math.max(0, 1 - (t - l) / 1.5) : 0); }, hit = T.drumBeat && t - T.drumBeat < .2 ? 1 - (t - T.drumBeat) / .2 : 0;
       const BS = this.tobj || {}, broken = i => BS.boardBreak && BS.boardBreak[i] && t - BS.boardBreak[i] < 15;
-      return [...G.braziers.map(([x, y], i) => [y, c => arBrazier(c, x, y, t, lit(i))]), [G.drum[1], c => arDrum(c, ...G.drum, hit)], [G.rack[1], c => arRack(c, ...G.rack)],
+      return [...G.braziers.map(([x, y], i) => [y, c => arBrazier(c, x, y, t, lit(i))]), [G.drum[1], c => arDrum(c, ...G.drum, hit)], [G.rack[1], c => arRack(c, ...G.rack, !!(T.lift && SCENE.mons.includes(T.lift.m)))],
         ...G.boardStands.map(([x, y], i) => [y, c => { c.fillStyle = '#6e4a2a'; c.fillRect(Math.round(x) - 9, Math.round(y) - 9, 2, 9); c.fillRect(Math.round(x) + 7, Math.round(y) - 9, 2, 9);
           if(!broken(i)) for(let j = 0; j < 3; j++){ c.fillStyle = '#d8b07a'; c.fillRect(Math.round(x) - 10, Math.round(y) - 12 - j * 3, 20, 2); c.fillStyle = '#b8905a'; c.fillRect(Math.round(x) - 10, Math.round(y) - 10 - j * 3, 20, 1); }
           else { const e = Math.min(1, (t - BS.boardBreak[i]) / .3); [-1, 1].forEach(s => { for(let j = 0; j < 3; j++){ c.fillStyle = '#d8b07a'; c.fillRect(Math.round(x + s * (3 + e * 4)), Math.round(y) - 12 - j * 3, 8, 2); c.fillStyle = '#b8905a'; c.fillRect(Math.round(x + s * (3 + e * 4)), Math.round(y) - 10 - j * 3, 8, 1); } }); } }])]
@@ -7457,7 +7516,7 @@ const SCENERY = {
   // climbs onto the dais and roars, and every fire bursts up.
   peak: planScene({key: 'peak', sky: '#1e2a5a', yMin: 108, yMax: 168, sleep: .08,
     crag: [200, 138], via: [200, 108], get ways(){ return [[sp(60), 112], [sp(340), 112]]; }, get blocks(){ return ART.pkBlocks(); }, walk(x, y){ return ART.islandWalk([200, 136, 96 * K, 20], [200, 138, 22, 6], [194, 106, 206, 136])(x, y); },
-    activities: [ACT.roar, ACT.pkStorm, ACT.pkFrost, ACT.pkRally, ACT.pkEdge, ACT.pkDepths, ACT.pkKindle], roar: -99, pk: {}, turns: true,
+    activities: [ACT.roar, ACT.pkStorm, ACT.pkFrost, ACT.pkRally, ACT.pkEdge, ACT.pkDepths, ACT.pkKindle, ACT.pkGloom], roar: -99, pk: {}, turns: true,
     okPx(x, y){ return (x < sp(0) || x > sp(20)) && this.walk(x, y) && !this.blocks.some(([bx, by, rx, ry]) => inE(x, y, bx, by, rx, ry)); },
     clear(){ this.roar = -99; this.pk = {}; },
     anim(c, t){ const push = Math.max(0, 1 - (t - this.roar) / 2), cx = this.crag[0], w = 400 + 2 * OX;   // the sea of clouds below the edge, pushed back by a roar
@@ -8213,18 +8272,27 @@ const TACT = {
       c.fillStyle = heat > .5 ? LAVA_COLS[0] : '#1e1416'; c.beginPath(); c.ellipse(o.x, o.y, 13, 4.5, 0, 0, 7); c.fill(); c.strokeStyle = heat > .3 ? LAVA_COLS[2] : LAVA_COLS[1]; c.lineWidth = .9;
       for(let i = 0; i < 5; i++){ const a = i * 1.3 + o.at; c.beginPath(); c.moveTo(o.x + Math.cos(a) * 3, o.y + Math.sin(a)); c.lineTo(o.x + Math.cos(a) * 11, o.y + Math.sin(a) * 3.6); c.stroke(); } c.globalAlpha = 1; }); },
     over(S, c, t){ (S.tobj.cooled || []).forEach(o => { const e = t - o.at; if(e > 3.5) return; for(let i = 0; i < 5; i++){ const p = (e * .6 + i / 5) % 1; softBlob(c, o.x + (i - 2) * 4 + p * 4, o.y - 3 - p * 26, 4 + p * 9, 3 + p * 7, '236,232,240', .5 * Math.sin(p * Math.PI) * Math.min(1, (3.5 - e) / 1.5)); } }); }},
-  // Psychic (Arena): glows pink and lifts sticks from the weapon rack; they circle round it, then settle back
+  // Psychic (Arena): stands by the weapon rack on the far left and glows pink; the four sticks rise out of the rack,
+  // float over and circle round it, then drift back and settle into their places in the rack
   lift: {id: 'lift', type: 'Psychic', gap: [9, 13],
-    start(S, m, t){ const [rx, ry] = arenaGeo().rack, st = {m, stage: 'go', rx, ry}; return goPx(m, rx + 24, ry, st) ? st : null; },
+    start(S, m, t){ const [rx, ry] = arenaGeo().rack, st = {m, stage: 'go'}; return goPx(m, rx + 24, ry, st) ? st : null; },
     step(S, st, t){ const m = st.m;
-      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'lift'; st.at = t; faceX(m, st.rx / 1.5); holdAct(m, animOf(m, ['Charge', 'Shoot', 'Idle'])); S.tobj.lift = {m, at: t, rx: st.rx, ry: st.ry}; return true; }
-      if(t - st.at < 5) return true; S.cheerAt = t; return false; },
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'lift'; st.at = t; faceX(m, arenaGeo().rack[0] / 1.5); holdAct(m, animOf(m, ['Charge', 'Shoot', 'Idle'])); S.tobj.lift = {m, at: t}; return true; }
+      if(t - st.at < 5.8) return true; S.cheerAt = t; return false; },
     stop(S){ S.tobj.lift = null; },
-    over(S, c, t){ const L = S.tobj.lift; if(!L || !SCENE.mons.includes(L.m)) return; const e = t - L.at, x = L.m.x * 1.5, y = L.m.y * 1.5, up = Math.min(1, e), down = Math.max(0, e - 4);
-      for(let i = 0; i < 3; i++){ const a = e * 1.6 + i * 2.094, r = 18 * up * (1 - down), bx = x + Math.cos(a) * r, by = y - 14 - 16 * up * (1 - down) + Math.sin(a) * r * .35 - i * 3 * down;
-        ART.glow(c, bx, by, 10, '255,120,200', .5); c.save(); c.globalAlpha = Math.max(0, 1 - Math.max(0, e - 4.6) * 2.5); c.translate(bx, by); c.rotate((1 - down) * Math.sin(e * 2 + i) * .6);
-        c.fillStyle = '#8a7a66'; c.fillRect(-1, -8, 2, 16); c.fillStyle = '#aaaaaa'; c.fillRect(-3, -8, 6, 2); c.restore(); } },
-    glows(S, t){ const L = S.tobj.lift; return L && SCENE.mons.includes(L.m) ? [[L.m.x * 1.5, L.m.y * 1.5 - 8, 22 + 3 * Math.sin(t * 6), '255,120,200', .55]] : []; }},
+    // where stick i is e seconds in: up out of the rack, over to circle round the Pokémon, back, and down into the rack
+    stick(L, i, e){ const [rx, ry] = arenaGeo().rack, h = arStick(rx, ry, i), E = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }, d = i * .12, sw = Math.sin(e * 2 + i) * .5,
+        a = e * 1.8 + i * Math.PI / 2, ox = L.m.x * 1.5 + Math.cos(a) * 26, oy = L.m.y * 1.5 - tallOf(L.m) * .55 + Math.sin(a) * 7, lift = 13;
+      if(e < .6 + d) return {x: h.x, y: h.y - lift * E((e - d) / .6), rot: 0, len: h.len};
+      if(e < 1.6 + d){ const u = E((e - .6 - d) / 1); return {x: h.x + (ox - h.x) * u, y: h.y - lift + (oy - h.y + lift) * u - Math.sin(u * Math.PI) * 10, rot: sw * u, len: h.len}; }
+      if(e < 4 + d) return {x: ox, y: oy, rot: sw, len: h.len};
+      if(e < 5 + d){ const u = E((e - 4 - d) / 1); return {x: ox + (h.x - ox) * u, y: oy + (h.y - lift - oy) * u - Math.sin(u * Math.PI) * 10, rot: sw * (1 - u), len: h.len}; }
+      return {x: h.x, y: h.y - lift * (1 - E((e - 5 - d) / .35)), rot: 0, len: h.len}; },
+    over(S, c, t){ const L = S.tobj.lift; if(!L || !SCENE.mons.includes(L.m)) return; const e = t - L.at, k = Math.min(1, e / .3) * Math.max(0, Math.min(1, (5.6 - e) / .4));
+      for(let i = 0; i < 4; i++){ const p = this.stick(L, i, e); if(k > 0) ART.glow(c, p.x, p.y, 11, '255,120,200', .45 * k);
+        c.save(); c.translate(p.x, p.y); c.rotate(p.rot); c.fillStyle = AR_STICKS[i]; c.fillRect(-.8, -p.len / 2, 1.6, p.len); c.restore(); } },
+    glows(S, t){ const L = S.tobj.lift; if(!L || !SCENE.mons.includes(L.m)) return []; const k = Math.max(0, Math.min(1, (5.6 - (t - L.at)) / .4));
+      return k > 0 ? [[L.m.x * 1.5, L.m.y * 1.5 - 8, 22 + 3 * Math.sin(t * 6), '255,120,200', .55 * k]] : []; }},
   // Psychic (Port): crates float up out of thin air, glowing pink, and settle into a stack three high
   // Water (Port): swims out to the rowing boat and tows it across to its other mooring, leaving a wake
   tow: {id: 'tow', type: 'Water', wet: true, gap: [9, 13],
@@ -8627,7 +8695,7 @@ function addTypeActs(S, list){
   Object.assign(S, {acts: {}, next: {}, turns: true, activities: list, tobj: {}});
   const tick = S.tick, reset = S.reset, ok = S.ok, back2 = S.back2, front = S.front, props = S.props, lights = S.lights;
   S.tick = function(t){ if(tick) tick.call(this, t); this.t = t; list.forEach(A => A.every && A.every(this, t)); runActs(this, t); };
-  S.reset = function(){ if(reset) reset.call(this); Object.values(this.acts).forEach(st => { if(st){ st.m.alpha = 1; st.m.carry = null; } }); this.acts = {}; this.next = {}; this.tobj = {}; };
+  S.reset = function(){ if(reset) reset.call(this); Object.values(this.acts).forEach(st => { if(st){ st.m.alpha = 1; st.m.carry = null; } }); this.acts = {}; this.next = {}; this.hold = {}; this.waitAt = null; this.tobj = {}; };
   // (one already standing inside something that was just made there may walk back out)
   S.ok = function(x, y, m){ if(!ok.call(this, x, y, m)) return false; const X = x * 1.5, Y = y * 1.5, inside = (bx, by, rx, ry) => m && m.x != null && inE(m.x * 1.5, m.y * 1.5, bx, by, rx, ry);
     return !list.some(A => A.blocks && A.blocks(this).some(([bx, by, rx, ry]) => inE(X, Y, bx, by, rx, ry) && !inside(bx, by, rx, ry))); };

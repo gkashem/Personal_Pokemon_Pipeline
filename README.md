@@ -570,6 +570,15 @@ it shows a random team in a random scene; changing one keeps the other.
   Rock types** can also stand on the cooled crust round each pool. **Ice, Bug and
   Grass types** keep well away from the pools, unless they're also Fire types. Everyone else keeps to open ground. The rules are in the `----- volcano kit -----`
   block of the template's script.
+- **Everyone gets a turn.** In every scene each Pokémon keeps a count of the
+  activities it has done there (naps don't count). When an activity comes
+  up, it goes to whoever has had the fewest goes among those it suits (ties
+  at random), so each of the six with an activity in a scene gets a turn
+  before anyone has a second. If that one is busy for a moment (hopping,
+  chatting, napping) or its activity can't start just then, the scene waits
+  up to 6 seconds for it before moving on. This covers the type activities
+  and the scenes' own activities that pick a Pokémon (webs, volleyball,
+  gusts, firewood, flames, duels, puddle jumps).
 - **Type activities in the first ten scenes** take turns: at most one runs
   in a scene at a time, and the scenes' own activities carry on as before. They
   are in the `type activities` block of the template's script (`TACT`).
@@ -706,8 +715,10 @@ it shows a random team in a random scene; changing one keeps the other.
     times: shockwaves cross the floor, the crowd bounces and the lanterns
     swing, and on the last beat the hall shakes and the crowd roars. A Fire
     type breathes fire into each brazier in turn, and they burn higher for
-    25 seconds. A Psychic type walks to the weapon rack and lifts sticks
-    that float around it before settling back.
+    25 seconds. A Psychic type walks to the weapon rack on the far left and
+    glows pink: the rack's own four sticks rise out of it, float over and
+    circle round it, then drift back and settle into their places (the rack
+    stands empty while they're away).
 - **The newer scenes** (Graveyard, Peak, Swamp, Shrine, Quarry) are
   drawn in canvas pixels on a 400 × 180 plan. Their art and activities are in
   the `newer scenes` blocks of the template's script (`ART`, `ACT`, `planScene`).
@@ -773,7 +784,12 @@ it shows a random team in a random scene; changing one keeps the other.
   nearest spears and shields lift, fly to it and land upright in a ring
   with a clang, then clatter back to where they lay. A Rock type stamps on
   the far rim and jagged stones burst up round the back of the pit, then
-  crack and crumble into the dark. A Psychic type stands at the near rim
+  crack and crumble into the dark (the stones are the peak's own grey-violet
+  rock). A Dark type stands at the nearest part of the rim with red glowing
+  eyes while black-violet mist boils up out of the pit, fills it, spills
+  over the rim and creeps out across the ground round everyone; the light
+  dims and dark smoke curls up, then the mist sinks back into the pit. A
+  Psychic type stands at the near rim
   with glowing eyes while rings of pink light sink down the pit wall. A
   Fire type breathes into a brazier and its blue fire burns orange; a spark
   leaps over the dragon pillar (or across the stairway) to light its
