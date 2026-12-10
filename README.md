@@ -491,7 +491,7 @@ it shows a random team in a random scene; changing one keeps the other.
 | Cave | A crystal cave that fades slowly between cool blue and a mossy mint-mushroom cave, with glowing cracks in the roof, a few stalactites, clumps of glowing mushrooms and a dripping pool |
 | Port | A tropical pier: a plank deck along the front over clear turquoise water, with light rippling over the sand below, low hazy islands far out, a sailboat drifting along the horizon, red buoys, a rowing boat, gulls, a life ring, a rope coil and a waving flag |
 | Volcano | A night eruption: lava bombs from the crater and three vents, two lava pools and clusters of basalt columns. Every 12 to 18 seconds the cone erupts: the scene shakes, lava bombs arc down and land glowing, lava runs down the cone and everyone hops |
-| Pond | A woodland pond in a thunderstorm: dark clouds, heavy slanted rain and lightning flickering in the clouds, a wooden shelter whose gutter pours rainwater, two lit lamp posts, a stream running into the pond, and puddles and rain rings |
+| Pond | A woodland pond in a thunderstorm: dark clouds, heavy slanted rain and lightning flickering in the clouds, a wooden shelter whose gutter pours rainwater, two lit lamp posts, and puddles and rain rings |
 | Arena | An evening dojo: dusk through high paper windows, a raised tatami ring, a crowd in silhouette on two balconies, camera flashes, paper lanterns, banners, braziers, a big drum, a weapon rack and wooden board stands |
 | Graveyard | A churchyard on a foggy full-moon night: a dirt path winds in through the gate past a weeping willow, an old well and two bare trees, between gravestones and lanterns; a ruined chapel stands on the hill behind, fog rolls between the stones and two will-o'-wisps wander |
 | Peak | A stormy old battlefield on a summit above a sea of clouds: broken columns round a deep pit (its far wall drops in rock ledges and cracks into a black void, with mist part way down, steam and faint blue sparks rising, a dim glow pulsing far below and pebbles now and then falling off the rim), an island dais on a causeway, a dragon pillar and two blue flames in iron braziers, more blue fires (braziers by both stairways, torches on four columns, two stone fire pits and a beacon on each spire), under four carved rock spires (a ruined watchtower, a stairway, a dragon head and claw marks), with a half-buried dragon skull, spears, shields, a war standard, mist and wind |
@@ -563,7 +563,7 @@ it shows a random team in a random scene; changing one keeps the other.
   while no other one (Snorlax aside) is asleep. Nobody naps while swimming.
 - **Flying types** sometimes fly across the sky to land somewhere else.
 - **Water types** can wade into the sea at the Beach and swim from the pier at
-  the Port, and swim in the pond and the stream in the Pond. Pokémon that can't walk on land,
+  the Port, and swim in the pond in the Pond. Pokémon that can't walk on land,
   like Gyarados, stay in the water at the Beach and Port (or the sky); they're
   listed in `SEA_ONLY` in the template's Scene section.
 - **Fire types** can swim in the lava pools in the Volcano. **Ground and
@@ -725,7 +725,7 @@ it shows a random team in a random scene; changing one keeps the other.
 - **Wide screens.** At phone width (400 canvas px) every scene looks as it was
   designed. On a wider screen the scene spreads out, up to 720 canvas px:
   ground shapes stretch (the Swamp's pool and island, the Peak's pit, the
-  Pond's pond and stream, the Volcano's big lava pool, paths, fences), and props
+  Pond's pond, the Volcano's big lava pool, paths, fences), and props
   keep their size but move apart (`sp(x)` in canvas px, `spU(x)` in units;
   `K` is the stretch). On the Snow the lake stays in the bottom-left corner and widens a little, the pines and the snowman move apart, the fence at the back right grows longer, and the widest screens gain three more pines and two more mountains. On the Port the buoys, the rowing boat's moorings, the rope and the flag move apart and the deck gains posts, with two more buoys and more islands on the widest screens. On the Shrine the hokora stays in the middle while its
   two lanterns move apart and the big maple moves out to the side; on the Peak

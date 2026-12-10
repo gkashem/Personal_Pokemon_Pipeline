@@ -7181,13 +7181,13 @@ const SCENERY = {
   },
   // Pond (key 'rain'): a woodland pond in a thunderstorm. Dark clouds, heavy slanted rain and lightning
   // flickering in the clouds; a wooden shelter whose gutter pours rainwater, two lit lamp posts and a
-  // stream running into the pond. Water types swim in the pond and the stream; the rest walk round it.
+  // pond. Water types swim in the pond; the rest walk round it.
   rain: {
     sky: '#1a1f2a', top: 47, bot: 114, sleep: .1,
     // Puddle jumping: every 10-15 s one Pokémon takes a run-up and jumps into one of the
     // puddles: a crown of droplets, rings, dark splash marks that soak away over 6 s, and
     // anyone close jumps back. puddles = [x, y, half-width] in units (as drawn in back)
-    // on wide screens the pond and stream stretch out with the scene, and the puddles, shelter and lamps move apart
+    // on wide screens the pond stretches out with the scene, and the puddles, shelter and lamps move apart
     get puddles(){ return [[30, 108, 8], [236, 104, 7], [100, 58, 6], [190, 112, 5]].map(([x, ...r]) => [spU(x), ...r]); },
     jump: null, nextJump: 8, splats: [], amb: 4, ambAt: 0,
     get shelter(){ return [sp(54), 98]; }, get lamps(){ return [[sp(116), 92], [sp(362), 106]]; },   // canvas px
@@ -7218,16 +7218,10 @@ const SCENERY = {
       }
     },
     get pond(){ return [spU(137), 83, 75 * K, 20]; },   // [cx, cy, rx, ry] in units, with a wobbly edge (pondK)
-    get stream(){ return [[222.7, 41.3], [212, 58.7], [198.7, 69.3]].map(([x, y]) => [spU(x), y]); },   // the stream running in from the back right, in units
     ripple: ['#c8d8e6', '#8ea2b4'],
     // under 1 inside the pond (0 at its middle)
     pondK(x, y){ const [cx, cy, rx, ry] = this.pond, a = Math.atan2(y - cy, x - cx), w = 1 + .06 * Math.sin(a * 5 + 3) + .04 * Math.sin(a * 9 + 1); return ((x - cx) / (rx * w)) ** 2 + ((y - cy) / (ry * w)) ** 2; },
-    // the stream: {k: under 1 inside, along: how far down it}
-    streamK(x, y, P = this.stream){ let best = 1e9, al = 0, s0 = 0, tot = 0;
-      for(let i = 0; i < P.length - 1; i++) tot += Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]);
-      for(let i = 0; i < P.length - 1; i++){ const [ax, ay] = P[i], [bx, by] = P[i + 1], l = Math.hypot(bx - ax, by - ay), u = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / (l * l))), d = Math.hypot(x - ax - u * (bx - ax), y - ay - u * (by - ay)); if(d < best){ best = d; al = s0 + u * l; } s0 += l; }
-      const hw = (2 + 2 * al / tot) * (1 + (K - 1) * .5); return {k: (best / hw) ** 2, along: al}; },   // a little wider on wide screens
-    waterK(x, y){ const P = this.stream; return Math.min(this.pondK(x, y), this.streamK(x, y, P).k); },
+    waterK(x, y){ return this.pondK(x, y); },
     depth(x, y){ const k = this.waterK(x, y); return k < 1 ? Math.min(1, (1 - Math.sqrt(k)) * 4) : 0; },
     spot(m){
       const r = Math.random();
@@ -7241,9 +7235,9 @@ const SCENERY = {
       if(this.waterK(x, y) < 1) return !!m.water;
       return true;
     },
-    // the water's cells (canvas px), worked out once: [x, y, k, along, stream?]
-    cells(){ if(this.cellCache && this.cellK === K) return this.cellCache; const L = [], P = this.stream; this.cellK = K;
-      for(let y = 54; y < 158; y += 2) for(let x = 2 * Math.floor(sp(84) / 2); x < sp(348); x += 2){ const X = (x + 1) / 1.5, Y = (y + 1) / 1.5, pk = this.pondK(X, Y), sk = this.streamK(X, Y, P), st = sk.k < pk; const k = st ? sk.k : pk; if(k < 1.13 && y > 64) L.push([x, y, k, sk.along, st]); }
+    // the water's cells (canvas px), worked out once: [x, y, k]
+    cells(){ if(this.cellCache && this.cellK === K) return this.cellCache; const L = []; this.cellK = K;
+      for(let y = 54; y < 158; y += 2) for(let x = 2 * Math.floor(sp(84) / 2); x < sp(348); x += 2){ const k = this.pondK((x + 1) / 1.5, (y + 1) / 1.5); if(k < 1.13 && y > 64) L.push([x, y, k]); }
       return (this.cellCache = L); },
     back(c, t){
       const T = this.tobj || {}, fl = T.bolt && t - T.bolt.at < .5 ? 1 - (t - T.bolt.at) / .5 : 0, amb = t - this.ambAt < .3;
@@ -7263,14 +7257,14 @@ const SCENERY = {
       this.puddles.forEach(([x, y, w]) => { oval(c, x, y, w, 1.6, '#34464e'); oval(c, x - 1, y - .4, w * .6, .7, '#4e626c'); });
       texture(c, 111, 47, 34, (x, y, i) => R(c, x, y, 2, 1, i % 2 ? '#243626' : '#4a4030'));
       [[40, 106, '#a83a34'], [228, 108, '#a83a34'], [74, 54, '#8a6430']].forEach(([x0, y, col]) => { const x = spU(x0); R(c, x, y - 2, 1.4, 2, '#b0a690'); R(c, x - 1.4, y - 3.4, 4.2, 1.4, col); });
-      // the pond and the stream: a muddy shore, then water (deeper in the middle), rippling, with rain rings;
-      // the stream's ripples run down into the pond; lamplight shines in the water; it lights up in a lightning flash
+      // the pond: a muddy shore, then water (deeper in the middle), rippling, with rain rings;
+      // lamplight shines in the water; it lights up in a lightning flash
       px(() => {
         const W4 = ['#13282e', '#1c383e', '#2c4e50', '#6a8a90'], lit = this.lamps;
-        this.cells().forEach(([x, y, k, al, st]) => {
+        this.cells().forEach(([x, y, k]) => {
           if(k >= 1){ c.fillStyle = k < 1.06 || (x + y) % 4 ? '#3a3226' : '#2c4230'; c.fillRect(x, y, 2, 2); return; }
-          const d = st ? 1 - k : 1 - Math.sqrt(k), v = st ? Math.sin(al * .5 - t * 5 + Math.sin(y * .5) * .6) + Math.sin(al * 1.3 - t * 7) * .5 : Math.sin(x * .15 + t * 1.2 + Math.sin(y * .4 + t) * 1.5) + Math.sin(y * .9 - t * .7 + x * .02);
-          let l = d < .12 ? 2 : d < .35 ? 1 : 0; if(v > (st ? 1.1 : 1.55)) l = Math.min(3, l + 1); if(fl > .3) l = Math.min(3, l + 2);
+          const d = 1 - Math.sqrt(k), v = Math.sin(x * .15 + t * 1.2 + Math.sin(y * .4 + t) * 1.5) + Math.sin(y * .9 - t * .7 + x * .02);
+          let l = d < .12 ? 2 : d < .35 ? 1 : 0; if(v > 1.55) l = Math.min(3, l + 1); if(fl > .3) l = Math.min(3, l + 2);
           c.fillStyle = W4[l]; c.fillRect(x, y, 2, 2);
           if(lit.some(([lx, ly]) => Math.abs(x - lx) < 3 && y > ly && y < ly + 40 && (y + Math.floor(t * 8)) % 6 < 2)){ c.fillStyle = 'rgba(255,214,140,.3)'; c.fillRect(x, y, 2, 1); }
         });
