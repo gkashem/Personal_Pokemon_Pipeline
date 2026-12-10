@@ -495,9 +495,9 @@ it shows a random team in a random scene; changing one keeps the other.
 | Arena | An evening dojo: dusk through high paper windows, a raised tatami ring, a crowd in silhouette on two balconies, camera flashes, paper lanterns, banners, braziers, a big drum, a weapon rack and wooden board stands |
 | Graveyard | A churchyard on a foggy full-moon night: a dirt path winds in through the gate past a weeping willow, an old well and two bare trees, between gravestones and lanterns; a ruined chapel stands on the hill behind, fog rolls between the stones and two will-o'-wisps wander |
 | Peak | A stormy old battlefield on a summit above a sea of clouds: broken columns round a deep pit (its far wall drops in rock ledges and cracks into a black void, with mist part way down, steam and faint blue sparks rising, a dim glow pulsing far below and pebbles now and then falling off the rim), an island dais on a causeway, a dragon pillar and two blue flames in iron braziers, more blue fires (braziers by both stairways, torches on four columns, two stone fire pits and a beacon on each spire), under four carved rock spires (a ruined watchtower, a stairway, a dragon head and claw marks), with a half-buried dragon skull, spears, shields, a war standard, mist and wind |
-| Swamp | One big island in a murky olive bog under a dark sky: cypress trees with hanging moss in the channels, a hut on stilts with a canoe, lanterns and crates, and drifting mist |
+| Swamp | One big island in a murky olive bog under a dark sky: cypress trees with hanging moss in the channels, a hut on stilts with a canoe tied to a post, lanterns, crates and a barrel, two fallen logs, and drifting mist |
 | Shrine | A forest clearing in golden autumn, carpeted in fallen leaves, at the roots of a giant roped tree: stepping stones to a small stone shrine, a water basin, prayer plaques, paper charms, a great golden maple, stone lanterns, a bell, and shafts of light |
-| Quarry | A quarry in a golden dust storm: an old timber-framed mine tunnel, boarded up with planks, with scaffolding on the cut rock face, a tall derrick swinging a cut block, a stone saw, an iron brazier, a lantern hanging over the tunnel, stacks of cut stone, crates and timber, a spoil heap, three boulders, and dust and grit blowing across |
+| Quarry | A quarry in a golden dust storm: an old timber-framed mine tunnel, boarded up with planks, with scaffolding on the cut rock face, a tall derrick swinging a cut block, a stone saw, an iron brazier, a lantern hanging over the tunnel, a pale stone slab and a dusty cut block, crates and timber, a spoil heap, three boulders, and dust and grit blowing across |
 
 **How the Pokémon behave**
 - Each picks its next move at random: walk, stand, nap (with floating z's) or
@@ -574,7 +574,10 @@ it shows a random team in a random scene; changing one keeps the other.
   activities it has done there (naps don't count). When an activity comes
   up, it goes to whoever has had the fewest goes among those it suits (ties
   at random), so each of the six with an activity in a scene gets a turn
-  before anyone has a second. If that one is busy for a moment (hopping,
+  before anyone has a second. Each Pokémon also counts its goes per type, so
+  one with two types takes turns at both types' activities (a Grass/Poison
+  type alternates between Grass and Poison). If an activity can't start (no
+  way there from where it stands), the go passes to the next in line. If that one is busy for a moment (hopping,
   chatting, napping) or its activity can't start just then, the scene waits
   up to 6 seconds for it before moving on. This covers the type activities
   and the scenes' own activities that pick a Pokémon (webs, volleyball,
@@ -586,7 +589,8 @@ it shows a random team in a random scene; changing one keeps the other.
     (two at most); a Fighting type kicks one of the big trunks, raining
     leaves and a berry; a Dark type hides in a trunk's shadow with only its
     eyes showing while the others search, then leaps out beside one of them.
-    A Normal, Bug or Grass type climbs a trunk into the canopy, peeks out of
+    In the Forest a Bug type only spins webs and a Grass type only plants saplings.
+    A Normal type climbs a trunk into the canopy, peeks out of
     a leaf clump and looks round, then drops down in a shower of leaves; a
     Psychic type floats up while leaves and pebbles circle it; a Fairy type
     dances a ring of glowing toadstools up out of the moss, which sink away a
@@ -751,7 +755,7 @@ it shows a random team in a random scene; changing one keeps the other.
   Ice type breathes on the ground and a frost circle with crystal veins
   spreads, the well ices over. A Water type walks to the well and draws up a
   column of water that shimmers and splashes back, with fog ripples. An
-  Electric type touches the fence and a spark races along it, all the
+  Electric type walks up to the back fence and touches it; a spark races along it,all the
   lanterns flare and the chapel windows flash. A Poison type stomps near a
   grave and green fog seeps up, the wisps change colour. A Fighting type
   shadowboxes a gravestone: cracks appear, dust flies, a kick wobbles the
@@ -778,17 +782,24 @@ it shows a random team in a random scene; changing one keeps the other.
   the storm: the sky darkens, lightning strikes each spire beacon and then
   the orb on the dragon pillar, the last flash lights the pit far deeper
   than usual and the ground shakes. An Ice type breathes an
-  icy wind over the pit from the near rim: the steam freezes into ice
-  crystals that sparkle as they fall into the dark, and frost creeps all
-  the way round the rim before it melts. A Steel type rallies the arms: the
+  icy wind over the pit from the near rim: the steam stops, frost creeps
+  all the way round the rim and down the pit's inner walls (each ledge
+  rimed white), then it shatters into fine ice dust that drifts up out of
+  the pit and fades. Nothing spiky rises above the pit. A Steel type rallies the arms: the
   nearest spears and shields lift, fly to it and land upright in a ring
   with a clang, then clatter back to where they lay. A Rock type stamps on
   the far rim and jagged stones burst up round the back of the pit, then
   crack and crumble into the dark (the stones are the peak's own grey-violet
   rock). A Dark type stands at the nearest part of the rim with red glowing
-  eyes while black-violet mist boils up out of the pit, fills it, spills
-  over the rim and creeps out across the ground round everyone; the light
-  dims and dark smoke curls up, then the mist sinks back into the pit. A
+  eyes while a pitch-black miasma, heavy and glossy like liquid ooze, wells
+  up and fills the pit; it only just slumps over the rim in short tongues,
+  the light dims a little, then it sinks back into the pit. A Grass type
+  calls thin vines (leaves, no flowers) up the far wall out of the dark and
+  over the rim; they sway, then sink back. A Fairy type twirls at the rim:
+  whitish-pink dust wells up out of the pit and every blue flame on the
+  summit turns the same pinkish white, then fades back to blue. A Bug type
+  weaves a web path across the pit beside the causeway, walks it to the far
+  rim and back on its own, then the web drops into the pit. A
   Psychic type stands at the near rim
   with glowing eyes while rings of pink light sink down the pit wall. A
   Fire type breathes into a brazier and its blue fire burns orange; a spark
@@ -801,8 +812,32 @@ it shows a random team in a random scene; changing one keeps the other.
   glows under them, the mist swirls in, the lanterns flicker green, the
   others hop and up to three watch from the island. When it ends the lights
   scatter and fade. A Poison type oozes a pool of purple sludge onto the
-  bank. It bubbles and gives off fumes, nearby reeds wilt, and it seeps away
-  after 22 seconds, three at most. Everyone walks round it.
+  bank (no pot). It bubbles, big purple bubbles swell and pop on it, its
+  fumes gather into a green haze that drifts off over the water, nearby
+  reeds wilt, and it seeps away after 22 seconds, three at most. Everyone
+  walks round it. The activities take turns (one at a time), and none of
+  them affects another Pokémon; one on the far or front bank crosses to the
+  island over a fallen log first.
+  - **Grass:** at the island's right edge it wakes the lily pads: new pads
+    unroll and three lotus flowers open, then close and the pads sink back.
+  - **Electric:** zaps the water; a crackle runs along the front channel,
+    the lanterns flare, the power cuts out, then they flicker back on.
+  - **Psychic:** lifts the tied-up canoe out of the water; it drips as it
+    turns round on its rope, then settles back with spreading rings.
+  - **Ice:** freezes a strip of the back channel into a bridge, walks to the
+    far bank and back, then the ice cracks into floes that melt.
+  - **Bug:** weaves a web bridge across the back channel (to the right of
+    the Ice one), crosses to the far bank and back alone, then the web comes
+    apart and its strands scatter away on the water.
+  - **Rock:** drops three stepping stones into the back channel with
+    splashes, hops to the far bank and back; the stones sink later.
+  - **Fairy:** blows sparkles into the right-hand cypress; its moss glows
+    pink and glowing spores float up, then it fades.
+  - **Fighting:** chops a dead branch off the big cypress in three strikes,
+    carries it to the barrel by the hut and leans it there; it fades later.
+  - **Flying:** flies low along the front channel; the mist parts, the water
+    ripples in its wake, then it lands on the island.
+  - The pokéball fishing line is gone. There is no Ground activity here.
 - **Shrine:** a Psychic type makes pebbles lift, circle it and settle
   in a ring. Leaves swirl round it, the basin's water lifts in a spiral
   and the prayer plaques sway. A Steel type swings into the bell: it rings
@@ -824,7 +859,7 @@ it shows a random team in a random scene; changing one keeps the other.
   Dark type brings on dusk: the light shafts fade, the clearing turns deep
   orange, then violet, the lanterns and the shrine glow, fireflies come
   out and the others fall asleep until the light comes back.
-- **Quarry:** every type but Normal has an activity, and they take turns
+- **Quarry:** every type but Normal and Dark has an activity, and they take turns
   (one at a time). None of them shows any text.
   - **Ground:** digs down and a bulge races under the floor, leaving a
     ridge, until it bursts up somewhere else, throwing up a cloud of dust
@@ -845,7 +880,8 @@ it shows a random team in a random scene; changing one keeps the other.
     shakes and everyone flinches.
   - **Fighting:** karate-chops a cut block into four pieces and tosses each
     onto a stack, which gets wobblier and topples over. Nobody else joins in.
-  - **Poison:** drips acid on a slab of stone. It fizzes in green smoke and
+  - **Poison:** drips acid on the pale stone slab at the back left (always
+    there, in place of a stack of cut stone). It fizzes in green smoke and
     leaves a rough smiley face etched there, and two friends come to look.
   - **Flying:** flaps hard and the dust storm parts. The haze and grit
     clear, sunbeams shine down and everyone hops, then the dust blows back.
@@ -861,11 +897,10 @@ it shows a random team in a random scene; changing one keeps the other.
     away, then it all goes still.
   - **Dragon:** sets its shoulder against a boulder and heaves. It rolls
     across the floor, carving a groove, and stops with a thud.
-  - **Dark:** the storm thickens and the light dims. Hidden in the dust, it
-    creeps up behind a friend and jumps out at them. The friend leaps and
-    bolts, the others laugh, then the light comes back.
-  - **Steel and Fairy:** polishes a dusty cut block until it sparkles. It
+  - **Steel and Fairy:** polishes the dusty cut block at the back right
+    (always there, in place of a stack of cut stone) until it sparkles. It
     glints in the sun until a gust dusts it over again.
+  - Dark types have no Quarry activity.
   - A boulder the derrick or a Dragon moves stays where it was put for 40
     seconds, then slides back home.
 
