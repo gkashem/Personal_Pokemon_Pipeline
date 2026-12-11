@@ -528,7 +528,8 @@ it shows a random team in a random scene; changing one keeps the other.
 - **Volcano type activities:** a Ground type stomps three times, sending shock
   rings across the ground and cracking it a little more at each stomp (thin
   cracks that glow, cool and fade after a few seconds), then every vent blasts lava into the air and
-  everyone hops. A Water type sprays the edge of a lava pool: it hisses into
+  everyone hops. A Water type calls a small rain cloud over the edge of a
+  lava pool and a short shower pours onto it: it hisses into
   steam and a crust of black rock forms, which slowly heats up and melts away
   over about 20 seconds. A Rock type stomps: a glowing crack runs out and a
   red-hot basalt pillar bursts up out of the ground, then at once cracks along
@@ -571,8 +572,10 @@ it shows a random team in a random scene; changing one keeps the other.
   a shower of sparkles while the whole crowd roars, and both step back out
   and the next pair goes in. Only the two fighting may stand in the ring; the
   rest wait at ringside, facing it. On each blow a scattered handful of the
-  crowd throw their arms up and cameras flash. The bouts are run by the
-  scene's `tick()` in the template's scenery list.
+  crowd throw their arms up and cameras flash. If a fighter hasn't reached
+  the ring after 12 seconds, the bout is called off and both go back out. A
+  fighter that can't find a way out yet stays in the bout and keeps trying.
+  The bouts are run by the scene's `tick()` in the template's scenery list.
 - Naps: the chance is set per scene (`sleep:` in the template's scenery list,
   never more than 15%). Snorlax naps at that chance for 5 to 9 seconds. Any
   other Pokémon naps at a quarter of it, for 2.5 to 4.5 seconds, and only
@@ -631,7 +634,8 @@ it shows a random team in a random scene; changing one keeps the other.
     pink and the tide pulls back, leaving wet sand with glinting shells; two
     friends walk out to look before the tide rolls back in. A Dragon type
     roars, the sea draws back and one huge wave crashes far up the sand:
-    everyone near the water runs back, the bucket is carried along and the
+    everyone near the water runs back (a wave that is cut short crashes all
+    the same), the bucket is carried along and the
     sand stays dark and wet for a while. A Ground type digs a dry moat and
     builds a sandcastle (one at most). A Rock type sets stones in a ring at the
     water's edge and a wave fills it into a rock pool (one at most). Each
@@ -668,7 +672,7 @@ it shows a random team in a random scene; changing one keeps the other.
     flash and the fire flares orange again. The others carry on as normal. A
     Every 18 to 26 seconds (a scene activity, anyone can see it) a shooting
     star falls over the trees; everyone turns to watch, then they all hop one
-    after another, each with a sparkle. A Water type sprays the campfire: it hisses and dips low,
+    after another, each with a sparkle. A Water type calls a small rain cloud over the campfire and a short shower pours into it: it hisses and dips low,
     steam rolls out into the mist and the fire builds back up. A Grass type
     touches the clearing pine: glowing moss creeps up it, pinecones swell and
     drop and the fireflies circle it, then it all fades. An Ice type breathes
@@ -866,7 +870,15 @@ it shows a random team in a random scene; changing one keeps the other.
   Fire braziers and the Bug web path) are done about 3 times in 4 from the
   dais in the middle of the pit (one on the front rim walks round the rim
   and up a stairway to get there, then walks back off), otherwise from the
-  rim. An Electric type calls
+  rim. On the dais every Pokémon faces forward, like the Dragon. Nobody
+  wanders onto the dais or the causeway, and anyone left standing there
+  walks off. For the Bug fireflies, a Bug type crosses half the time by
+  weaving a strand of web from the nearest rim to the dais. It crosses back
+  the same way afterwards, and the web drops into the pit. A Flying type
+  calls a hurricane: a funnel spins up from the bottom of the pit into the
+  sky, carrying dust and pebbles. Every blue flame on the summit leans in
+  toward the pit and the clouds swirl round the funnel's top and the sea of
+  clouds below, then it blows itself out. An Electric type calls
   the storm: the sky darkens, lightning strikes each spire beacon and then
   the orb on the dragon pillar, the last flash lights the pit far deeper
   than usual and the ground shakes. An Ice type breathes an
@@ -969,7 +981,7 @@ it shows a random team in a random scene; changing one keeps the other.
   Dark type brings on dusk: the light shafts fade, the clearing turns deep
   orange, then violet, the lanterns and the shrine glow, fireflies come
   out and the others fall asleep until the light comes back.
-- **Quarry:** every type but Normal and Dark has an activity, and they take turns
+- **Quarry:** every type but Dark has an activity, and they take turns
   (one at a time). None of them shows any text.
   - **Ground:** digs down and a bulge races under the floor, leaving a
     ridge, until it bursts up somewhere else, throwing up a cloud of dust
@@ -977,7 +989,8 @@ it shows a random team in a random scene; changing one keeps the other.
   - **Fire:** lights the brazier by the timber stack. Sparks swirl up into
     the storm and the ground round it glows orange, then the fire burns
     down to embers. Nobody else joins in.
-  - **Water:** sprays the spoil heap. The dust round the heap settles, the
+  - **Water:** calls a small rain cloud over the spoil heap and a short
+    shower pours down onto it. The dust round the heap settles, the
     grit thins out, and the heap and the ground go dark and wet, then dry
     out.
   - **Electric:** touches the stone saw, which screams into life in a fan
@@ -1010,7 +1023,12 @@ it shows a random team in a random scene; changing one keeps the other.
     away, then it all goes still.
   - **Dragon:** sets its shoulder against a boulder and heaves. It rolls
     across the floor, carving a groove, and stops with a thud.
-  - **Steel and Fairy:** polishes one of the two dusty cut blocks (always
+  - **Steel:** braces against the ore cart and shoves it up the rails. The
+    cart bangs into the boarded tunnel (the screen shakes), and ore rattles
+    down from the arch into it. Then it rolls back down, heaped and
+    glinting, and the Pokémon stops it with a clang of sparks. The cart
+    stays heaped for 60 seconds.
+  - **Fairy and Normal:** polishes one of the two dusty cut blocks (always
     there, in place of stacks of cut stone) until it sparkles. It glints in
     the sun for 60 seconds until a gust dusts it over again; only one block
     is polished at a time, so polishing the other one dusts the first.

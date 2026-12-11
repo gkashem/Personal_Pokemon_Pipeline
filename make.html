@@ -4939,7 +4939,7 @@ const ART = (() => {
     for(let i = 0, n = Math.round(4 * K); i < n; i++){ const w = 140 * K, x = 200 - w / 2 + ((hash(i, 3) * w + t * (3 + i % 4)) % w); softBlob(c, x, my + i % 2, 38, 3.2, '170,160,220', .16); }
     pkPeb.forEach(p => { const e = t - p.at; if(e < 0) return; const u = e / p.life, y = p.y + 30 * u * u, x = p.x + (200 - p.x) * .05 * u, r = p.r * (1 - u * .75), a = 1 - u;
       if(e < .3) softBlob(c, p.x, p.y - 1, 4, 2, '200,190,230', .4 * (1 - e / .3)); c.fillStyle = `rgba(${Math.round(150 * a)},${Math.round(140 * a)},${Math.round(180 * a)},${Math.min(1, a * 1.4).toFixed(2)})`; c.beginPath(); c.ellipse(x, y, r, r, 0, 0, Math.PI * 2); c.fill(); });
-    pkVines(c, t, Z, true); pkGloomPit(c, t, Z); pkRainPit(c, t, Z); pkOozePit(c, t, Z); pkFrostWall(c, t, Z); pkPitIn(c, t, Z); pkWebPit(c, t, Z); c.restore(); pkPitOut(c, t, Z); c.drawImage(pkIsle(), 0, 0); pkGloomRim(c, t, Z); pkVines(c, t, Z, false); pkOozeFumes(c, t, Z); pkWebOn(c, t, Z); pkFrostDust(c, t, Z);
+    pkVines(c, t, Z, true); pkGloomPit(c, t, Z); pkRainPit(c, t, Z); pkOozePit(c, t, Z); pkFrostWall(c, t, Z); pkPitIn(c, t, Z); pkWebPit(c, t, Z); c.restore(); pkPitOut(c, t, Z); c.drawImage(pkIsle(), 0, 0); pkGloomRim(c, t, Z); pkVines(c, t, Z, false); pkOozeFumes(c, t, Z); pkWebOn(c, t, Z); pkFrostDust(c, t, Z); pkWindDraw(c, t, Z, false);
     pkFlies(c, t, Z, v);
     // faint blue sparks drift up out of the dark (a rush of them after a roar)
     for(let i = 0, n = Math.round(16 * K + 30 * s); i < n; i++){ const p = (t * (.07 + hash(i, 71) * .06 + s * .2) + hash(71, i)) % 1, x = 200 + (hash(i, 72) - .5) * v.rx * 1.6 + Math.sin(t * 1.5 + i) * 4, y = v.y - p * 96;
@@ -5040,7 +5040,8 @@ const ART = (() => {
   // draws a fire in the current flame palette P, then goes back to blue
   const pkInPal = (P, f) => c => { pkPal = pkBase = P; f(c); pkPal = pkBase = PK_BLUE; };
   let pkOut = 0;   // Ghost: how far every flame has gone out (it's away as a wisp), set each frame
-  function pkFlame(c, x, yb, t, s){ const n = pkFlick(t, x), lean = (PK_WIND - 1) * 1.1 * (1 - s * .6) + Math.sin(t * 2.3 + x) * .8, H = (18 + n * 3.2) * (1 + 2 * s) * (1 - pkOut), wk = (1 + .45 * s) * (1 - pkOut * .6); if(H < 1) return;
+  let pkHur = 0, pkLx = null;   // Flying: how hard the hurricane pulls the flames toward the pit, set each frame (pkLx: where a small flame stands)
+  function pkFlame(c, x, yb, t, s){ const n = pkFlick(t, x), lean = (PK_WIND - 1) * 1.1 * (1 - s * .6) + Math.sin(t * 2.3 + x) * .8 + pkHur * Math.sign(200 - (pkLx ?? x)) * 10, H = (18 + n * 3.2) * (1 + 2 * s) * (1 - pkOut), wk = (1 + .45 * s) * (1 - pkOut * .6); if(H < 1) return;
     [[-3, .58, 1.7], [3, .52, 3.1], [0, 1, 0]].forEach(([dx, sc, ph]) => { const h = Math.round(H * sc * (1 + .16 * Math.sin(t * 12 + ph))), w0 = (sc === 1 ? 7 : 4) * wk;
       for(let i = 0; i < h; i++){ const p = i / h, ww = w0 * Math.pow(1 - p, .7) * (p < .15 ? .78 + p * 1.4 : 1), off = dx * wk * (1 - p * .4) + lean * p * p + Math.sin(t * 10 + ph + i * .5) * p * 1.7;
         R6(c, x + off - ww / 2, yb - i, Math.max(1, ww), 1, p > .72 ? pkPal[0] : pkPal[1]); if(p < .86 && ww > 2) R6(c, x + off - ww * .32, yb - i, Math.max(1, ww * .64), 1, pkPal[2]); if(p < .55 && ww > 3) R6(c, x + off - ww * .16, yb - i, Math.max(1, ww * .32), 1, pkPal[3]); } });
@@ -5055,7 +5056,7 @@ const ART = (() => {
     for(let i = 0, n = Math.round((8 + 16 * s) * (1 - pkOut)); i < n; i++){ const p = (t * (.7 + s * .8) + i / n + x * .013) % 1, sx = x + Math.sin(i * 2.3 + t * 2) * (3 + 6 * s) * p + (PK_WIND - 1) * p * 20 * (1 - s * .5), sy = yb - 8 - p * (30 + 50 * s);
       R6(c, sx, sy, 1, 1, `rgba(${ho ? '255,226,170' : '232,244,255'},${(1 - p).toFixed(2)})`); R6(c, sx - (PK_WIND - 1) * .8, sy + 1, 1, 1, `rgba(${ho ? '255,140,60' : '140,190,255'},${(.5 * (1 - p)).toFixed(2)})`); } }
   // a smaller copy of the blue flame (for the torches, pits and spire beacons)
-  function pkSmall(c, x, yb, t, s, k){ c.save(); c.translate(x, yb); c.scale(k, k); pkFlame(c, 0, 0, t, s); c.restore(); }
+  function pkSmall(c, x, yb, t, s, k){ c.save(); c.translate(x, yb); c.scale(k, k); pkLx = x; pkFlame(c, 0, 0, t, s); pkLx = null; c.restore(); }
   // a fire on top of a broken column: an iron dish with a small flame
   function pkTorch(c, x, y, h, t, s){ const top = y - h; R6(c, x - 4, top - 2, 9, 2, '#4a4262'); R6(c, x - 4, top - 2, 9, 1, '#8a80a4'); R6(c, x - 3, top - 3, 7, 1, '#1e1a30'); pkSmall(c, x + .5, top - 3, t, s, .62); }
   // a fire pit: a ring of stones round glowing coals (the back stones drawn behind the flame, the front ones over it)
@@ -5069,7 +5070,7 @@ const ART = (() => {
   const pkFk = (t, x) => .5 + .25 * Math.sin(t * 9.1 + x) + .15 * Math.sin(t * 13.7);
   // each frame, under everyone: the spires' mist and glows, the pit, the storm, the dais runes, and the braziers' light on the ground
   function pkAnim(c, t, roar, ox, Z = {}){ SP0 = -ox; SPW = W + 2 * ox; const S = {roar};
-    pkOut = pkWispK(Z, t).out;
+    pkOut = pkWispK(Z, t).out; pkHur = pkWindK(Z, t);
     pvSpireAnim(c, t, S, PK_SP, PK_SPA, PK_WIND); pvPitAnim(c, t, roar, Z); pvLife(c, t, 'storm', TUFTS.map(([x, y]) => [sp(x), y])); runeRing(c, 200, 138, roarK(t, S)); pkFrostRim(c, t, Z);
     const s = pkSurge(t, roar), pk = pkPinkK(Z, t), bl = pkPinkCol(pk, '120,170,255'), lit = 1 - pkOut; const F = pkFires(); [...F.braz, ...F.pits].forEach(([x, y]) => { c.save(); c.translate(x, y); c.scale(1, .28); glow(c, 0, 0, 20 + 12 * s, pkMix(pkHot(Z, x, y, t), bl), (.16 + .06 * pkFk(t, x) + .24 * s) * lit); c.restore(); });
     [180, 220].forEach(x => { const fk = .5 + .25 * Math.sin(t * 9.1 + x) + .15 * Math.sin(t * 13.7); c.save(); c.translate(x, 106); c.scale(1, .28); glow(c, 0, 0, 30 + 16 * s, pkMix(pkHot(Z, x, 104, t), bl), (.2 + .08 * fk + .3 * s) * lit); c.restore(); }); }
@@ -5251,8 +5252,30 @@ const ART = (() => {
     [-5, 5].forEach(sd => { c.beginPath(); for(let y = hi; y >= yT; y -= 1) { const X = x + sd * (1 + .1 * Math.sin(y * .7)); y === hi ? c.moveTo(X, y + sag(y)) : c.lineTo(X, y + sag(y)); } c.stroke(); });
     c.strokeStyle = `rgba(210,216,232,${(.7 * al).toFixed(2)})`; c.beginPath(); for(let y = hi, k = 0; y > yT; y -= 3, k++){ const y1 = Math.max(yT, y - 3); c.moveTo(x + (k % 2 ? 5 : -5), y + sag(y)); c.lineTo(x + (k % 2 ? -5 : 5), y1 + sag(y1)); } c.stroke();
     if(drop <= 0){ [hi, yT].forEach(y => R6(c, x - 6, y, 13, 1, 'rgba(244,246,252,.9)')); const sh = (t * .6) % 1, y = tLerp(hi, yT, sh); if(sh * L < L) R6(c, x - 5, y + sag(y), 11, 1, 'rgba(255,255,255,.5)'); } }
-  function pkWebOn(c, t, Z){ const W = pkFx(Z).web; if(W && pkWebK(W, t).drop <= 0) pkWebDraw(c, t, W, true); }
-  function pkWebPit(c, t, Z){ const W = pkFx(Z).web; if(W && pkWebK(W, t).drop > 0) pkWebDraw(c, t, W, false); }
+  function pkWebOn(c, t, Z){ const W = pkFx(Z).web; if(W && pkWebK(W, t).drop <= 0) pkWebDraw(c, t, W, true); const D = pkFx(Z).dweb; if(D && !(D.drop <= t)) pkDaisWeb(c, t, D); }
+  function pkWebPit(c, t, Z){ const W = pkFx(Z).web; if(W && pkWebK(W, t).drop > 0) pkWebDraw(c, t, W, false); const D = pkFx(Z).dweb; if(D && D.drop <= t) pkDaisWeb(c, t, D); }
+  // Bug: a strand of web from the rim to the dais (x0, y0 to x1, y1) that a Bug type weaves to cross on; once it's back
+  // on the rim (drop), it sags and falls into the pit
+  function pkDaisWeb(c, t, D){ const grow = pkE((t - D.at - .2) / 1.6), dk = D.drop == null ? 0 : pkE((t - D.drop) / 2); if(grow <= 0 || dk >= 1) return;
+    const {x0, y0, x1, y1} = D, L = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / L, ny = (x1 - x0) / L, n = Math.ceil(L), m = Math.round(n * grow), al = 1 - dk;
+    const pt = (u, sd) => [x0 + (x1 - x0) * u + nx * sd * 4, y0 + (y1 - y0) * u + ny * sd * 2 + Math.sin(u * Math.PI) * (2 + 3 * dk) + dk * dk * 46];
+    c.lineWidth = .8; c.strokeStyle = `rgba(232,236,246,${(.85 * al).toFixed(2)})`;
+    [-1, 1].forEach(sd => { c.beginPath(); for(let i = 0; i <= m; i++){ const [x, y] = pt(i / n, sd); i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); });
+    c.strokeStyle = `rgba(210,216,232,${(.7 * al).toFixed(2)})`; c.beginPath(); for(let i = 0, k = 0; i + 3 <= m; i += 3, k++){ const [ax, ay] = pt(i / n, k % 2 ? 1 : -1), [bx, by] = pt((i + 3) / n, k % 2 ? -1 : 1); c.moveTo(ax, ay); c.lineTo(bx, by); } c.stroke();
+    if(dk <= 0 && grow >= 1){ const sh = (t * .6) % 1, [x, y] = pt(sh, 0); R6(c, x - 1, y, 3, 1, 'rgba(255,255,255,.55)'); } }
+  // Flying: a hurricane spins up from the bottom of the pit into the sky (back: the far side of the funnel, under everyone;
+  // front: the near side, over everyone), carrying dust and pebbles, with the clouds swirling round its top
+  const pkWindK = (Z, t) => { const W = pkFx(Z).wind; if(!W) return 0; const a = t - W.at; return pkE((a - .6) / 1) * (1 - pkE((a - 5.6) / 1.4)); };
+  function pkWindDraw(c, t, Z, front){ const W = pkFx(Z).wind; if(!W) return; const a = t - W.at, grow = pkE(a / 1.2), al = 1 - pkE((a - 5.6) / 1.4); if(grow <= 0 || al <= 0) return;
+    const yb = 162, top = yb - grow * (yb + 30), widen = 1 + .3 * (1 - al), X = y => 200 + Math.sin(t * 1.7 + y * .045) * 5 * (yb - y) / 100, Rr = y => (14 + (yb - y) * .38) * widen;
+    for(let y = yb; y > top; y -= 12) softBlob(c, X(y), y, Rr(y), 4 + Rr(y) * .15, '150,150,190', (front ? .07 : .14) * al);
+    for(let y = yb; y > top; y -= 5){ const R = Rr(y), x0 = X(y), n = Math.round(8 + R / 4);
+      for(let j = 0; j < n; j++){ const g = t * (7 - y * .012) + j / n * Math.PI * 2 + y * .13, sn = Math.sin(g); if((sn > 0) !== front) continue;
+        const len = 3 + R * .12; R6(c, Math.round(x0 + Math.cos(g) * R - len / 2), Math.round(y + sn * R * .22), Math.round(len), 1, `rgba(${front ? (j % 3 ? '236,238,250' : '120,116,160') : '110,108,150'},${((front ? .65 : .55) * al * (.4 + .6 * Math.abs(sn))).toFixed(2)})`); } }
+    for(let i = 0, n = Math.round(50 * K); i < n; i++){ const p = (t * (.22 + hash(i, 81) * .2) + hash(81, i)) % 1, y = yb - p * (yb + 30); if(y < top) continue;
+      const R = Rr(y) * (.55 + .45 * hash(i, 82)), g = t * 6 + hash(i, 83) * 6.28 + p * 9, sn = Math.sin(g); if((sn > 0) !== front) continue; const x = X(y) + Math.cos(g) * R, yy = y + sn * R * .22, f = al * Math.min(1, (1 - p) * 3);
+      if(i % 3) R6(c, x, yy, 1, 1, `rgba(222,216,236,${(.85 * f).toFixed(2)})`); else R6(c, x, yy, 2, 2, `rgba(${front ? '110,100,140' : '80,72,110'},${f.toFixed(2)})`); }
+    if(front && grow > .7) for(let j = 0; j < 12; j++){ const g = t * 1.3 + j / 12 * Math.PI * 2, f = (grow - .7) / .3 * al; softBlob(c, 200 + Math.cos(g) * Rr(4) * 1.05, 6 + Math.sin(g) * 9, 30, 8, '188,184,214', .2 * f); } }
   // Fairy: lots of whitish-pink dust welling up from the bottom of the pit and drifting up out of it (over everyone): it
   // starts faint down in the dark and brightens as it rises
   function pkFairyDust(c, t, Z){ const F = pkFx(Z).fairy; if(!F) return; const a = t - F.at, k = pkE((a - .6) / .8) * (1 - pkE((a - 4.6) / 1.4)); if(k <= 0) return; const RX = 96 * K;
@@ -5310,7 +5333,7 @@ const ART = (() => {
       for(let k = 1; k < 5; k++){ const [xx, yy] = at(Math.max(0, u - k * .06)); R6(c, xx, yy, 1, 1, `rgba(255,200,120,${(.8 - k * .15).toFixed(2)})`); }
       softBlob(c, x, y, 4, 4, '255,170,60', .9); glow(c, x, y, 14, '255,140,50', .6); } } }
   // in front of everyone: thin fog drifting past, then the activities
-  function pkFront(c, t, ox, Z = {}){ SP0 = -ox; SPW = W + 2 * ox; pvFrontFog(c, t); pkActFront(c, t, Z); pkFairyDust(c, t, Z); pkVineMotes(c, t, Z); pkRainFall(c, t, Z); pkWisps(c, t, Z); }
+  function pkFront(c, t, ox, Z = {}){ SP0 = -ox; SPW = W + 2 * ox; pvFrontFog(c, t); pkActFront(c, t, Z); pkWindDraw(c, t, Z, true); pkFairyDust(c, t, Z); pkVineMotes(c, t, Z); pkRainFall(c, t, Z); pkWisps(c, t, Z); }
   // Grass: green motes drifting from it down into the pit while the vines grow
   function pkVineMotes(c, t, Z){ const V = pkFx(Z).vines; if(!V) return; const a = t - V.at; if(a < .4 || a > 4.2) return; const [ax, ay] = pkHead(V.m);
     for(let j = 0; j < 12; j++){ const p = (t * .8 + j / 12) % 1, x = tLerp(ax, 200 + (hash(j, 59) - .5) * 150 * K, p) + Math.sin(t * 4 + j) * 2, y = tLerp(ay, 132 + hash(59, j) * 8, p);
@@ -5414,14 +5437,14 @@ const ART = (() => {
     if(load === 'block'){ QR(c, x - 6, y - 16, 12, 7, '#c4bcac'); QR(c, x - 6, y - 16, 12, 1, '#e0d8c8'); QR(c, x + 5, y - 15, 1, 6, '#8a8272'); } }
   const QK_KIT = {timber: [qTimber, 13, 3], crates: [qCrates, 10, 3], sacks: [qSacks, 7, 3], bucket: [qBucket, 4, 2], barrow: [qBarrow, 11, 3], stone: [qCutStone, 13, 3], slab: [(c, x, y) => qaSlabPx(c, x, y), 16, 4], dusty: [(c, x, y) => qaDustyPx(c, x, y, 0), 12, 4], saw: [qSaw, 13, 3], lamp: [qLampPost, 3, 2], brazier: [qBrazier, 9, 3]};
   let qkP = null, qkPX = -1, qkSpots = {};
-  const qkSpot = (k, i = 0) => (qkProps(), qkSpots[k][i]);   // where the two acid slabs (Poison) and the two dusty blocks (Steel, Fairy) stand
+  const qkSpot = (k, i = 0) => (qkProps(), qkSpots[k][i]);   // where the two acid slabs (Poison) and the two dusty blocks (Fairy, Normal) stand
   const qkProps = () => { if(qkPX === SX) return qkP; qkPX = SX;
     const P = [[80, 112, 'timber'], [162, 113, 'crates'], [200, 114, 'sacks'], [214, 112, 'lamp'], [QK_BRAZIER[0], QK_BRAZIER[1], 'brazier'], ...spreadPts([[24, 128, 'bucket'], [290, 114, 'barrow'], [40, 113, 'slab'], [104, 160, 'slab'], [28, 162, 'saw'], [372, 114, 'dusty'], [372, 140, 'dusty']],
       [[470, 330, 168, 'sacks'], [520, 16, 112, 'timber'], [580, 380, 132, 'lamp'], [580, 386, 136, 'crates'], [640, 100, 170, 'stone'], [700, 6, 150, 'barrow'], [700, 392, 112, 'timber']]).map(([x, ...r]) => [Math.round(x), ...r])];
     qkSpots = {slab: [], dusty: []}; P.forEach(([x, y, k]) => { if(qkSpots[k]) qkSpots[k].push([x, y]); });
     // a slab or block is drawn by its activity while that's working on it, else as it is now (etched or polished for a while)
     return qkP = [...P.map(([x, y, k]) => { const [f, rx, ry] = QK_KIT[k], busy = (k === 'slab' && 'qaEtch') || (k === 'dusty' && 'qaPolish'), i = busy ? qkSpots[k].findIndex(([a, b]) => a === x && b === y) : -1;
-      return [y, (c, t, M) => { if(!busy) return f(c, x, y, t, M); const o = SCENERY.quarry.qa[busy]; if(!(o && o.i === i)) qaKeptPx(c, k, i, x, y, t); }, [x + (k === 'lamp'), y, rx, ry]]; }), [124, c => qkCart(c, 106, 124, 'ore'), [106, 124, 14, 4]]]; };
+      return [y, (c, t, M) => { if(!busy) return f(c, x, y, t, M); const o = SCENERY.quarry.qa[busy]; if(!(o && o.i === i)) qaKeptPx(c, k, i, x, y, t); }, [x + (k === 'lamp'), y, rx, ry]]; }), [124, (c, t) => { if(SCENERY.quarry.qa.qaShove) return; qkCart(c, 106, 124, 'ore'); qaCartOre(c, 106, 124, qaCartHeap(t), t); }, [106, 124, 14, 4]]]; };   // the Steel type's Cart shove draws the cart while it rolls
   const QK_BRAZIER = [70, 126];
   const qkBlocks = () => qkProps().map(p => p[2]);
   const QK_ROCK = ['#7a746a', '#9a9488', '#3a3630', '#8a8478'].map(qc);
@@ -5476,7 +5499,7 @@ const ART = (() => {
   // moons are drawn each frame rather than in the plan, so the mirrored sides don't repeat them
   const moon = {graveyard(c, lift = 0){ const x = sp(300), y = 34 - lift, g = c.createRadialGradient(x, y, 0, x, y, 57); g.addColorStop(0, 'rgba(230,236,255,.35)'); g.addColorStop(1, 'rgba(230,236,255,0)'); c.fillStyle = g; c.fillRect(x - 57, y - 57, 114, 114);
     c.fillStyle = '#f4f2e6'; disc(c, x, y, 19); c.fillStyle = '#dcdad0'; disc(c, x - 6, y - 6, 5); disc(c, x + 7, y + 4, 3); }};
-  return {span, hash, moon, disc, ring, line, glow, glowOff, plans, islandWalk, graveStone, graveLantern, willow, well, bareTree, graveFog, pkAnim, pkItems, pkLights, pkFront, pkBlocks, pkFires, pkSpears, pkShields, pkArm, PK_ARMS_LAST, pkLit, hokora,
+  return {span, hash, moon, disc, ring, line, glow, glowOff, plans, islandWalk, graveStone, graveLantern, willow, well, bareTree, graveFog, pkAnim, pkItems, pkLights, pkFront, pkBlocks, pkWindK, pkFires, pkSpears, pkShields, pkArm, PK_ARMS_LAST, pkLit, hokora,
     stoneLantern, bellFrame, shrineGroveAnim, shBasin, shEma, shCharms, shMaple, SH_PATH, SH_LEAF, qkAnim, qkFront, qkLights, qkCart, QK_ITEMS, qkBlocks, qkSpot, QK_ROCK, QK_BRAZIER, qc, QR, qPoly, qHeapH, qPud, qBoards, qTunnelInside, qkA0, qkL0, qkLan, swL, swWet, swDry,
     swAnim, swItems, swLights, swFront};
 })();
@@ -5527,15 +5550,36 @@ function pkMidGo(S, m, p = .75){ if(Math.random() >= p) return null;
     for(let i = 1; i <= n; i++){ const g = a0 + (a1 - a0) * i / n; pts.push([200 + Math.cos(g) * RX, 136 + Math.sin(g) * RY]); }
     if(pts.every(([x, y]) => S.okPx(x, y)) && (st = go([...pts, ...up(w), ...tail]))) return st; }
   return null; }
-function pkMid(A, p = .75){ return {...A,
-  start(S, m, t){ return pkMidGo(S, m, p) || A.start.call(this, S, m, t); },
-  step(S, st, t){ const m = st.m;
+// a Bug type may instead weave a strand of web from the nearest rim it can reach (front, sides or back corners) to the dais, cross
+// on it, and later cross back the same way (the web then drops into the pit; S.pk.dweb draws it)
+function pkWebGo(S, m){ const st = {m, stage: 'wgo', mid: true}, X = m.x * 1.5, Y = m.y * 1.5, RX = 96 * K;
+  const gs = Array.from({length: 13}, (_, i) => Math.PI * (-.25 + 1.5 * i / 12)).filter(g => !(Math.sin(g) < 0 && Math.abs(Math.cos(g)) < .5)).sort((a, b) => Math.hypot(200 + Math.cos(a) * RX - X, 136 + Math.sin(a) * 29 - Y) - Math.hypot(200 + Math.cos(b) * RX - X, 136 + Math.sin(b) * 29 - Y));
+  for(const g of gs){ const R = [200 + Math.cos(g) * (RX + 10), 136 + Math.sin(g) * 29], I = [200 + Math.cos(g) * 16, 138 + Math.sin(g) * 4];
+    if(S.okPx(...R) && S.okPx(...I) && goPx(m, ...R, st)){ st.R = R; st.I = I; return st; } }
+  return null; }
+const pkOnDais = m => inE(m.x * 1.5, m.y * 1.5, 200, 138, 26, 9);
+// web: a Bug type's activity, which crosses to the dais by web half the time
+function pkMid(A, p = .75, web = false){ return {...A,
+  start(S, m, t){ return (web && Math.random() < .5 && Math.random() < p && pkWebGo(S, m)) || pkMidGo(S, m, p) || A.start.call(this, S, m, t); },
+  step(S, st, t){ const m = st.m, cross = (a, b, next) => { const u = tSm((t - st.at) / 2.2); m.x = tLerp(a[0], b[0], u) / 1.5; m.y = tLerp(a[1], b[1], u) / 1.5; return u >= 1 ? next() : true; };
     if(st.stage === 'home') return !parkedAt(m);
+    // by web: to the rim, weave, cross onto the dais, walk to its middle; afterwards back to the web's end and across
+    if(st.stage === 'wgo'){ if(!parkedAt(m)) return true; st.stage = 'wweave'; st.at = t; m.dir = dirTo(st.I[0] - st.R[0], st.I[1] - st.R[1]); holdAct(m, animOf(m, ['Shoot', 'Charge', 'Idle']));
+      S.pk.dweb = {x0: st.R[0], y0: st.R[1], x1: st.I[0], y1: st.I[1], at: t}; return true; }
+    if(st.stage === 'wweave'){ if(t - st.at < 2) return true; st.stage = 'wcross'; st.at = t; holdAct(m, animOf(m, ['Walk', 'Idle'])); return true; }
+    if(st.stage === 'wcross') return cross(st.R, st.I, () => { st.stage = 'go'; st.webbed = true; return goPx(m, S.crag[0], S.crag[1], st); });
+    if(st.stage === 'wto'){ if(!parkedAt(m)) return true; st.stage = 'wback'; st.at = t; m.dir = dirTo(st.R[0] - st.I[0], st.R[1] - st.I[1]); holdAct(m, animOf(m, ['Walk', 'Idle'])); return true; }
+    if(st.stage === 'wback') return cross(st.I, st.R, () => { if(S.pk.dweb) S.pk.dweb.drop = t; st.webbed = false; return false; });
     if(st.legs && st.legs.length && st.stage === 'go'){ if(!parkedAt(m)) return true; return goPx(m, ...st.legs.shift(), st); }
-    if(A.step.call(this, S, st, t) !== false) return true;
+    if(A.step.call(this, S, st, t) !== false){ if(st.mid && pkOnDais(m) && m.act.kind !== 'walk') m.dir = 0; return true; }   // on the dais it faces forward, like the Dragon
     if(!st.mid) return false;
-    if(A.stop) A.stop.call(this, S, st, t); st.stopped = true; st.stage = 'home'; return goPx(m, S.via[0], S.via[1], st); },
-  stop(S, st, t){ if(!st.stopped && A.stop) A.stop.call(this, S, st, t); }}; }
+    if(A.stop) A.stop.call(this, S, st, t); st.stopped = true;
+    if(st.webbed){ st.stage = 'wto'; return goPx(m, st.I[0], st.I[1], st); }
+    st.stage = 'home'; return goPx(m, S.via[0], S.via[1], st); },
+  // cut short on the web: off it onto the nearer end, and the web drops
+  stop(S, st, t){ if(!st.stopped && A.stop) A.stop.call(this, S, st, t);
+    if(st.stage === 'wcross' || st.stage === 'wback'){ const u = (t - st.at) / 2.2, [x, y] = (u < .5) === (st.stage === 'wcross') ? st.R : st.I; st.m.x = x / 1.5; st.m.y = y / 1.5; }
+    const D = S.pk.dweb; if(D && D.drop == null && (st.webbed || ['wweave', 'wcross', 'wback', 'wto'].includes(st.stage))) D.drop = t; }}; }
 const pkShake = (amp, ms) => { if(MOTION_ON && sceneCanvas.animate) sceneCanvas.animate([{transform: `translate(${amp}px,${amp / 2}px)`}, {transform: `translate(${-amp}px,${-amp / 2}px)`}, {transform: `translate(${amp / 2}px,0)`}, {transform: 'none'}], {duration: ms}); };
 const actWho = (A, m) => A.who ? A.who(m) : hasType(m, A.type);
 function runActs(S, t){
@@ -6135,6 +6179,15 @@ const ACT = {
       if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'dust'; st.at = t; faceX(m, 200 / 1.5); holdAct(m, animOf(m, ['Pose', 'Charge', 'Idle'])); S.pk.fairy = {at: t, m}; return true; }
       return t - st.at < 6.4; },
     stop(S){ S.pk.fairy = null; }},
+  // Flying (Peak): a hurricane spins up from the bottom of the pit into the sky, carrying dust and pebbles; every blue
+  // flame on the summit leans in toward the pit and the clouds swirl round its top. Then it blows itself out
+  pkGale: {id: 'pkGale', type: 'Flying',
+    start(S, m, t){ return pkRimGo(S, m); },
+    step(S, st, t){ const m = st.m;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'blow'; st.at = t; faceX(m, 200 / 1.5); holdAct(m, animOf(m, ['Shoot', 'Charge', 'Pose'])); S.pk.wind = {at: t, m}; pkShake(1, 400); return true; }
+      if(!st.rest && t - st.at > 5.4){ st.rest = true; holdAct(m, animOf(m, ['Pose', 'Idle'])); }
+      return t - st.at < 7; },
+    stop(S, st, t){ const W = S.pk.wind; if(W && t - W.at < 5.6) W.at = t - 5.6; }},   // cut short: it blows itself out now
   // Bug (Peak): stands on the dais in the middle of the pit (at the rim if it can't get there) and calls; lots of glowing
   // fireflies swarm up from the bottom of the pit, blinking, and fade away as they rise out of it (pkFlies draws them)
   pkGlow: {id: 'pkGlow', type: 'Bug',
@@ -6313,11 +6366,11 @@ const ACT = {
       if(T > 1.2 && T < 1.95) for(let q = 0; q < 3; q++){ const u = ((T - 1.2) / .5 + q / 3) % 1, x = tLerp(o.x, bx + 2, u), y = tLerp(o.y, by - 12, u) - Math.sin(u * Math.PI) * 6; c.fillStyle = '#ffb030'; ART.disc(c, x, y, 2); ART.glow(c, x, y, 7, '255,150,50', .6); }
       if(f > 0) for(let j = 0; j < 26; j++){ const p = (t * .6 + ART.hash(j, 51)) % 1, x = bx + (ART.hash(51, j) - .5) * 8 + p * 46 + Math.sin(t * 3 + j * 1.7) * 6 * p, y = by - 16 - p * 80 + Math.cos(t * 2.4 + j) * 4 * p;
         c.fillStyle = `rgba(255,${j % 3 ? 200 : 140},${j % 3 ? 90 : 40},${(f * (1 - p)).toFixed(2)})`; c.fillRect(Math.round(x), Math.round(y), j % 4 ? 1 : 2, 1); } }},
-  // Water: sprays the spoil heap; near it the dust stops blowing, and the heap and the ground go dark and wet, then dry out
+  // Water: calls a small rain cloud over the spoil heap; near it the dust stops blowing, and the heap and the ground go dark and wet, then dry out
   qaDust: {id: 'qaDust', type: 'Water',
     start(S, m, t){ return qaStart(m, 296, 136, t); },
     step(S, st, t){ const m = st.m;
-      if(st.stage === 'go') return qaArrive(S, 'qaDust', st, t, 340, ['Shoot', 'Attack', 'Charge']);
+      if(st.stage === 'go') return qaArrive(S, 'qaDust', st, t, 340, ['Charge', 'Pose', 'Shoot']);
       const T = t - st.T0; if(qaOnce(st, 'done', T > 4.7)) holdAct(m, animOf(m, ['Idle'])); if(qaOnce(st, 'hop', T > 4.4)) hopAll(m, 330, 130, 110);
       return T < 9.4; },
     stop(S){ delete S.qa.qaDust; },
@@ -6327,9 +6380,8 @@ const ACT = {
       softPx(c, 336, 112, 64, 12, '50,30,20', .5 * w);
       for(let j = 0; j < 14; j++){ if(Math.sin(t * 3 + j * 2.1) < .75) continue; const x = 306 + ART.hash(j, 61) * 68, y = 104 - ART.qHeapH(x - 340) * ART.hash(61, j); c.fillStyle = `rgba(230,245,255,${w.toFixed(2)})`; c.fillRect(Math.round(x), Math.round(y), 1, 1); }
       const [x, y, rx, ry] = ART.qPud()[2]; c.fillStyle = `rgba(140,190,230,${(.5 * w).toFixed(2)})`; ART.disc(c, x, y, rx + 6 * w, ry + 1); },
-    over(S, c, t, V, T){ const s = qaEnv(T, 1.4, 1.7, 4.3, 4.7); if(s <= 0) return; const o = qaFrom(V.m), tx = 320 + 40 * (.5 + .5 * Math.sin(t * 1.4)), ty = 104 - ART.qHeapH(tx - 340) + 2;
-      for(let j = 0; j < 30; j++){ const u = (t * 1.8 + j / 30) % 1, x = tLerp(o.x, tx + (ART.hash(j, 9) - .5) * 6, u), y = tLerp(o.y, ty, u) - Math.sin(u * Math.PI) * 26; c.fillStyle = `rgba(${j % 3 ? '150,200,255' : '235,248,255'},${(.9 * s).toFixed(2)})`; c.fillRect(Math.round(x), Math.round(y), 2, 1); }
-      for(let j = 0; j < 8; j++){ const p = (t * 3 + j / 8) % 1, x = tx + (ART.hash(j, 2) - .5) * 14 * p, y = ty - Math.sin(p * Math.PI) * 7; c.fillStyle = `rgba(235,248,255,${(s * (1 - p)).toFixed(2)})`; c.fillRect(Math.round(x), Math.round(y), 1, 1); } }},
+    // a small rain cloud gathers over the heap and a shower pours down onto it
+    over(S, c, t, V, T){ const cl = qaEnv(T, 1.2, 1.9, 4.3, 5.2), rn = qaEnv(T, 1.7, 2.0, 4.2, 4.7); if(cl > 0) skyRainPx(c, 340, 50, 100, t, cl, rn, 30); }},
   // Electric: touches the stone saw, which screams into life in a fan of sparks and cuts its block in half
   qaSaw: {id: 'qaSaw', type: 'Electric',
     start(S, m, t){ const [x, y] = qaSawAt(); return qaStart(m, x + 26, y - 4, t); },
@@ -6553,9 +6605,41 @@ const ACT = {
     bx: (V, T) => tLerp(V.bx, V.dx, tSm((T - 1.8) / 3.2)),
     under(S, c, t, V, T){ const x = this.bx(V, T), g = 1 - tSm((T - 7.4) / 1.6); if(x <= V.bx + 1 || g <= 0) return; c.globalAlpha = g; c.fillStyle = ART.qc('#6a503a'); c.fillRect(Math.round(V.bx), V.by, Math.round(x - V.bx), 2); c.fillStyle = ART.qc('#b09070'); c.fillRect(Math.round(V.bx), V.by - 1, Math.round(x - V.bx), 1); c.globalAlpha = 1; },
     over(S, c, t, V, T){ if(T > 1.8 && T < 5.0){ const x = this.bx(V, T); for(let j = 0; j < 8; j++){ const p = (t * 2 + j / 8) % 1; c.fillStyle = `rgba(220,180,130,${(.8 * (1 - p)).toFixed(2)})`; c.fillRect(Math.round(x - 12 - p * 14), Math.round(V.by - 1 - Math.sin(p * Math.PI) * 6), 1, 1); } } }},
-  // Fairy and Steel: polishes one of the two dusty cut blocks (the one not polished already) until it sparkles; it glints
+  // Steel: braces against the ore cart and shoves it up the rails. It bangs into the boarded tunnel, ore rattles down
+  // from the arch into it, it rolls back down heaped and glinting, and the Pokémon stops it dead with a clang. The cart
+  // stays heaped for a minute (Q.cart: when it came back)
+  qaShove: {id: 'qaShove', type: 'Steel', rail: p => [121 - p * 15, 92 + p * 32],
+    start(S, m, t){ return qaStart(m, 111, 141, t); },
+    step(S, st, t){ const m = st.m;
+      if(st.stage === 'go') return qaArrive(S, 'qaShove', st, t, 100, ['Charge', 'Idle']);
+      const T = t - st.T0, pose = (k, at, an) => { if(qaOnce(st, k, T > at)) holdAct(m, animOf(m, an)); };
+      pose('push', 1.7, ['Attack', 'Strike', 'Pose']); pose('wait', 2.8, ['Idle']); pose('brace', 5.6, ['Charge', 'Pose']); pose('catch', 6.15, ['Pose', 'Attack']); pose('idle', 7.3, ['Idle']);
+      // it follows the cart up a few steps, backs off, and is pushed back a little as it catches it
+      let y = 141; if(T > 1.9 && T < 2.6) y = 141 - 7 * tSm((T - 1.9) / .7); else if(T >= 2.6 && T < 5.2) y = 134 + 7 * tSm((T - 2.6) / 1); else if(T > 6.15) y = 141 + 3 * tSm((T - 6.15) / .3);
+      m.y = y / 1.5; m.x = (111 - (141 - y) * .4) / 1.5;
+      if(qaOnce(st, 'bang', T > 3.2)){ S.puff(121, 104, t, .7); pkShake(1, 200); }
+      if(qaOnce(st, 'clang', T > 6.15)){ const [x, cy] = this.rail(1.02); S.puff(x + 4, cy, t, .5); pkShake(1.4, 220); S.Q.cart = t; hopAll(m, 111, 141, 70); }
+      return T < 8.4; },
+    stop(S){ delete S.qa.qaShove; },
+    p(T){ if(T < 1.9) return 1; if(T < 3.2) return 1 - .74 * (1 - (1 - (T - 1.9) / 1.3) ** 2); if(T < 4.4) return .26 + (T > 3.2 && T < 3.35 ? .02 : 0);
+      if(T < 6.15) return .26 + .76 * ((T - 4.4) / 1.75) ** 2; if(T < 6.4) return 1.02 + .02 * Math.sin((T - 6.15) * 30) * (1 - (T - 6.15) / .25); return 1.02; },
+    ore: T => tSm((T - 3.3) / 1),
+    items(S, t, V, T){ const [x, y] = this.rail(this.p(T)); return [[y, c => { ART.qkCart(c, Math.round(x), Math.round(y), 'ore'); qaCartOre(c, x, y, this.ore(T), t); }]]; },
+    over(S, c, t, V, T){ const [x, y] = this.rail(this.p(T)), H = ART.hash;
+      // the wheels squeal on the rails while it rolls
+      if(((T > 1.9 && T < 3.0) || (T > 4.7 && T < 6.15)) && Math.sin(t * 40) > 0) for(let k = 0; k < 3; k++){ c.fillStyle = k ? '#ffd890' : '#fff4d0'; c.fillRect(Math.round(x + (k % 2 ? 6 : -6) + (H(k, Math.floor(t * 20)) - .5) * 4), Math.round(y + 1 - H(k, Math.floor(t * 20) + 1) * 3), 1, 1); }
+      // the bang on the boards, then ore rattling down from the arch into the cart
+      qaSparks(c, 121, 100, T - 3.2, 12, 41, 34, 60, .6, -Math.PI / 2, 2.6);
+      for(let i = 0; i < 16; i++){ const e = T - 3.3 - H(i, 40) * .9; if(e < 0 || e > .5) continue; const yy = 56 + H(i, 42) * 6 + 180 * e * e; if(yy > y - 12) continue;
+        c.fillStyle = i % 3 ? '#7a746a' : '#e8b840'; ART.disc(c, 112 + H(i, 41) * 18, yy, 1.5, 1.2); }
+      // the clang as it stops the cart
+      qaSparks(c, x + 2, y - 6, T - 6.15, 16, 57, 50, 60, .55, Math.PI / 3, 2.4);
+      const e = T - 6.15; if(e > 0 && e < .45){ qaStar(c, x + 2, y - 6, Math.round(3 + e * 16), `rgba(255,255,240,${(1 - e / .45).toFixed(2)})`); qaRingE(c, x + 2, y - 6, 4 + e * 60, (4 + e * 60) * .5, `rgba(230,240,255,${(.8 * (1 - e / .45)).toFixed(2)})`); } },
+    glows(S, t, V, T){ const [x, y] = this.rail(this.p(T)), e = T - 6.15, L = [[x, y - 8, 22, '255,225,170', .3 + .25 * this.ore(T)]];
+      if(e > 0 && e < .5) L.push([x + 2, y - 6, 40, '255,240,200', .8 * (1 - e / .5)]); if(T > 3.2 && T < 3.7) L.push([121, 92, 36, '255,220,160', .7 * (1 - (T - 3.2) / .5)]); return L; }},
+  // Fairy and Normal: polishes one of the two dusty cut blocks (the one not polished already) until it sparkles; it glints
   // in the sun for a minute (or until the other block is polished), then a gust dusts it over again
-  qaPolish: {id: 'qaPolish', who: m => hasType(m, 'Fairy') || hasType(m, 'Steel'), at: i => ART.qkSpot('dusty', i),
+  qaPolish: {id: 'qaPolish', who: m => hasType(m, 'Fairy') || hasType(m, 'Normal'), at: i => ART.qkSpot('dusty', i),
     start(S, m, t){ for(const i of qaPickOne('dusty', t)){ const [x, y] = this.at(i);
       for(const [dx, dy] of [[-22, 6], [-20, 12], [22, 6]]){ const st = qaStart(m, x + dx, y + dy, t); if(st){ st.i = i; return st; } } } return null; },
     step(S, st, t){ const m = st.m, [BX, BY] = this.at(st.i);
@@ -6596,7 +6680,7 @@ const qaRingE = (c, x, y, rx, ry, col) => { c.strokeStyle = col; c.lineWidth = 1
 // a cut block of stone standing on y: w by h, its top face d deep
 function qaBlockPx(c, x, y, w, h, d = 3, cols = ['#e0d8c8', '#c4bcac', '#8a8272']){ const QR = ART.QR; QR(c, x - w / 2, y - 1, w + 2, 2, 'rgba(0,0,0,.25)');
   QR(c, x - w / 2, y - h, w, h, cols[1]); QR(c, x - w / 2, y - h, w, d, cols[0]); QR(c, x + w / 2 - 1, y - h, 1, h, cols[2]); QR(c, x - w / 2, y - 1, w, 1, cols[2]); QR(c, x - w / 2, y - h + d, w, 1, cols[2]); }
-// the Poison type's slab of pale stone, and the Steel and Fairy types' cut block (p: how polished, 0 = dusty)
+// the Poison type's slab of pale stone, and the Fairy and Normal types' cut block (p: how polished, 0 = dusty)
 const qaSlabPx = (c, x, y) => qaBlockPx(c, x, y, 30, 10, 6, ['#d0c8b8', '#a8a090', '#7a7262']);
 function qaDustyPx(c, x, y, p){ qaBlockPx(c, x, y, 22, 13, 4, [qaMix('#a8a090', '#fff4f8', p), qaMix('#8a8272', '#e8e0e8', p), qaMix('#6e6758', '#b0a8b8', p)]);
   const d = 1 - p; if(d > .05) for(let j = 0; j < 12; j++){ c.fillStyle = `rgba(150,120,80,${(.6 * d).toFixed(2)})`; c.fillRect(Math.round(x - 10 + ART.hash(j, 3) * 20), Math.round(y - 12 + ART.hash(3, j) * 11), 1, 1); } }
@@ -6632,8 +6716,18 @@ const qaEach = (S, t, f) => S.activities.forEach(A => { const V = S.qa[A.id]; if
 function qaMods(S, t){ const M = {haze: 1, grit: 1, dust: 1, plume: 1, calm: 0, gritOK: null, der: null, saw: null, fire: null, ghost: 0};
   qaEach(S, t, (A, V, T) => A.mod && A.mod(S, t, V, T, M)); return M; }
 const qaBlocks = S => S.activities.flatMap(A => A.blocks && S.qa[A.id] ? A.blocks(S, S.qa[A.id]) : []);
-const qkState = () => ({puffs: [], mv: [], bo: [], keep: {slab: [], dusty: []}});
-// the Poison type's etched face and the Steel and Fairy types' polish last a minute (QA_KEEP s). Only one slab and one
+const qkState = () => ({puffs: [], mv: [], bo: [], keep: {slab: [], dusty: []}, cart: null});
+// the Steel type's heaped ore cart: how heaped it is (1 for a minute after a Cart shove, then it settles) and the heap
+const qaCartHeap = t => { const a = SCENERY.quarry.Q.cart; return a == null ? 0 : 1 - tSm((t - a - QA_KEEP) / 1.5); };
+function qaCartOre(c, x, y, o, t){ if(o <= 0) return; const H = ART.hash;
+  for(let i = 0; i < 14; i++){ if(H(i, 31) > o) continue; const gx = x - 8 + H(i, 32) * 16, gy = y - 13 - H(i, 33) * 7 * o; c.fillStyle = i % 2 ? '#9a9488' : '#f0c448'; ART.disc(c, gx, gy, 2.5, 2); if(i % 2 === 0){ c.fillStyle = '#fff0a0'; c.fillRect(Math.round(gx - 1), Math.round(gy - 1), 1, 1); } }
+  const g = (t % .8) / .8; if(o > .9 && g < .3) qaStar(c, x + (Math.floor(t / .8) % 2 ? 4 : -4), y - 18, 3, `rgba(255,255,255,${(1 - g / .3).toFixed(2)})`); }
+// a burst of sparks e s after it went off (gone after life s), flying dir +- spread / 2, falling with g
+function qaSparks(c, x0, y0, e, n, seed, sp, g, life = .5, dir = 0, spread = Math.PI){ if(e < 0 || e > life) return; const k = 1 - e / life, H = ART.hash;
+  for(let i = 0; i < n; i++){ const ang = dir + (H(seed, i) - .5) * spread, v = sp * (.4 + .6 * H(seed, i + 50)), x = x0 + Math.cos(ang) * v * e, y = y0 + Math.sin(ang) * v * e + g * e * e;
+    c.fillStyle = `rgba(${i % 3 ? '255,220,140' : '255,255,230'},${k.toFixed(2)})`; c.fillRect(Math.round(x), Math.round(y), 1, 1);
+    if(i % 2){ c.fillStyle = `rgba(255,150,60,${(k * .7).toFixed(2)})`; c.fillRect(Math.round(x - Math.cos(ang) * 2), Math.round(y - Math.sin(ang) * 2), 1, 1); } } }
+// the Poison type's etched face and the Fairy and Normal types' polish last a minute (QA_KEEP s). Only one slab and one
 // block at a time: etching or polishing the other one wears this one off (its fade starts then)
 const QA_KEEP = 60;
 function qaKeep(kind, i, t){ const K = SCENERY.quarry.Q.keep[kind]; K.forEach((o, j) => { if(o && j !== i && o.end > t) o.end = t; }); K[i] = {at: t, end: t + QA_KEEP}; }
@@ -7613,13 +7707,14 @@ const SCENERY = {
           a.bout = b.bout = true;
           if(clearWay(a, pa) && clearWay(b, pb)){
             setAct(a, {kind: 'walk', anim: 'Walk', to: pa, face: pb, rush: 2.4}); setAct(b, {kind: 'walk', anim: 'Walk', to: pb, face: pa, rush: 2.4});
-            this.bout = {a, b, phase: 'in'}; return;
+            this.bout = {a, b, phase: 'in', at: t}; return;
           }
           a.bout = b.bout = false;
         }
         this.nextBout = t + 1; return;
       }
       if(B.phase === 'in' && parked(B.a) && parked(B.b)){ B.phase = 'fight'; B.start = t; B.beat = -1; }
+      if(B.phase === 'in' && t - B.at > 12){ B.phase = 'win'; B.at = t - 2; }   // one never got there: call it off, and both go back out
       if(B.phase === 'fight'){
         const beat = Math.floor((t - B.start) / .45);
         if(beat !== B.beat){   // a blow: they take turns attacking
@@ -7641,15 +7736,15 @@ const SCENERY = {
           for(let k = 0; k < 18; k++) addFx({col: k % 3 ? '#ffe070' : '#ffffff', x: w.x * 1.5, y: w.y * 1.5 - 14, vx: rand(-40, 40), vy: rand(-70, -20), g: 90, life: 1.2, size: 1});
         }
       }
+      // back out to the floor round the ring; one that finds no way out yet stays in the bout (it may only stand in the
+      // ring while it is) and keeps trying
+      const out = m => { for(let i = 0; i < 40; i++){ const p = {x: rand(12 - XU, BW + XU - 12), y: rand(this.top, this.bot)}; if(this.zone(p.x, p.y) === 1 && this.ok(p.x, p.y, m) && clearWay(m, p)){ setAct(m, {kind: 'walk', anim: 'Walk', to: p, rush: 2.4}); return true; } } return false; };
       if(B.phase === 'win' && t - B.at > 1.4){
         B.phase = 'out';
-        [B.a, B.b].forEach(m => {
-          for(let i = 0; i < 40; i++){ const p = {x: rand(12 - XU, BW + XU - 12), y: rand(this.top, this.bot)}; if(this.zone(p.x, p.y) === 1 && this.ok(p.x, p.y, m) && clearWay(m, p)) return setAct(m, {kind: 'walk', anim: 'Walk', to: p, rush: 2.4}); }
-          m.bout = false; nextAct(m);
-        });
+        [B.a, B.b].forEach(m => { m.boutOut = out(m); if(!m.boutOut) setAct(m, {kind: 'idle', anim: 'Idle', ms: Infinity}); });
       }
       if(B.phase === 'out'){
-        [B.a, B.b].forEach(m => { if(m.bout && parked(m)){ m.bout = false; nextAct(m); } });
+        [B.a, B.b].forEach(m => { if(!m.bout || !parked(m)) return; if(m.boutOut || this.zone(m.x, m.y) === 1){ m.bout = false; nextAct(m); } else m.boutOut = out(m); });
         if(!B.a.bout && !B.b.bout){ this.bout = null; this.nextBout = t + rand(.3, .8); }   // there's always a bout on: the next pair goes straight in
       }
     },
@@ -7759,12 +7854,16 @@ const SCENERY = {
     crag: [200, 138], via: [200, 108], get ways(){ return [[sp(60), 112], [sp(340), 112]]; }, get blocks(){ return ART.pkBlocks(); }, walk(x, y){ return ART.islandWalk([200, 136, 96 * K, 20], [200, 138, 22, 6], [194, 106, 206, 136])(x, y); },
     // most happen on the dais in the middle of the pit, 3 times in 4 (pkMid; the Bug's fireflies always if it can get there);
     // the Fire type's braziers and the Bug type's web crossing stay where they are
-    activities: [ACT.roar, ...[ACT.pkStorm, ACT.pkFrost, ACT.pkRally, ACT.pkEdge, ACT.pkDepths, ACT.pkGloom, ACT.pkVines, ACT.pkFairy, ACT.pkRain, ACT.pkOoze, ACT.pkHaunt].map(A => pkMid(A)), pkMid(ACT.pkGlow, 1), ACT.pkKindle, ACT.pkWeb], roar: -99, pk: {},
+    activities: [ACT.roar, ...[ACT.pkStorm, ACT.pkFrost, ACT.pkRally, ACT.pkEdge, ACT.pkDepths, ACT.pkGloom, ACT.pkVines, ACT.pkFairy, ACT.pkRain, ACT.pkOoze, ACT.pkHaunt, ACT.pkGale].map(A => pkMid(A)), pkMid(ACT.pkGlow, 1, true), ACT.pkKindle, ACT.pkWeb], roar: -99, pk: {},
     okPx(x, y){ return (x < sp(0) || x > sp(20)) && this.walk(x, y) && !this.blocks.some(([bx, by, rx, ry]) => inE(x, y, bx, by, rx, ry)); },
+    // the dais and the causeway out to it are only for activities: nobody wanders there, and anyone left standing there walks off
+    offDais(X, Y){ return !inE(X, Y, 200, 138, 28, 10) && !(Math.abs(X - 200) < 9 && Y > 110 && Y < 136); },
+    spot(){ for(let i = 0; i < 20; i++){ const X = rand(8 - OX, 392 + OX), Y = rand(108, 168); if(this.offDais(X, Y)) return {x: X / 1.5, y: Y / 1.5}; } return {x: 60 / 1.5, y: 150 / 1.5}; },
+    every(t){ SCENE.mons.forEach(q => { if(!q.ready || q.task || q.z || !q.act || ['walk', 'hop'].includes(q.act.kind) || this.offDais(q.x * 1.5, q.y * 1.5)) return; sendTo(q, {x: this.via[0] / 1.5, y: this.via[1] / 1.5}, null); }); },
     clear(){ this.roar = -99; this.pk = {}; },
-    anim(c, t){ const push = Math.max(0, 1 - (t - this.roar) / 2), cx = this.crag[0], w = 400 + 2 * OX;   // the sea of clouds below the edge, pushed back by a roar
+    anim(c, t){ const push = Math.max(0, 1 - (t - this.roar) / 2), cx = this.crag[0], w = 400 + 2 * OX, hw = ART.pkWindK(this, t);   // the sea of clouds below the edge, pushed back by a roar, swirled by a hurricane
       c.fillStyle = 'rgba(240,236,255,.92)'; c.fillRect(-OX, 175, w, 5);
-      for(let i = 0, n = Math.ceil((w + 80) / 40); i < n; i++){ const x0 = ((i * 40 + t * 4) % (w + 80)) - 40 - OX, x = x0 + (x0 < cx ? -1 : 1) * push * 30; c.fillStyle = 'rgba(240,236,255,.92)'; ART.disc(c, x, 176, 26, 6); c.fillStyle = '#ffffff'; ART.disc(c, x - 6, 173, 12, 3); }
+      for(let i = 0, n = Math.ceil((w + 80) / 40); i < n; i++){ const x0 = ((i * 40 + t * 4) % (w + 80)) - 40 - OX, x = x0 + (x0 < cx ? -1 : 1) * push * 30 + hw * Math.sin(t * 2.6 + i * 1.3) * 16 * Math.exp(-(((x0 - cx) / 160) ** 2)); c.fillStyle = 'rgba(240,236,255,.92)'; ART.disc(c, x, 176, 26, 6); c.fillStyle = '#ffffff'; ART.disc(c, x - 6, 173, 12, 3); }
       ART.pkAnim(c, t, this.roar, OX, this); },
     items(t){ return ART.pkItems(t, this.roar, this); },   // a roar makes the braziers' blue flames burst up
     lights(t){ return ART.pkLights(t, this.roar, this); },
@@ -7836,7 +7935,7 @@ const SCENERY = {
   // one at a time. A boulder the derrick or a Dragon moves stays where it's put for a while, then slides home.
   quarry: planScene({key: 'quarry', sky: '#7a4a34', yMin: 106, yMax: 172, sleep: .1,
     get boulders(){ return spreadPts([[60, 142, 10], [250, 116, 11], [344, 158, 10]]); }, get blocks(){ return ART.qkBlocks(); }, ridges: [], Q: qkState(), qa: {}, M: null,
-    activities: [ACT.tunnel, ACT.qaForge, ACT.qaDust, ACT.qaSaw, ACT.qaBrace, ACT.qaWedge, ACT.qaChop, ACT.qaEtch, ACT.qaGust, ACT.qaCrane, ACT.qaScout, ACT.qaSlide, ACT.qaHaunt, ACT.qaRoll, ACT.qaPolish],
+    activities: [ACT.tunnel, ACT.qaForge, ACT.qaDust, ACT.qaSaw, ACT.qaBrace, ACT.qaWedge, ACT.qaChop, ACT.qaEtch, ACT.qaGust, ACT.qaCrane, ACT.qaScout, ACT.qaSlide, ACT.qaHaunt, ACT.qaRoll, ACT.qaPolish, ACT.qaShove],
     bAt(i){ const b = this.boulders[i], v = this.Q.mv[i]; return v ? [v.x, v.y, b[2]] : b; },   // where boulder i is now
     // (a Pokémon already standing inside something an activity just put down may walk back out)
     okPx(x, y, m){ if(m.under) return true; const inside = (bx, by, rx, ry) => m.x != null && inE(m.x * 1.5, m.y * 1.5, bx, by, rx, ry);
@@ -7891,6 +7990,17 @@ const rainPuddles = S => S.puddles.map(([x, y, w]) => [x * 1.5, y * 1.5, w * 1.5
 // the whole canvas, a point part way along a path, and where the setting sun sits (canvas px)
 const tSm = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }, tLerp = (a, b, k) => a + (b - a) * k;
 const softPx = (c, x, y, rx, ry, col, a) => { if(a <= 0 || rx <= 0) return; const g = c.createRadialGradient(x, y, 0, x, y, rx); g.addColorStop(0, `rgba(${col},${Math.min(1, a)})`); g.addColorStop(1, `rgba(${col},0)`); c.save(); c.translate(x, y); c.scale(1, ry / rx); c.translate(-x, -y); c.fillStyle = g; c.fillRect(x - rx, y - rx, 2 * rx, 2 * rx); c.restore(); };
+// a Water type's small rain cloud (canvas px): the cloud over x at yC (cl: how gathered, 0 to 1) and a heavy shower
+// from it down to yG (rn: how hard it rains, 0 to 1), with drops splashing where they land; w: the cloud's half-width
+function skyRainPx(c, x, yC, yG, t, cl, rn, w = 22){ const H = ART.hash;
+  if(rn > 0){ const n = Math.round(46 * w / 22);
+    for(let j = 0; j < n; j++){ const u = (t * 2.4 + H(j, 5)) % 1, xx = x + (H(j, 6) - .5) * w * 1.5 - u * 3, yy = yC + 3 + u * (yG - yC - 3); c.fillStyle = `rgba(${j % 4 ? '170,200,235' : '225,240,255'},${(.85 * rn).toFixed(2)})`; c.fillRect(Math.round(xx), Math.round(yy), 1, 3); }
+    for(let j = 0; j < 10; j++){ const p = (t * 3.2 + j / 10) % 1, x0 = x + (H(j, 8) - .5) * w * 1.3; c.fillStyle = `rgba(220,238,255,${(rn * (1 - p)).toFixed(2)})`;
+      c.fillRect(Math.round(x0 - p * 4), Math.round(yG - Math.sin(p * Math.PI) * 4), 1, 1); c.fillRect(Math.round(x0 + p * 4), Math.round(yG - Math.sin(p * Math.PI) * 4), 1, 1); } }
+  if(cl > 0){ softPx(c, x, yC, w * 1.7, w * .55, '50,56,70', .45 * cl);
+    for(let k = -2; k <= 2; k++){ const r = w * (.42 - Math.abs(k) * .06) * (.6 + .4 * cl), dx = k * w * .34 + Math.sin(t * .8 + k) * 1.2, dy = Math.abs(k) * 2 + Math.sin(t * 1.1 + k * 2) * .6;
+      c.globalAlpha = cl; c.fillStyle = '#4a5060'; ART.disc(c, x + dx, yC + dy, r, r * .55); c.fillStyle = '#6a7284'; ART.disc(c, x + dx - r * .2, yC + dy - r * .2, r * .6, r * .3); }
+    c.globalAlpha = 1; } }
 const ringPx = (c, x, y, r, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.stroke(); };
 const fillAll = (c, col) => { c.fillStyle = col; c.fillRect(-OX - 2, -OY - 2, CW + 4, CH + 4); };
 const tPath = (pts, u) => { const seg = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1])); let s = Math.max(0, Math.min(1, u)) * seg.reduce((a, b) => a + b, 0);
@@ -8207,14 +8317,16 @@ const TACT = {
         // everyone on the sand near the water runs back from it (the Dragon type too)
         SCENE.mons.filter(q => q !== m && taskFree(q) && !q.seaOnly && q.y < 103).forEach(q => { const w = {watch: true}; for(let k = 0; k < 4; k++){ const p = {x: q.x + rand(-6, 6), y: rand(104, 113)}; if(S.ok(p.x, p.y, q) && sendTo(q, p, w)){ st.watch.push([q, w]); break; } } });
         for(let k = 0; k < 4; k++){ const p = {x: m.x + rand(-6, 6), y: rand(104, 113)}; if(S.ok(p.x, p.y, m) && sendTo(m, p, st)) break; }
+        if(m.task !== st){ m.task = st; holdAct(m, 'Idle'); }   // no way back: a failed walk clears its task, and the wave must still crash
         return true; }
-      if(st.stage === 'rise'){ if(t < R.at + 2.2) return true; st.stage = 'crash'; st.at = t; R.crash = t; pkShake(3, 500); holdAct(m, 'Idle');
+      if(st.stage === 'rise'){ if(t < R.at + 2.2) return true; st.stage = 'crash'; st.at = t; R.crash = t; pkShake(3, 500); if(m.act.kind !== 'walk') holdAct(m, 'Idle');
         [S.tobj.castle, S.tobj.pool].forEach(o => { if(o && !o.gone) o.gone = t; });
         for(let k = 0, n = Math.round(50 * CW / 400); k < n; k++) addFx({col: k % 3 ? '#f0f8ff' : '#bfe6fa', x: rand(-OX, 400 + OX), y: 104, vx: rand(-15, 15), vy: rand(-120, -60), g: 180, size: 2, life: 1.1});
         return true; }
       if(a > 1.8 && st.watch.length){ st.watch.forEach(([q, w]) => { if(q.task === w) releaseTask(q); }); st.watch = []; }
       return a < 2.4; },
-    stop(S, st){ st.watch.forEach(([q, w]) => { if(q.task === w) releaseTask(q); }); },
+    // (cut short before the crash, the wave crashes anyway, so it never stays up)
+    stop(S, st, t){ st.watch.forEach(([q, w]) => { if(q.task === w) releaseTask(q); }); const R = S.tobj.rogue; if(R && !R.crash) R.crash = Math.max(t, R.at); },
     every(S, t){ const R = S.tobj.rogue; if(R && R.crash && t - R.crash > 11) S.tobj.rogue = null; },
     under(S, c, t){ const R = S.tobj.rogue; if(!R) return; const x0 = -OX - 2, x1 = 402 + OX;
       if(!R.crash){ if(t < R.at) return; const u = tSm((t - R.at) / 2.2), crest = 76 + 24 * u, h = 3 + 33 * u, tp = x => crest - h * (.78 + .22 * Math.sin(x * .03 + t * 3));
@@ -8592,21 +8704,21 @@ const TACT = {
       (S.tobj.quakes || []).forEach(o => { const e = (t - o.at) / 1.2; if(e < 0) return; c.strokeStyle = `rgba(255,200,150,${(.6 * (1 - e)).toFixed(2)})`; c.lineWidth = 1.4; c.beginPath(); c.ellipse(o.x, o.y, 6 + e * (o.big ? 110 : 50), 2 + e * (o.big ? 26 : 12), 0, 0, 7); c.stroke(); });
       const a = S.tobj.ventAt ? 1 - (t - S.tobj.ventAt) / 1.5 : 0; if(a > 0) S.vents.forEach(([x, y]) => softBlob(c, x, y - 6, 12, 8, '255,200,90', a)); },
     glows(S, t){ const a = S.tobj.ventAt ? 1 - (t - S.tobj.ventAt) / 1.5 : 0; return a > 0 ? S.vents.map(([x, y]) => [x, y - 10, 40, '255,140,50', .6 * a]) : []; }},
-  // Water (Volcano): sprays the edge of a lava pool; it hisses into steam and a crust of black rock forms, then slowly heats up and melts again
+  // Water (Volcano): calls a small rain cloud over the edge of a lava pool and a shower pours onto it; it hisses into steam and a crust of black rock forms, then slowly heats up and melts again
   cool: {id: 'cool', type: 'Water',
     start(S, m, t){ for(let k = 0; k < 16; k++){ const [px, py, rx, ry] = S.pools[Math.floor(Math.random() * S.pools.length)], a = rand(0, Math.PI * 2), st = {m, stage: 'go', q: [(px + Math.cos(a) * rx * .7) * 1.5, (py + Math.sin(a) * ry * .7) * 1.5]};
         if(goPx(m, (px + Math.cos(a) * (rx + 7)) * 1.5, (py + Math.sin(a) * (ry + 5)) * 1.5, st)) return st; } return null; },
     step(S, st, t){ const m = st.m, [qx, qy] = st.q;
-      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'spray'; st.at = t; faceX(m, qx / 1.5); holdAct(m, animOf(m, ['Shoot', 'Attack'])); return true; }
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'rain'; st.at = t; faceX(m, qx / 1.5); holdAct(m, animOf(m, ['Charge', 'Pose', 'Shoot'])); S.tobj.coolRain = {x: qx, y: qy, at: t}; return true; }
       const e = t - st.at;
-      if(e < 1.6){ const o = mouthOf(m, Math.sign(qx - m.x * 1.5) || 1); for(let i = 0; i < 2; i++){ const T = rand(.3, .4); addFx({col: i ? '#a8d4ff' : '#e8f4ff', x: o.x, y: o.y, vx: (qx - o.x) / T + rand(-6, 6), vy: (qy - o.y) / T - 60 * T, g: 120, life: T, size: 1}); } }
-      if(e > .4 && !st.done){ st.done = true; S.tobj.cooled = [...(S.tobj.cooled || []), {x: qx, y: qy, at: t}].slice(-4); }
-      return e < 2.4; },
+      if(e > 1.0 && !st.done){ st.done = true; S.tobj.cooled = [...(S.tobj.cooled || []), {x: qx, y: qy, at: t}].slice(-4); }
+      return e < 2.8; },
     every(S, t){ S.tobj.cooled = (S.tobj.cooled || []).filter(o => t - o.at < 22); },
     under(S, c, t){ (S.tobj.cooled || []).forEach(o => { const e = t - o.at, heat = Math.max(0, (e - 8) / 14); c.globalAlpha = fadeIO(t, o.at, 22, 4);
       c.fillStyle = heat > .5 ? LAVA_COLS[0] : '#1e1416'; c.beginPath(); c.ellipse(o.x, o.y, 13, 4.5, 0, 0, 7); c.fill(); c.strokeStyle = heat > .3 ? LAVA_COLS[2] : LAVA_COLS[1]; c.lineWidth = .9;
       for(let i = 0; i < 5; i++){ const a = i * 1.3 + o.at; c.beginPath(); c.moveTo(o.x + Math.cos(a) * 3, o.y + Math.sin(a)); c.lineTo(o.x + Math.cos(a) * 11, o.y + Math.sin(a) * 3.6); c.stroke(); } c.globalAlpha = 1; }); },
-    over(S, c, t){ (S.tobj.cooled || []).forEach(o => { const e = t - o.at; if(e > 3.5) return; for(let i = 0; i < 5; i++){ const p = (e * .6 + i / 5) % 1; softBlob(c, o.x + (i - 2) * 4 + p * 4, o.y - 3 - p * 26, 4 + p * 9, 3 + p * 7, '236,232,240', .5 * Math.sin(p * Math.PI) * Math.min(1, (3.5 - e) / 1.5)); } }); }},
+    over(S, c, t){ const R = S.tobj.coolRain; if(R){ const e = t - R.at; if(e > 3) S.tobj.coolRain = null; else skyRainPx(c, R.x, R.y - 62, R.y, t, tSm(e / .6) * (1 - tSm((e - 1.8) / .9)), tSm((e - .5) / .3) * (1 - tSm((e - 1.6) / .4)), 18); }
+      (S.tobj.cooled || []).forEach(o => { const e = t - o.at; if(e > 3.5) return; for(let i = 0; i < 5; i++){ const p = (e * .6 + i / 5) % 1; softBlob(c, o.x + (i - 2) * 4 + p * 4, o.y - 3 - p * 26, 4 + p * 9, 3 + p * 7, '236,232,240', .5 * Math.sin(p * Math.PI) * Math.min(1, (3.5 - e) / 1.5)); } }); }},
   // ----- more Volcano type activities (from the Volcano type mockups). Each walks its Pokémon to a spot (or starts where
   // it stands) and keeps its state in S.tobj; a = seconds since it began. Some play on after the Pokémon is let go -----
   // Rock (Volcano): stomps; a glowing crack runs out and a red-hot basalt pillar bursts up out of the ground, then at once
@@ -9615,16 +9727,14 @@ const TACT = {
       for(let i = 0; i < 10; i++) S.splats.push({x: px + rand(-20, 20), y: py + rand(-4, 4), at: t});
       SCENE.mons.forEach(q => { if(q !== m && taskFree(q) && Math.hypot(q.x - px, q.y - py) < 31) setAct(q, {kind: 'hop', anim: 'Hop', ms: 900}); });
       return false; }},
-  // Water (Camp): sprays an arc of water into the campfire's edge; the fire hisses and dips low, a cloud of steam
+  // Water (Camp): calls a small rain cloud over the campfire and a shower pours into it; the fire hisses and dips low, a cloud of steam
   // billows up and rolls out into the mist, then the fire slowly builds back up
-  cpDouse: cpAct({id: 'cpDouse', type: 'Water', anims: ['Shoot', 'Attack', 'Charge'], leave: 3.8, life: 7.8,
+  cpDouse: cpAct({id: 'cpDouse', type: 'Water', anims: ['Charge', 'Pose', 'Shoot'], leave: 3.8, life: 7.8,
     spots(S, m){ const [fx, fy] = S.geo.fire, sd = m.x * 1.5 < fx ? -1 : 1; return [[fx + sd * 28, fy + 7], [fx - sd * 28, fy + 7]]; },
     face(S){ return S.geo.fire[0]; },
     mod(S, V, T, M){ M.fire *= 1 - .58 * tSm(cpEnv(T, 2, 2.8, 4.6, 7)); },
     over(S, c, t){ const V = S.qa.cpDouse; if(!V) return; const T = t - V.T0, [fx, fy] = S.geo.fire, sd = Math.sign(V.x - fx) || 1, sp2 = cpEnv(T, 1.6, 1.8, 2.8, 3.1), tx = fx + sd * 11, ty = fy - 4;
-      if(sp2 > 0 && V.m.ready){ const o = mouthOf(V.m, -sd);
-        for(let i = 0; i < 22; i++){ const p = (t * 2.4 + i / 22) % 1, x = tLerp(o.x, tx, p), y = tLerp(o.y, ty, p) - Math.sin(p * Math.PI) * 13 + (cvHash(i, 3) - .5) * 1.5; cpDot(c, x, y, '150,200,255', .9 * sp2, 1.4); cpGlow(c, x, y, 3, '120,170,255', .25 * sp2); }
-        for(let i = 0; i < 4; i++) cpSoft(c, tx + (cvHash(i, Math.floor(t * 12)) - .5) * 6, ty - 1, 3, 1.4, '200,230,255', .5 * sp2); }
+      const cl = cpEnv(T, 1.1, 1.7, 3.0, 3.7); if(cl > 0) skyRainPx(c, fx, fy - 56, fy - 4, t, cl, sp2, 20);
       for(let i = 0; i < 18; i++){ const age = T - 2 - i * .22; if(age <= 0 || age > 5.5) continue;   // steam: up, then out into the mist
         const up = Math.min(age, 2.2) * 12 + Math.max(0, age - 2.2) * 2, drift = age * (6 + cvHash(i, 5) * 8) * (cvHash(i, 6) < .5 ? -1 : 1) * (age > 1.6 ? 1.6 : 1), r = 4 + age * 5.5;
         cpSoft(c, fx + (cvHash(i, 7) - .5) * 12 + drift, fy - 8 - up, r, r * (age > 2 ? .45 : .8), '215,224,238', .42 * Math.min(1, age * 2) * (1 - age / 5.5)); }
