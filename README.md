@@ -483,14 +483,14 @@ it shows a random team in a random scene; changing one keeps the other.
 
 | Scene | What's there |
 |---|---|
-| Forest | A mossy, open glade in deep old-growth woods: tall mossy trunks with roots ring the clearing, the canopy opens over the middle and wide shafts of sun fall through it, with dappled light, ferns, a fallen log, a hollow stump, a few small red mushrooms, motes and falling leaves |
+| Forest | A mossy, open glade in deep old-growth woods: tall mossy trunks with roots ring the clearing, the canopy opens over the middle and wide shafts of sun fall through it, with dappled light, ferns, a fallen log, a hollow stump, motes and falling leaves |
 | Beach | Rolling waves, a palm tree with coconuts, towel, bucket, shells and starfish, plus a beach ball |
 | Hills | A big sun behind layered hills, a windmill, a fence line, birds flying home and swaying grass |
 | Camp | A deep hollow in tall, dark pine woods at night: a small moon high on the left, two rows of pines with moonlit edges, a thin mist drifting over the grass, fireflies, a pine standing in the clearing (more on wide screens), giant pines framing both sides, and a campfire that never goes out, with its stone ring and woodpile |
 | Snow | A frozen lake at night under teal curtains of northern lights: dark mountains run down to the snowfield, the big lake in the bottom left mirrors the lights, stars twinkle, frosted pines (snow on their tips) drop clumps of snow, a dark brown rail fence runs along the back right, a snowman in a red scarf and black hat stands on the right bank, and snow falls over it all, plus the little snowmen the Pokémon build |
 | Cave | A crystal cave that fades slowly between cool blue and a mossy mint-mushroom cave, with glowing cracks in the roof, a few stalactites, clumps of glowing mushrooms and a dripping pool |
 | Volcano | A night eruption: lava bombs from the crater and three vents, two lava pools and clusters of basalt columns. Every 12 to 18 seconds the cone erupts: the scene shakes, lava bombs arc down and land glowing, lava runs down the cone and everyone hops |
-| Pond | A woodland pond in a thunderstorm: dark clouds, heavy slanted rain and lightning flickering in the clouds, a wooden shelter whose gutter pours rainwater, two lit lamp posts, and puddles and rain rings |
+| Pond | A woodland pond in a thunderstorm: dark clouds, heavy slanted rain and lightning flickering in the clouds, a wooden shelter whose gutter pours rainwater, two lit lamp posts, and puddles and rain rings (no mushrooms) |
 | Arena | An evening dojo: dusk through high paper windows, a raised tatami ring, a crowd in silhouette on two balconies, camera flashes, paper lanterns, banners, braziers, a big drum, a weapon rack and wooden board stands |
 | Graveyard | A churchyard on a foggy full-moon night: a dirt path winds in through the gate past a weeping willow, an old well and two bare trees, between gravestones and lanterns; a ruined chapel stands on the hill behind, fog rolls between the stones and two will-o'-wisps wander |
 | Peak | A stormy old battlefield on a summit above a sea of clouds: broken columns round a deep pit (its far wall drops in rock ledges and cracks into a black void, with mist part way down, faint blue sparks rising, a dim glow pulsing far below and pebbles now and then falling off the rim), an island dais on a causeway, a dragon pillar and two blue flames in iron braziers, more blue fires (braziers by both stairways, torches on four columns, two stone fire pits and a beacon on each spire), under four carved rock spires (a ruined watchtower, a stairway, a dragon head and claw marks), with a half-buried dragon skull, spears, shields, a war standard, mist and wind |
@@ -516,7 +516,7 @@ it shows a random team in a random scene; changing one keeps the other.
   oldest melts away.
 - **Beach activity:** every 20 to 30 seconds two Pokémon on the sand bat a beach ball back and forth six times, each playing its
   attack animation, then one misses and the ball bounces away.
-- **Cave activity:** every 8 to 12 seconds a Dragon, Steel or Normal type taps at a crystal
+- **Cave activity:** every 8 to 12 seconds a Dragon or Normal type taps at a crystal
   cluster. Chips fly, it flares and the other crystals flare after it in a
   ripple, dust falls from the roof, and two glowing shards drop to the floor
   and glimmer for 20 seconds (eight at most).
@@ -526,7 +526,8 @@ it shows a random team in a random scene; changing one keeps the other.
   other; where the jets meet they flare into a burst of sparks, then both hop
   back.
 - **Volcano type activities:** a Ground type stomps three times, sending shock
-  rings across the ground, then every vent blasts lava into the air and
+  rings across the ground and cracking it a little more at each stomp (thin
+  cracks that glow, cool and fade after a few seconds), then every vent blasts lava into the air and
   everyone hops. A Water type sprays the edge of a lava pool: it hisses into
   steam and a crust of black rock forms, which slowly heats up and melts away
   over about 20 seconds. A Rock type stomps: a glowing crack runs out and a
@@ -608,19 +609,23 @@ it shows a random team in a random scene; changing one keeps the other.
   activities` block of the template's script (`TACT`), wired in by
   `addTypeActs`.
   - **Forest:** a Grass type plants a sapling that grows into a small tree
-    (two at most); a Fighting type kicks one of the big trunks, raining
-    leaves and a berry; a Dark type hides in a trunk's shadow with only its
-    eyes showing while the others search, then leaps out beside one of them.
+    (two at most); a Fighting type kicks one of the big trunks: the tree
+    shakes hard (most at the top), leaves and a berry rain down, and a dead
+    branch breaks off high up, falls and snaps in three pieces on the ground,
+    which lie there for 5 seconds and then fade; a Dark type hops into the
+    hollow stump with only its red eyes peeking out of the hollow while the
+    others search, then leaps out beside one of them.
     In the Forest a Bug type only spins webs and a Grass type only plants saplings.
     A Normal type climbs a trunk into the canopy, peeks out of
     a leaf clump and looks round, then drops down in a shower of leaves; a
     Psychic type floats up while leaves and pebbles circle it; a Fairy type
     dances a ring of glowing toadstools up out of the moss, which sink away a
-    few seconds later; a Poison type bumps a red mushroom into a purple puff
-    of spores that makes the others sneeze and back off; a Ghost type calls
+    few seconds later; a Poison type bumps a fern, which shakes out a purple
+    puff of spores that makes the others sneeze and back off; a Ghost type calls
     blue wisps out of the hollow stump to circle it and visit the others; a
-    Water type sprays the canopy so drops patter down, the mushrooms bob and
-    a small rainbow shows in the sun.
+    Water type sprays the canopy so drops patter down and everyone hops (the
+    Water type hops a little longer than the rest). There are no red
+    mushrooms in the Forest.
   - **Beach:** a Normal type draws a heart, star or spiral in the sand; an
     Ice type carves an ice sculpture that melts away. A Psychic type glows
     pink and the tide pulls back, leaving wet sand with glinting shells; two
@@ -682,7 +687,8 @@ it shows a random team in a random scene; changing one keeps the other.
   - **Cave:** every type but Normal, Flying, Grass and Dark has an
     activity (Normal types tap crystals too), and they take turns (one at a time). None of them moves or
     startles the other Pokémon.
-    - **Dragon / Steel / Normal:** taps at a crystal (see Cave activity above).
+    - **Dragon / Normal:** taps at a crystal (see Cave activity above). Steel
+      types only do the Echo.
     - **Electric:** charges a crystal and a bolt leaps from crystal to
       crystal: the cave flashes, the roof cracks flicker and the crystals
       crackle.
@@ -693,8 +699,8 @@ it shows a random team in a random scene; changing one keeps the other.
       down the walls. A crack runs across the floor from its feet, and
       crystal shards jut up along it, then sink back.
     - **Water (Pool Dive):** hops into the pool. Ripples spread wide, the
-      shimmer grows, droplets arc up in the crystal light and a rainbow forms
-      across the roof. It surfaces and hops back out, dripping.
+      shimmer grows and droplets arc up in the crystal light (no rainbow). It
+      surfaces and hops back out, dripping.
     - **Fire (Forge):** breathes fire onto a crystal. It glows white-hot,
       then pulses red, heat shimmers above it, the mushrooms nearby shrink
       back and lean away, and the cave turns warm until it cools.
@@ -744,14 +750,34 @@ it shows a random team in a random scene; changing one keeps the other.
     fall and shatter. A Ground, Rock or Steel type stomps three times at the lakeshore: the
     view shakes, cracks shoot across the ice, any Ice type skating there spins,
     and the cracks frost over.
-  - **Pond:** a Grass type raises a big leaf and a friend (any type but
-    Grass) runs to shelter under it: the leaf widens over them both and rain pours off
-    its edge. An Electric type calls down lightning: the scene flashes and
+  - **Pond:** a Grass type raises a big leaf (its own type activity) and a
+    friend (any type but Grass) runs to shelter under it: the leaf widens over
+    them both and rain pours off its edge. An Electric type calls down lightning: the scene flashes and
     shakes, the water lights up, the lamps flicker then burn brighter and
     everyone jumps. An Ice type freezes a puddle and slides across it (others
     spin on it); the rain round it turns to snow and frost is left on the
     grass. A Ground type rolls in a mud bath and comes out spotted; mud
-    spatters the ground and anyone close.
+    spatters the ground and anyone close. A Fire type stands in the shelter
+    and glows warm: the rain blowing in round the shelter turns to steam
+    (nobody else is involved). A Flying type flies a loop up into the storm
+    and the rain whirls round after it; as it lands a gust blows the rain flat
+    to one side and ruffles the pond. A Bug type calls fireflies out from under
+    the shelter roof to swarm a lamp; a lightning flash scatters them, then
+    they drift back. A Poison type drips into a puddle, which turns violet and
+    bubbles until the rain washes it clear (nobody freezes it or rolls in it
+    meanwhile). A Psychic type holds the rain still in a dome over itself: the
+    caught drops hang and glow, then all fall at once. A Rock type stamps and a
+    line of stepping stones rises across the pond (more on wide screens); it
+    hops over them to the far bank and walks off at once, and the stones sink
+    behind it. A Steel type draws a lightning strike down onto itself: it
+    glows white-hot, sparks run over it and across the wet ground to a puddle,
+    and the rain hisses off it. A Ghost type looks into the pond from the far
+    bank; its reflection moves out of step, waves, then drifts off across the
+    water and fades. A Dark type snuffs the nearer lamp and puts out the far
+    one with a shadow ball; in the dark only eyes glow (its own red), until a
+    lightning flash lights the lamps again. A Fighting type punches a shelter
+    post three times from under the eaves; the roof drops all its water on it
+    alone, and it shakes itself dry and drips for a while.
   - **Arena:** the board stands are permanent scenery at fixed positions.
     A Fighting type chops through one of the board stands. Broken boards stay
     broken, two stands at most: when a third is broken, the first one is
@@ -875,8 +901,8 @@ it shows a random team in a random scene; changing one keeps the other.
   pit, spin twice round it, then fly back to their places and the flames
   light again. A Bug type
   weaves a web path across the pit beside the causeway from whichever rim it
-  stands on, walks over it to the other rim and stays there, then the web
-  drops into the pit. Another Bug type activity: many glowing fireflies fly
+  stands on, walks over it to the other rim and is free to wander off at once
+  (like every crosser), while the web drops into the pit behind it. Another Bug type activity: many glowing fireflies fly
   up from the bottom of the pit round it, then fade. A
   Psychic type stands at the near rim
   with glowing eyes while bright rings of pink light sink down the pit wall,

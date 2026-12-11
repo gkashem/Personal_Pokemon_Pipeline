@@ -4077,24 +4077,24 @@ const cpShake = (amp, ms) => { if(MOTION_ON && sceneCanvas.animate) sceneCanvas.
 // ----- forest kit (the Forest scene) -----
 // A mossy clearing in deep green old-growth by day, in canvas px: three layers of trunks fading into a green haze,
 // a soft leafy canopy that opens over the middle, tall old trunks round the back, shafts of sun slanting down,
-// a fallen mossy log, a hollow stump, ferns and a few red mushrooms. Two of the back trunks have a branch ending
+// a fallen mossy log, a hollow stump and ferns. Two of the back trunks have a branch ending
 // in a leaf clump that a climber can peek out of.
 const FS = {sky: ['#f4fbe4', '#d9efc4', '#b4dcaa', '#93c69a'], far: ['#a9cfb0', '#86b594', '#669c78'], mist: '200,230,205', bark: '#6e5440', barkBack: '#5f5a44', moss: '122,164,66',
   ground: ['#6a9845', '#56853a', '#446f2e', '#2f5523'], canopy: ['#1e4a24', '#2f6c2e', '#58933c'], fleck: '#a6d46a', grass: '134,184,90', rays: '255,246,205', dapple: '255,240,190',
   fern: ['#2f6a2c', '#5c9a3e'], cap: '#d9503e', leaves: ['#6aa83e', '#9ccc52', '#d0b84a', '#4f8f34'], gt: 104};
 const fsRng = seed => { let s = Math.abs(Math.round(seed)) * 9301 + 49297; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
-// where everything is: the props spread out on wide screens (more trunks, ferns and mushrooms on the widest); worked out once per canvas size
+// where everything is: the props spread out on wide screens (more trunks and ferns on the widest); worked out once per canvas size
 let FS_GEO = null, FS_KEY = '';
 function fsGeo(){ const key = OX + ':' + K; if(FS_KEY === key) return FS_GEO; FS_KEY = key;
   const backs = spreadPts([[62, 120, 16], [132, 118, 22], [268, 118, 20], [338, 120, 15]], [[520, -50, 119, 17], [520, 450, 119, 18], [640, -125, 120, 14], [640, 525, 120, 15]]).map(([x, foot, w]) => ({x, foot, w}));
   const climbs = [[backs[1], 1], [backs[2], -1]].map(([T, side], i) => ({i, side, x: T.x, edge: T.x + side * T.w * .42, peek: [T.x + side * 46, 36], stand: [T.x + side * (T.w / 2 + 12), 127], br: [T.x + side * T.w * .4, 48]}));
   const lc = sp(89), log = {x0: lc - 39, x1: lc + 39, y: 146, r: 7}, stump = [sp(306), 136, 13];
   const ferns = spreadPts([[212, 126, 8], [44, 160, 10]], [[560, 468, 138, 9], [560, -62, 150, 10]]);
-  const shrooms = spreadPts([[156, 154, 1], [236, 172, 2], [352, 152, 1], [96, 170, 1]], [[600, 482, 164, 2], [600, -76, 160, 1]]);
+  const shrooms = [];   // (no red mushrooms any more)
   const rays = spreadPts([[124, 30, .15], [70, 12, .08], [180, 16, .1]], [[560, 330, 14, .08], [640, -40, 12, .07]]);
   const webs = [[backs[0].x + backs[0].w / 2 + 19, 80, -1, backs[0].x], [backs[3].x - backs[3].w / 2 - 19, 80, 1, backs[3].x]];   // [x, y, side the trunk is on, trunk x]
   const blocks = [[(log.x0 + log.x1) / 2 + 3, log.y - 3, (log.x1 - log.x0) / 2 + 6, 6], [stump[0], stump[1], stump[2] + 5, 6], ...ferns.map(([x, y, s]) => [x, y, s * .9, 4]), ...shrooms.map(([x, y]) => [x, y, 5, 2.5])];
-  return FS_GEO = {backs, climbs, log, stump, hollow: [stump[0], stump[1] - 14.3], ferns, shrooms, rays, webs, blocks, gap: [sp(160), sp(250)], rainbow: [sp(214), 140, 24]}; }
+  return FS_GEO = {backs, climbs, log, stump, hollow: [stump[0], stump[1] - 14.3], ferns, shrooms, rays, webs, blocks, gap: [sp(160), sp(250)]}; }
 // a smooth trunk lit from the left, with bark grooves, a flared foot and moss creeping up from the ground
 function fsTrunk(c, x, y0, foot, w, col, moss = 0, fl = .5){
   const path = () => { c.beginPath(); c.moveTo(x - w * .42, y0); c.bezierCurveTo(x - w * .46, foot - w * 1.4, x - w * .5, foot - w * .5, x - w * (.5 + fl), foot); c.lineTo(x + w * (.5 + fl), foot); c.bezierCurveTo(x + w * .5, foot - w * .5, x + w * .46, foot - w * 1.4, x + w * .42, y0); c.closePath(); };
@@ -5578,12 +5578,11 @@ const cvShard = (c, x, y, h, col) => { if(h <= .3) return; [[-2.5, .75, -.25], [
   g.addColorStop(0, shadeHex(col, 1.3)); g.addColorStop(1, shadeHex(col, .6)); c.fillStyle = g; c.beginPath(); c.moveTo(bx - 2, y); c.lineTo(bx + lean * hh, y - hh); c.lineTo(bx + 2, y); c.closePath(); c.fill(); }); };
 const cvStar = (c, x, y, r, rgb, a) => { if(a <= 0) return; c.fillStyle = `rgba(${rgb},${Math.min(1, a).toFixed(2)})`; c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r * .22, y - r * .22); c.lineTo(x + r, y); c.lineTo(x + r * .22, y + r * .22);
   c.lineTo(x, y + r); c.lineTo(x - r * .22, y + r * .22); c.lineTo(x - r, y); c.lineTo(x - r * .22, y - r * .22); c.closePath(); c.fill(); };
-const CV_RAINBOW = ['255,90,90', '255,170,70', '255,240,110', '110,255,140', '90,180,255', '160,110,255'];
 // the shared activities
 const ACT = {
-  // Dragon (Cave): taps at a crystal; chips fly, it flares and the others flare after it in a ripple,
+  // Dragon or Normal (Cave): taps at a crystal; chips fly, it flares and the others flare after it in a ripple,
   // dust falls from the roof, and two glowing shards drop to the floor
-  caveMine: {id: 'caveMine', who: m => hasType(m, 'Dragon') || hasType(m, 'Steel') || hasType(m, 'Normal'),
+  caveMine: {id: 'caveMine', who: m => hasType(m, 'Dragon') || hasType(m, 'Normal'),
     start(S, m, t){ for(const i of S.crystals.map((c, i) => i).sort(() => Math.random() - .5)){ const [cx, cy] = S.crystals[i], sx = Math.random() < .5 ? 1 : -1, st = {m, i, sx, stage: 'go'}; if(goPx(m, cx + sx * 18, cy + 1, st)) return st; } return null; },
     step(S, st, t){ const m = st.m, [cx, cy] = S.crystals[st.i];
       if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'tap'; st.at = t; st.beat = -1; faceX(m, cx / 1.5); holdAct(m, animOf(m, ['Strike', 'Attack'])); return true; }
@@ -5650,8 +5649,8 @@ const ACT = {
       if(e < 1.8) for(let k = 0; k < 6; k++){ const W = 400 + 2 * OX, y0 = 36 + cvHash(k, si + 50) * 48, fl = 100 + cvHash(k, si + 3) * 6, x = -OX + cvHash(si, k + 50) * W + (cvHash(k, si + 60) - .5) * 24 * e;
         let y = y0 + 70 * e * e; if(y > fl) y = fl - Math.abs(Math.sin(e * 14)) * 2 * Math.max(0, 1 - e);
         c.fillStyle = `rgba(84,96,132,${(1 - tSm((e - 1.2) / .6)).toFixed(2)})`; ART.disc(c, x, y, 1.6 + cvHash(k, si), 1.2); } }); }},
-  // Water (Cave): hops into the pool; ripples spread wide, the shimmer grows, droplets arc up in the crystal light and a
-  // rainbow forms across the roof; it surfaces and hops back out, dripping
+  // Water (Cave): hops into the pool; ripples spread wide, the shimmer grows, droplets arc up in the crystal light; it
+  // surfaces and hops back out, dripping
   cvDive: {id: 'cvDive', type: 'Water',
     start(S, m, t){ return cvPoolSide(S, m, t, 14, -2); },
     step(S, st, t){ const m = st.m, [px, py] = S.geo.pool, p = st.p;
@@ -5676,7 +5675,7 @@ const ACT = {
       if(e >= 0 && e < 1.2) for(let k = 0; k < 18; k++){ const a = cvHash(k, 3) * 6.283, sp0 = 20 + cvHash(k, 4) * 45, x = px + Math.cos(a) * sp0 * e * .8, y = py - 2 - (55 + cvHash(k, 5) * 75) * e + 110 * e * e;
         if(y > py + 2 && e > .2) continue; const col = rgbOf(S.cryCol(k % n, t)), al = 1 - e / 1.2; c.fillStyle = `rgba(${col},${(.9 * al).toFixed(2)})`; ART.disc(c, x, y, 1.2, 1.8); ART.glow(c, x, y, 6, col, .5 * al); }
       if(T > 5.2 && T < 7.0){ const m = V.m, X = m.x * 1.5, Y = (m.y - m.z) * 1.5 - tallOf(m) * .4; for(let k = 0; k < 3; k++){ const q = ((T - 5.2) * 1.6 + k * .33) % 1; c.fillStyle = `rgba(170,220,255,${(.8 * (1 - q)).toFixed(2)})`; c.fillRect(Math.round(X - 5 + k * 5), Math.round(Y + q * tallOf(m) * .4), 1, 2); } }
-      const rb = qaEnv(T, 2.4, 3.0, 4.4, 5.2); if(rb > 0){ c.globalCompositeOperation = 'lighter'; CV_RAINBOW.forEach((col, i) => { c.strokeStyle = `rgba(${col},${(.2 * rb).toFixed(3)})`; c.lineWidth = 3; c.beginPath(); c.arc(px - 10, 118, 64 + i * 3.2, Math.PI + .45, 2 * Math.PI - .45); c.stroke(); }); c.globalCompositeOperation = 'source-over'; } }},
+      }},
   // Fire (Cave): breathes fire onto a crystal; it glows white-hot, then pulses red, heat shimmers above it, the
   // mushrooms nearby shrink back and lean away, and the cave turns warm until it cools
   cvForge: {id: 'cvForge', type: 'Fire',
@@ -6068,7 +6067,7 @@ const ACT = {
       if(!st.rest && t - st.at > 4.2){ st.rest = true; holdAct(m, animOf(m, ['Pose', 'Idle'])); }
       return t - st.at < 6; }},   // (the last fireflies rise and fade after it's done)
   // Bug (Peak): weaves a path of web across the pit beside the causeway from whichever rim it stands on, walks over it
-  // to the other rim and stays there; then the web drops into the pit and is gone
+  // to the other rim and is free to wander off at once, like every crosser; behind it the web drops into the pit and is gone
   pkWeb: {id: 'pkWeb', type: 'Bug',
     start(S, m, t){ for(const x0 of [150, 250, 160, 240, 140, 260].sort(() => Math.random() - .5)){ const x = 200 + (x0 - 200) * K, h = 20 * Math.sqrt(Math.max(0, 1 - ((x - 200) / (96 * K)) ** 2)), yN = 136 + h + 7, yF = 136 - h - 5;
         if(h < 10 || !S.okPx(x, yN) || !S.okPx(x, yF)) continue; const rev = Math.random() < .5, st = {m, stage: 'go', x, rev, y0: rev ? yF : yN, y1: rev ? yN : yF, rN: 136 + h, rF: 136 - h}; if(goPx(m, x, st.y0, st)) return st; }
@@ -6078,9 +6077,10 @@ const ACT = {
       if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'weave'; st.at = t; m.dir = dirTo(0, sy); st.anim = animOf(m, ['Shoot', 'Charge', 'Idle']); holdAct(m, st.anim); S.pk.web = {at: t, x: st.x, yN: st.rN + 1, yF: st.rF - 1, rev: st.rev, m}; return true; }
       const a = t - st.at, go = pkWalk => { const an = animOf(m, pkWalk ? ['Walk', 'Idle'] : ['Idle']); if(an !== st.anim){ st.anim = an; holdAct(m, an); } };
       if(a > 2 && a < 4.4){ m.y = tLerp(st.y0, st.y1, tSm((a - 2) / 2.2)) / 1.5; m.dir = dirTo(0, sy); go(true); }
-      else if(a >= 4.4){ m.y = st.y1 / 1.5; go(false); }
-      return a < 9; },
-    stop(S, st, t){ if(st.stage !== 'go') st.m.y = (t - st.at > 3.2 ? st.y1 : st.y0) / 1.5; S.pk.web = null; }},   // cut short: off the web onto the nearer rim
+      else if(a >= 4.4){ m.y = st.y1 / 1.5; return false; }
+      return true; },
+    // across: the web stays to drop on its own; cut short: off the web onto the nearer rim, and the web goes
+    stop(S, st, t){ if(st.stage === 'go') return; const a = t - st.at; if(a >= 4.4) return; st.m.y = (a > 3.2 ? st.y1 : st.y0) / 1.5; S.pk.web = null; }},
   // Fire (Peak): breathes into a brazier and the blue fire burns orange; a spark leaps across (over the dragon pillar,
   // or over the stairway) to light its partner, and a while later both flicker back to blue
   pkKindle: {id: 'pkKindle', type: 'Fire',
@@ -6858,7 +6858,7 @@ Object.assign(ACT, {
 });
 const SCENERY = {
   // Forest: a mossy clearing in deep green old-growth by day (see the forest kit). Shafts of sun slant through a gap
-  // in the canopy onto the moss; a fallen log, a hollow stump, ferns and a few red mushrooms stand about.
+  // in the canopy onto the moss; a fallen log, a hollow stump and ferns stand about.
   // Silk webs: every 15-25 s a Bug type spins a web beside one of the outer back trunks (spokes, then a spiral);
   // it glistens for 20 s, then breaks away.
   forest: {
@@ -6873,14 +6873,12 @@ const SCENERY = {
       this.webs.forEach(w => { if(w.done && t - w.done > 20 && !w.gone) w.gone = t; });
     },
     back(c, t){ px(() => { c.drawImage(wideBg(this), -OX, -OY); forestAnim(c, t, fsWet(this, t)); }); },
-    // the log, the stump, the ferns and the red mushrooms (one squashes when a Poison type bumps it; they bob in a shower), in depth order
-    props(t){ const G = this.geo, P = this.tobj && this.tobj.puff, wet = fsWet(this, t);
-      const squash = i => { const e = P && P.i === i ? t - P.at : 9; return e < 1.2 ? 1 - .7 * Math.sin(e / 1.2 * Math.PI) * (1 - e / 1.2) : 1; };
+    // the log, the stump and the ferns (one shakes when a Poison type bumps it), in depth order
+    props(t){ const G = this.geo, P = this.tobj && this.tobj.puff;
+      const shake = i => { const e = P && P.i === i ? t - P.at : 9; return e < 1.2 ? Math.sin(e * 40) * 2 * (1 - e / 1.2) : 0; };
       return [[G.log.y, c => fsBlit(c, fsSprite('log', 100, 30, 46, 24, g => fsLog(g, {x0: -39, x1: 39, y: 0, r: 7})), (G.log.x0 + G.log.x1) / 2, G.log.y)],
         [G.stump[1], c => fsBlit(c, fsSprite('stump', 60, 34, 30, 24, g => fsStump(g, 0, 0, G.stump[2])), G.stump[0], G.stump[1])],
-        ...G.ferns.map(([x, y, s]) => [y, c => fsBlit(c, fsSprite('fern' + s, 4 * s, 3 * s, 2 * s, 2.2 * s, g => fsFern(g, 0, 0, s, FS.fern, 60 + s)), x, y)]),
-        ...G.shrooms.map(([x, y, n], i) => [y, c => { const q = squash(i) * (1 + .06 * wet * Math.sin(t * 9 + i)); ptSoft(c, x, y + 1, 6 * n, 2, '0,0,0', .25);
-          if(n > 1) fsShroom(c, x + 3.5, y + 1, 2.4, FS.cap, q); fsShroom(c, x - (n > 1 ? 2 : 0), y, 3.2, FS.cap, q); }])]
+        ...G.ferns.map(([x, y, s], i) => [y, c => fsBlit(c, fsSprite('fern' + s, 4 * s, 3 * s, 2 * s, 2.2 * s, g => fsFern(g, 0, 0, s, FS.fern, 60 + s)), x + shake(i), y)])]
         .map(([y, d]) => ({y: y / 1.5, plain: true, draw: g => px(() => d(g))})); },
     lights(){ return [[sp(214), 150, 110, '255,236,180', .1]]; },
     front(c, t){ px(() => forestOver(c, t, this)); },
@@ -7385,6 +7383,8 @@ const SCENERY = {
     pondK(x, y){ const [cx, cy, rx, ry] = this.pond, a = Math.atan2(y - cy, x - cx), w = 1 + .06 * Math.sin(a * 5 + 3) + .04 * Math.sin(a * 9 + 1); return ((x - cx) / (rx * w)) ** 2 + ((y - cy) / (ry * w)) ** 2; },
     waterK(x, y){ return this.pondK(x, y); },
     depth(x, y){ const k = this.waterK(x, y); return k < 1 ? Math.min(1, (1 - Math.sqrt(k)) * 4) : 0; },
+    // how lit lamp j is (1 on, 0 put out by a Dark type)
+    lampK(j, t){ const D = this.tobj && this.tobj.dark; if(!D) return 1; const off = Math.min(1, Math.max(0, (t - D.off[j]) / .15)), on = Math.min(1, Math.max(0, (t - D.on) / .1)); return 1 - off * (1 - on); },
     spot(m){
       const r = Math.random();
       if(m.water && r < .5){ const [cx, cy, rx, ry] = this.pond, a = rand(0, Math.PI * 2), q = Math.sqrt(Math.random()) * .8; return {x: cx + Math.cos(a) * rx * q, y: cy + Math.sin(a) * ry * q}; }
@@ -7415,14 +7415,13 @@ const SCENERY = {
       for(let x = -2 - XU; x < BW + XU + 10; x += 9) pine(c, x + 3, 45, 20 + r() * 10, '#20322a');
       R(c, -XU, 43, BW + 2 * XU, BH, '#2c4230');
       px(() => { const A = [44, 66, 48], B = [56, 78, 52]; for(let y = 65; y < CH; y++){ const k = Math.min(1, (y - 65) / 115); c.fillStyle = `rgb(${A.map((v, j) => Math.round(v + (B[j] - v) * k)).join(',')})`; c.fillRect(-OX - 2, y, CW + 4, 1); } });
-      // puddles, leaf litter and mushrooms
+      // puddles and leaf litter
       this.puddles.forEach(([x, y, w]) => { oval(c, x, y, w, 1.6, '#34464e'); oval(c, x - 1, y - .4, w * .6, .7, '#4e626c'); });
       texture(c, 111, 47, 34, (x, y, i) => R(c, x, y, 2, 1, i % 2 ? '#243626' : '#4a4030'));
-      [[40, 106, '#a83a34'], [228, 108, '#a83a34'], [74, 54, '#8a6430']].forEach(([x0, y, col]) => { const x = spU(x0); R(c, x, y - 2, 1.4, 2, '#b0a690'); R(c, x - 1.4, y - 3.4, 4.2, 1.4, col); });
       // the pond: a muddy shore, then water (deeper in the middle), rippling, with rain rings;
       // lamplight shines in the water; it lights up in a lightning flash
       px(() => {
-        const W4 = ['#13282e', '#1c383e', '#2c4e50', '#6a8a90'], lit = this.lamps;
+        const W4 = ['#13282e', '#1c383e', '#2c4e50', '#6a8a90'], lit = this.lamps.filter((l, j) => this.lampK(j, t) > .5);
         this.cells().forEach(([x, y, k]) => {
           if(k >= 1){ c.fillStyle = k < 1.06 || (x + y) % 4 ? '#3a3226' : '#2c4230'; c.fillRect(x, y, 2, 2); return; }
           const d = 1 - Math.sqrt(k), v = Math.sin(x * .15 + t * 1.2 + Math.sin(y * .4 + t) * 1.5) + Math.sin(y * .9 - t * .7 + x * .02);
@@ -7439,7 +7438,7 @@ const SCENERY = {
         }
         // rain rings and lamplight in the puddles
         rainPuddles(this).forEach(([x, y, w, h], i) => { if((T.ice && T.ice[i]) || (T.mud && T.mud[i])) return;
-          this.lamps.forEach(([lx]) => { if(Math.abs(lx - x) < w + 30){ c.fillStyle = 'rgba(255,214,140,.45)'; c.fillRect(Math.round(x + (lx - x) * .3) - 1, Math.round(y - h + 1), 2, Math.round(2 * h - 1)); } });
+          lit.forEach(([lx]) => { if(Math.abs(lx - x) < w + 30){ c.fillStyle = 'rgba(255,214,140,.45)'; c.fillRect(Math.round(x + (lx - x) * .3) - 1, Math.round(y - h + 1), 2, Math.round(2 * h - 1)); } });
           const ph = ((t + i * .37) % .7) / .7; c.fillStyle = `rgba(200,215,230,${(.7 * (1 - ph)).toFixed(2)})`; ART.ring(c, x + Math.round((hash2(i, Math.floor((t + i * .37) / .7)) - .5) * w), y, 1 + ph * 3, .6 + ph, 8); });
       });
     },
@@ -7463,12 +7462,12 @@ const SCENERY = {
           c.fillStyle = '#262a30'; c.fillRect(x + 26, y - 33, 3, 2);
           c.fillStyle = 'rgba(180,200,220,.85)'; for(let yy = y - 31; yy < y; yy++) if((yy + Math.floor(t * 30)) % 4) c.fillRect(x + 28 + (yy % 3 === 0 ? 1 : 0), yy, 1, 1);
           const p = (t * 3) % 1; c.fillStyle = `rgba(200,215,230,${(.8 * (1 - p)).toFixed(2)})`; ART.ring(c, x + 28, y, 2 + p * 5, 1 + p * 1.5, 10); })},
-        ...this.lamps.map(([x, y], i) => ({y: y / 1.5, plain: true, draw: c => px(() => { const on = !flick || Math.sin(t * 60 + i) > 0;
+        ...this.lamps.map(([x, y], i) => ({y: y / 1.5, plain: true, draw: c => px(() => { const on = (!flick || Math.sin(t * 60 + i) > 0) && this.lampK(i, t) > .5;
           c.fillStyle = 'rgba(0,0,0,.25)'; ART.disc(c, x + 1, y, 4, 1); c.fillStyle = '#2a2a32'; c.fillRect(x - 1, y - 30, 2, 30); c.fillRect(x - 3, y - 1, 6, 1); c.fillStyle = '#3e3e48'; c.fillRect(x - 1, y - 30, 1, 30);
           c.fillStyle = '#22222a'; c.fillRect(x - 4, y - 38, 8, 2); c.fillRect(x - 3, y - 31, 6, 1); c.fillStyle = on ? '#ffe4a8' : '#6a6a5a'; c.fillRect(x - 3, y - 36, 6, 5); c.fillStyle = '#22222a'; c.fillRect(x, y - 36, 1, 5); })}))];
     },
     lights(t){ const T = this.tobj || {}, flick = T.flick && t - T.flick < 1, k = T.flick && t - T.flick < 4 ? 1.4 : 1;
-      return [...this.lamps.filter((l, i) => !flick || Math.sin(t * 60 + i) > 0).map(([x, y]) => [x, y - 33, 30 * Math.min(1.2, k), '255,214,140', .3 * k]), [this.shelter[0], this.shelter[1] - 22, 16, '255,214,140', .2]]; },
+      return [...this.lamps.map((l, i) => [l, i]).filter(([l, i]) => !flick || Math.sin(t * 60 + i) > 0).map(([[x, y], i]) => [x, y - 33, 30 * Math.min(1.2, k), '255,214,140', .3 * k * this.lampK(i, t)]), [this.shelter[0], this.shelter[1] - 22, 16, '255,214,140', .2]]; },
     near(c){   // big framing trunks
       [[7 - SXU, 10], [259 + SXU, 9]].forEach(([x, w]) => {
         R(c, x - w / 2, 0, w, 76, '#2e2218'); R(c, x - w / 2 + 2, 0, 2, 76, '#3a2a1e'); R(c, x + w / 2 - 2, 0, 2, 76, '#22180f');
@@ -7476,17 +7475,22 @@ const SCENERY = {
       });
     },
     // heavy rain slanting over everything (snow round a puddle the Ice type just froze), brighter in the
-    // lamplight, and the sky flickering when lightning flashes in the clouds
+    // lamplight, and the sky flickering when lightning flashes in the clouds. The type activities bend it: a Fire type's
+    // warmth turns the drops round the shelter to steam, a Flying type's gust blows it sideways, and a Psychic type's
+    // dome keeps it off
     front(c, t){
-      const T = this.tobj || {}, sn = T.snow && t - T.snow.at < 4 ? T.snow : null;
+      const T = this.tobj || {}, sn = T.snow && t - T.snow.at < 4 ? T.snow : null, wk = pdWarmK(this, t), W = T.warm, gk = pdGustK(this, t), D = gk || (T.gust && t - T.gust.at < 6) ? pdDrift(this, t) : 0, sl = Math.round(gk * 4);
+      const dm = T.dome && t > T.dome.at + .4 && t < T.dome.rel ? T.dome : null;
       px(() => {
         seedS = 23;
         for(let i = 0, n = Math.round(280 * CW * CH / (SCENE_W * SCENE_H)); i < n; i++){
-          const sp = RS(150, 230), x = ((RS(0, CW) - t * sp * .45) % CW + CW) % CW - OX, y0 = RS(0, CH), y = (y0 + t * sp) % CH - OY;
+          const sp = RS(150, 230), x = ((RS(0, CW) - t * sp * .45 - sp * D) % CW + CW) % CW - OX, y0 = RS(0, CH), y = (y0 + t * sp) % CH - OY;
           if(sn && Math.hypot(x - sn.x, (y - sn.y) * 1.4) < 70){ c.fillStyle = '#ffffff'; c.fillRect(Math.round(x + Math.sin(t * 2 + i) * 3), Math.round((y0 + t * 30) % CH - OY), 2, 2); continue; }
-          c.fillStyle = 'rgba(190,205,225,.6)'; c.fillRect(Math.round(x), Math.round(y), 1, 3); c.fillRect(Math.round(x) - 1, Math.round(y) + 3, 1, 3);
+          if(dm && pdInDome(dm, x, y)) continue;
+          if(wk > 0){ const dx = (x - W.x) / 46, dy = (y - (W.y - 24)) / 34, r = dx * dx + dy * dy; if(r < .55 * wk) continue; if(r < wk && y > W.y - 40){ ptSoft(c, x, y, 3, 2, '230,232,240', .5 * (1 - (r - .55 * wk) / (.45 * wk))); continue; } }
+          c.fillStyle = 'rgba(190,205,225,.6)'; c.fillRect(Math.round(x), Math.round(y), 1, 3); c.fillRect(Math.round(x) - 1 - sl, Math.round(y) + 3, 1, 3); if(sl > 1) c.fillRect(Math.round(x) - 1 - 2 * sl, Math.round(y) + 6, 1, 2);
         }
-        c.fillStyle = 'rgba(255,236,190,.8)'; this.lamps.forEach(([lx, ly], j) => { for(let i = 0; i < 12; i++) c.fillRect(Math.round(lx - 14 + hash2(i, j) * 28), Math.round(ly - 52 + ((hash2(j, i) * 36 + t * 160) % 36)), 1, 3); });
+        c.fillStyle = 'rgba(255,236,190,.8)'; this.lamps.forEach(([lx, ly], j) => { if(this.lampK(j, t) < .5) return; for(let i = 0; i < 12; i++) c.fillRect(Math.round(lx - 14 + hash2(i, j) * 28), Math.round(ly - 52 + ((hash2(j, i) * 36 + t * 160) % 36)), 1, 3); });
         const a = t - this.ambAt; if(a < .35){ c.fillStyle = `rgba(235,240,255,${(a < .08 || (a > .18 && a < .26)) ? .18 : .05})`; c.fillRect(-OX, -OY, CW, CH); }
       });
     },
@@ -7868,6 +7872,19 @@ const vcPose = (m, st, a, list) => { const i = list.reduce((b, [s], j) => a >= s
 function vcBoltPts(ax, ay, bx, by, seed, n = 8, j = 6){ const P = [[ax, ay]]; for(let i = 1; i < n; i++){ const f = i / n; P.push([ax + (bx - ax) * f + (hash2(seed, i) - .5) * j * 2, ay + (by - ay) * f + (hash2(seed, i + 9) - .5) * j]); } P.push([bx, by]); return P; }
 function vcBolt(c, P, al, core = '255,255,255', outer = '190,160,255'){ c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
   [[4, outer, .35], [2, outer, .8], [1, core, 1]].forEach(([w, col, k]) => { c.strokeStyle = `rgba(${col},${(al * k).toFixed(2)})`; c.lineWidth = w; c.beginPath(); P.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); }); c.restore(); }
+// ----- the Pond's type activities: shared bits (canvas px). Their state is in the scene's tobj: warm (Fire), gust
+// (Flying), dome (Psychic), dark (Dark) -----
+// how strong the Fire type's warmth is round the shelter (0-1)
+const pdWarmK = (S, t) => { const W = S.tobj && S.tobj.warm; if(!W) return 0; return Math.min(1, (t - W.at) / 1.2) * (W.end ? Math.max(0, 1 - (t - W.end) / 1) : 1); };
+// the Flying type's gust (0-1), and how far it has blown the rain so far
+const pdGustK = (S, t) => { const G = S.tobj && S.tobj.gust; return G ? vcTri(t - G.at, 0, .4, 1.7, 1) : 0; };
+const pdDrift = (S, t) => { const G = S.tobj && S.tobj.gust; if(!G) return 0; let d = 0; for(let u = G.at; u < Math.min(t, G.at + 4); u += .03) d += pdGustK(S, u) * .03; return d * 1.6; };
+// inside the Psychic type's dome (base at its foot, 44 px either side, 34 px high)
+// a jagged bolt from (ax, ay) to (bx, by) in n pieces, seeded, a wide soft glow under a bright core
+function pdBolt(c, ax, ay, bx, by, seed, al, n = 8, core = '255,255,250', outer = '190,200,255', j = 10){ if(al <= 0) return; const P = [[ax, ay]];
+  for(let i = 1; i < n; i++){ const f = i / n; P.push([ax + (bx - ax) * f + (hash2(seed, i) - .5) * j * 2, ay + (by - ay) * f + (hash2(seed, i + 9) - .5) * j]); } P.push([bx, by]);
+  c.save(); c.lineCap = 'round'; c.lineJoin = 'round'; [[4, outer, .35], [2, outer, .8], [1, core, 1]].forEach(([w, col, k]) => { c.strokeStyle = `rgba(${col},${(al * k).toFixed(2)})`; c.lineWidth = w; c.beginPath(); P.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); }); c.restore(); }
+const pdInDome = (D, x, y) => { const dx = (x - D.x) / 44, dy = (D.y - y) / 34; return dy > 0 && dx * dx + dy * dy < 1; };
 const TACT = {
   // Grass (Forest): plants a seed; a sprout pushes up and grows into a small tree (two at most)
   sapling: {id: 'sapling', type: 'Grass',
@@ -7879,33 +7896,62 @@ const TACT = {
     blocks(S){ return (S.tobj.saplings || []).filter(o => !o.gone).map(o => [o.x, o.y, 9, 4]); },
     items(S, t){ return (S.tobj.saplings || []).map(o => [o.y, c => { const g = Math.min(1, (t - o.at) / 8); c.globalAlpha = o.gone ? Math.max(0, 1 - (t - o.gone) / 1.5) : 1;
       if(g < .25){ c.fillStyle = '#4f9a3c'; c.fillRect(o.x, o.y - 3, 1, 3); c.fillRect(o.x - 2, o.y - 4, 2, 1); c.fillRect(o.x + 1, o.y - 4, 2, 1); } else treePx(c, o.x, o.y, .3 + .45 * (g - .25) / .75); c.globalAlpha = 1; }]); }},
-  // Fighting (Forest): a flurry of kicks at one of the back trunks; leaves rain down and a berry drops
+  // Fighting (Forest): a flurry of kicks at one of the back trunks; the tree shakes hard (most at the top), leaves rain
+  // down, a berry drops, and a dead branch breaks off high up, falls and snaps in pieces on the ground beside it; the
+  // pieces lie there for 5 s, then fade away
   kicks: {id: 'kicks', type: 'Fighting',
-    start(S, m, t){ for(const T of fsTrunksInView()) for(const sd of [T.x < m.x * 1.5 ? 1 : -1].flatMap(v => [v, -v])){ const st = {m, stage: 'go', tx: T.x, foot: T.foot};
+    start(S, m, t){ for(const T of fsTrunksInView()) for(const sd of [T.x < m.x * 1.5 ? 1 : -1].flatMap(v => [v, -v])){ const st = {m, stage: 'go', T, tx: T.x, foot: T.foot, sd};
       if(goPx(m, T.x + sd * (T.w / 2 + 14), T.foot + 8, st)) return st; } return null; },
-    step(S, st, t){ const m = st.m; if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'kick'; st.at = t; faceX(m, st.tx / 1.5); holdAct(m, animOf(m, ['Attack', 'Strike', 'Kick'])); return true; }
-      if(Math.random() < .5) addFx({col: pickOne(FS.leaves), x: st.tx + rand(-26, 26), y: rand(0, 30), vx: rand(-10, 10), vy: rand(5, 20), g: 25, size: 2, life: 1.4});
-      if(t - st.at < 1.6) return true; addFx({col: '#d23a4a', x: st.tx + rand(-10, 10), y: 30, vy: 10, g: 220, size: 2, life: .8, bounce: st.foot + 4}); return false; }},
-  // Dark (Forest): slips into a back trunk's shadow with only its red eyes peeking out; the others
+    step(S, st, t){ const m = st.m; if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'kick'; st.at = t; faceX(m, st.tx / 1.5); holdAct(m, animOf(m, ['Attack', 'Strike', 'Kick']));
+        // the branch lands in front of the trunk, on the side away from the kicker
+        // (somewhere clear of the log, stump and ferns)
+        const T = st.T, side = -st.sd, G = S.geo, clear = (x, y) => !G.blocks.some(([bx, by, rx, ry]) => inE(x, y, bx, by, rx + 16, ry + 5));
+        let lx = T.x + side * 10, ly = Math.min(172, T.foot + 24); for(const [dx, dy] of [[10, 24], [24, 14], [10, 40], [-10, 24], [30, 34], [-24, 14]]){ const x = T.x + side * dx, y = Math.min(172, T.foot + dy); if(clear(x, y)){ lx = x; ly = y; break; } }
+        S.tobj.kick = {T, at: t, side, x0: T.x + side * T.w * .3, lx, ly}; return true; }
+      if(Math.random() < .8) addFx({col: pickOne(FS.leaves), x: st.tx + rand(-30, 30), y: rand(0, 40), vx: rand(-14, 14), vy: rand(5, 24), g: 25, size: 2, life: 1.6});
+      if(t - st.at < 1.6) return true; addFx({col: '#d23a4a', x: st.tx + rand(-10, 10), y: 30, vy: 10, g: 220, size: 2, life: .8, bounce: st.foot + 4}); return false; },
+    every(S, t){ const K0 = S.tobj.kick; if(K0 && t - K0.at > 9) S.tobj.kick = null; },
+    // the trunk sways from its foot (drawn again in slices, shifted more the higher they are)
+    under(S, c, t){ const K0 = S.tobj.kick; if(!K0) return; const e = t - K0.at; if(e > 2.2) return; const T = K0.T, amp = 4 * Math.min(1, e / .15) * (1 - e / 2.2), sw = Math.sin(e * 34) * amp;
+      const W = Math.ceil(T.w * 2.4 + 10), ax = W / 2, H = T.foot + 12, spr = fsSprite('kick' + Math.round(T.x) + ':' + T.w, W, H, ax, 11, g => { g.translate(-T.x, 0); fsTrunk(g, T.x, -10, T.foot, T.w, FS.barkBack, 24, .6); });
+      for(let y = -10; y < T.foot - 6; y += 3){ const dx = Math.round(sw * Math.pow(1 - (y + 10) / (T.foot + 10), 1.4)); if(!dx) continue; c.drawImage(spr[0], 0, y + 11, W, 3, Math.round(T.x - ax + dx), y, W, 3); } },
+    items(S, t){ const K0 = S.tobj.kick; if(!K0) return []; const e = t - K0.at - .5; if(e < 0) return []; const fall = Math.min(1, e / .8), fade = Math.max(0, Math.min(1, (6.4 - e) / .6)); if(fade <= 0) return [];
+      return [[K0.ly, c => { c.globalAlpha = fade; const brown = '#5a3e26', lite = '#7a5a3a';
+        if(fall < 1){ // falling and turning
+          const x = tLerp(K0.x0, K0.lx, fall), y = tLerp(16, K0.ly - 3, fall * fall), a = K0.side * fall * 2.2 + .3;
+          c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = brown; c.fillRect(-16, -1.5, 32, 3); c.fillStyle = lite; c.fillRect(-16, -1.5, 32, 1); c.fillStyle = brown; c.fillRect(3, -7, 2, 6); c.fillRect(-8, 1, 2, 6); c.fillRect(-8, 6, 5, 2);
+          c.fillStyle = '#4f8a3a'; c.fillRect(2, -9, 4, 3); c.fillRect(13, -3, 3, 3); c.fillRect(-10, 7, 3, 3); c.restore(); }
+        else { // snapped into three pieces that bounced apart, lying on the ground
+          const b = Math.min(1, (e - .8) / .35), up = Math.sin(b * Math.PI) * 4;
+          [[-14, -.2, 14], [1, .25, 12], [15, -.1, 9]].forEach(([dx, rot, len], k) => { c.save(); c.translate(K0.lx + dx * (.6 + .4 * b) * K0.side, K0.ly - 1 - (k === 1 ? 0 : up * (k ? .6 : 1))); c.rotate(rot * b);
+            c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(-len / 2, 2, len, 1); c.fillStyle = brown; c.fillRect(-len / 2, -1.5, len, 3); c.fillStyle = lite; c.fillRect(-len / 2, -1.5, len, 1); c.fillStyle = '#c9a77a'; c.fillRect(len / 2 - 1, -1.5, 1, 3);
+            if(k === 0){ c.fillStyle = brown; c.fillRect(-2, -6, 2, 5); c.fillStyle = '#4f8a3a'; c.fillRect(-3, -8, 4, 3); } c.restore(); }); }
+        c.globalAlpha = 1; }]]; },
+    over(S, c, t){ const K0 = S.tobj.kick; if(!K0) return; const e = t - K0.at - 1.3; // the snap: splinters and a puff of dust
+      if(e > 0 && e < .7){ const k = 1 - e / .7; ptSoft(c, K0.lx, K0.ly, 14 + e * 14, 4, '170,150,110', .45 * k);
+        for(let i = 0; i < 10; i++){ const ang = -Math.PI * (.1 + .8 * hash2(i, 5)), v = 20 + hash2(i, 6) * 30; c.fillStyle = `rgba(120,90,60,${k.toFixed(2)})`; c.fillRect(Math.round(K0.lx + Math.cos(ang) * v * e), Math.round(K0.ly - 2 + Math.sin(ang) * v * e + 90 * e * e), 1, 1); } } }},
+  // Dark (Forest): hops into the hollow stump and hides there with only its red eyes peeking out of the hollow; the others
   // wander about looking for it until it leaps out beside one of them and everyone jumps
   seek: {id: 'seek', type: 'Dark',
-    start(S, m, t){ for(const T of fsTrunksInView()){ const st = {m, stage: 'go', tx: T.x, watch: []};
-      if(goPx(m, T.x + (Math.random() < .5 ? -1 : 1) * T.w * .25, 123, st)) return st; } return null; },
-    step(S, st, t){ const m = st.m;
-      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'hide'; st.at = t; holdAct(m, 'Idle'); S.tobj.seek = {m, x: st.tx, at: t};
+    start(S, m, t){ const [x, y, r] = S.geo.stump; for(const sd of [x < m.x * 1.5 ? 1 : -1].flatMap(v => [v, -v])){ const st = {m, stage: 'go', side: [x + sd * (r + 14), y + 2], watch: []};
+      if(goPx(m, st.side[0], st.side[1], st)) return st; } return null; },
+    step(S, st, t){ const m = st.m, [x, y] = S.geo.stump;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'jump'; st.fly = {kind: 'fly', anim: animOf(m, ['Hop', 'Walk']), from: {x: m.x, y: m.y}, to: {x: x / 1.5, y: (y + .5) / 1.5}, peak: (y - 26) / 1.5, ms: 550}; setAct(m, st.fly); return true; }
+      if(st.stage === 'jump'){ if(m.act === st.fly) return true; st.stage = 'hide'; st.at = t; holdAct(m, 'Idle'); S.tobj.seek = {m, at: t, hollow: true};
         SCENE.mons.filter(q => q !== m && taskFree(q)).slice(0, 4).forEach(q => { const p = scenePoint(q), w = {watch: true}; if(goPx(q, p.x * 1.5, p.y * 1.5, w)) st.watch.push([q, w]); }); return true; }
-      if(st.stage === 'hide'){ m.alpha = Math.max(0, 1 - (t - st.at) / .7);
+      if(st.stage === 'hide'){ m.alpha = Math.max(0, 1 - (t - st.at) / .25);
         st.watch.forEach(([q, w]) => { if(q.task === w && parkedAt(q)) q.dir = Math.sin(t * 2.5 + q.x) > 0 ? 2 : 6; });   // looking this way and that
         if(t - st.at < 5) return true;
         const v = pickOne(SCENE.mons.filter(q => q !== m && q.ready && !q.z && !inWater(q)));
-        if(v){ const nx = v.x + (v.x * 1.5 < 200 ? 8 : -8); if(scenery().ok(nx, v.y, m)){ m.x = nx; m.y = v.y; faceX(m, v.x); } }
+        let nx = st.side[0] / 1.5, ny = st.side[1] / 1.5; if(v){ const vx = v.x + (v.x * 1.5 < 200 ? 8 : -8); if(scenery().ok(vx, v.y, m)){ nx = vx; ny = v.y; } }
+        m.x = nx; m.y = ny; if(v) faceX(m, v.x);
         m.alpha = 1; st.watch.forEach(([q, w]) => { if(q.task === w) releaseTask(q); }); st.watch = [];
         hopAll(m, 0, 0); m.task = null; setAct(m, {kind: 'hop', anim: 'Hop', ms: 900}); S.tobj.seek.found = t; return false; }
       return false; },
-    stop(S, st){ st.watch.forEach(([q, w]) => { if(q.task === w) releaseTask(q); }); },
+    stop(S, st){ st.watch.forEach(([q, w]) => { if(q.task === w) releaseTask(q); }); if(['jump', 'hide'].includes(st.stage) && !(S.tobj.seek && S.tobj.seek.found)){ st.m.x = st.side[0] / 1.5; st.m.y = st.side[1] / 1.5; st.m.z = 0; S.tobj.seek = null; } },
     every(S, t){ if(S.tobj.seek && S.tobj.seek.found && t - S.tobj.seek.found > 1.2) S.tobj.seek = null; },
     over(S, c, t){ const N = S.tobj.seek; if(!N) return;
-      if(!N.found && t - N.at > .8 && Math.floor(t * 1.5) % 4){ const h = headOf(N.m), x = Math.round(h.x), y = Math.round(h.y); c.fillStyle = '#ff4a5a'; c.fillRect(x - 2, y, 1, 1); c.fillRect(x + 2, y, 1, 1); }
+      if(!N.found && t - N.at > .8 && Math.floor(t * 1.5) % 4){ const h = N.hollow ? {x: S.geo.hollow[0], y: S.geo.hollow[1] + 1} : headOf(N.m), x = Math.round(h.x), y = Math.round(h.y); c.fillStyle = '#ff4a5a'; c.fillRect(x - 2, y, 1, 1); c.fillRect(x + 2, y, 1, 1); }
       if(N.found) SCENE.mons.filter(q => q !== N.m && q.ready).forEach(q => { const h = headOf(q), x = Math.round(h.x), y = Math.round(h.y) - 12; c.fillStyle = '#ffffff'; c.fillRect(x - 1, y - 6, 2, 5); c.fillRect(x - 1, y, 2, 2); }); }},
   // Normal, Bug or Grass (Forest): climbs a back trunk and disappears into the canopy; the branch rustles, it peeks
   // out of the leaf clump at the end and looks round while the others look up, then drops down in a shower of leaves
@@ -7964,12 +8010,12 @@ const TACT = {
         return [y, c => { if(pop > .05) fsShroom(c, x, y, 2.6, i % 2 ? '#f6c6dc' : '#fbf1f4', pop, false); }]; }); },
     glows(S, t){ const o = S.tobj.fring; if(!o) return []; const sink = o.bloom ? Math.max(0, Math.min(1, 1 - (t - o.bloom - 8) / 1.5)) : 1, bl = o.bloom ? Math.max(0, 1 - (t - o.bloom) / 3) : 0;
       return o.lit.map((at, i) => { const [x, y] = fsRingPt(o, i); return [x, y - 4, 10 + 3 * bl, ['255,170,225', '160,235,255', '255,232,150'][i % 3], (.16 + .14 * bl) * Math.min(1, (t - at) / .3) * sink]; }); }},
-  // Poison (Forest): bumps one of the red mushrooms; it squashes and puffs out a purple cloud of spores, and the Pokémon
+  // Poison (Forest): bumps one of the ferns; it shakes and puffs out a purple cloud of spores, and the Pokémon
   // close by shiver, then sneeze and scurry back
   fsSpore: {id: 'fsSpore', type: 'Poison',
-    start(S, m, t){ const L = S.geo.shrooms; for(const i of L.map((s, i) => i).filter(i => L[i][0] > 24 - OX && L[i][0] < 376 + OX).sort(() => Math.random() - .5)){ const [x, y] = L[i];
-      for(const sd of [x < m.x * 1.5 ? 1 : -1].flatMap(v => [v, -v])){ const st = {m, stage: 'go', i, watch: []}; if(goPx(m, x + sd * (8 + (m.half || 12) * .7), y + 1, st)) return st; } } return null; },
-    step(S, st, t){ const m = st.m, [x, y] = S.geo.shrooms[st.i], a = t - st.at;
+    start(S, m, t){ const L = S.geo.ferns; for(const i of L.map((s, i) => i).filter(i => L[i][0] > 24 - OX && L[i][0] < 376 + OX).sort(() => Math.random() - .5)){ const [x, y, fs] = L[i];
+      for(const sd of [x < m.x * 1.5 ? 1 : -1].flatMap(v => [v, -v])){ const st = {m, stage: 'go', i, watch: []}; if(goPx(m, x + sd * (fs + 6 + (m.half || 12) * .7), y + 1, st)) return st; } } return null; },
+    step(S, st, t){ const m = st.m, [x, y0, fs] = S.geo.ferns[st.i], y = y0 - fs * .6, a = t - st.at;
       if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'bump'; st.at = t; faceX(m, x / 1.5); holdAct(m, animOf(m, ['Attack', 'Strike', 'Hop'])); return true; }
       if(st.stage === 'bump'){ if(a < .35) return true; st.stage = 'puff'; st.at = t; S.tobj.puff = {i: st.i, x, y: y - 6, at: t, sneeze: []};
         for(let k = 0; k < 40; k++) addFx({col: pickOne(['#d0a0ff', '#b070e0', '#c8f0a0']), x: x + rand(-4, 4), y: y - 7, vx: rand(-32, 32), vy: rand(-30, -6), g: 6, life: rand(1.8, 3)});
@@ -8000,24 +8046,23 @@ const TACT = {
       for(let j = 3; j >= 1; j--){ const q = fsWispPos(S, W0, i, t - j * .06); if(q) ART.glow(c, q[0], q[1], 5 - j, '150,190,255', .3 * p[2] * (1 - j / 4)); }
       wisp(c, p[0], p[1], '150,190,255', .6 * p[2]); } },
     glows(S, t){ const W0 = S.tobj.wisps; return W0 ? [[...S.geo.hollow, 18, '150,190,255', .3 * Math.min(1, (t - W0.at) / .5)]] : []; }},
-  // Water (Forest): sprays a jet up into the canopy; drops patter down all over the floor with little ripples, the
-  // mushrooms bob, a small rainbow shows in a shaft of sun and everyone hops
+  // Water (Forest): sprays a jet up into the canopy; drops patter down all over the floor with little ripples and
+  // everyone hops; the Water type hops a little longer than the rest
   fsShower: {id: 'fsShower', type: 'Water',
     start(S, m, t){ const p = spotFor(S, m, 0, (x, y) => y > 130); if(!p) return null; const st = {m, stage: 'go'}; return goPx(m, p.x, p.y, st) ? st : null; },
     step(S, st, t){ const m = st.m, a = t - st.at;
       if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'spray'; st.at = t; st.last = t; m.dir = 0; holdAct(m, animOf(m, ['Shoot', 'Charge', 'Attack'])); return true; }
       if(st.stage === 'spray'){ const o = mouthOf(m, 0); for(let k = 0, n = Math.max(1, Math.round((t - st.last) * 70)); k < n; k++) addFx({col: k % 2 ? '#cfe8ff' : '#ffffff', x: o.x + rand(-1.5, 1.5), y: o.y, vx: rand(-16, 16), vy: rand(-220, -170), g: 90, life: .95});
-        st.last = t; if(a < 1.3) return true; st.stage = 'rain'; st.at = t; S.tobj.rain = {at: t, until: t + 4.5}; holdAct(m, animOf(m, ['Pose', 'Hop', 'Idle'])); return true; }
+        st.last = t; if(a < 1.3) return true; st.stage = 'rain'; st.at = t; S.tobj.rain = {at: t, until: t + 4.5}; holdAct(m, animOf(m, ['Hop', 'Pose', 'Idle'])); return true; }
       if(a > .6 && !st.hopped){ st.hopped = true; hopAll(m, 0, 0); }
+      if(a > 1.6 && !st.still){ st.still = true; holdAct(m, animOf(m, ['Idle'])); }
       return a < 5.6; },
     every(S, t){ if(S.tobj.rain && t > S.tobj.rain.until + 1) S.tobj.rain = null; },
     over(S, c, t){ const k = fsWet(S, t); if(!k) return; const e = t - S.tobj.rain.at;
       c.strokeStyle = `rgba(236,246,255,${(.85 * k).toFixed(2)})`; c.lineWidth = 1;
       for(let i = 0, n = Math.round(60 * CW / 400); i < n; i++){ const x = -OX + cvHash(i, 1) * CW, land = 124 + cvHash(i, 2) * 52, per = .45 + cvHash(i, 3) * .3, ph = (e / per + cvHash(i, 4)) % 1, y = 10 + (land - 10) * ph;
         c.beginPath(); c.moveTo(x, y); c.lineTo(x - .8, y - 6); c.stroke();
-        if(ph > .85) ptRingE(c, x, land, 1 + (ph - .85) * 40, .4 + (ph - .85) * 12, `rgba(220,240,255,${(.5 * k * (1 - (ph - .85) / .15)).toFixed(2)})`, .6); }
-      const [rx, ry, rr] = S.geo.rainbow; c.save(); c.globalCompositeOperation = 'lighter';
-      ['255,80,80', '255,170,60', '255,240,90', '90,220,110', '80,150,255', '170,100,255'].forEach((col, i) => { c.strokeStyle = `rgba(${col},${(.11 * k).toFixed(3)})`; c.lineWidth = 1.4; c.beginPath(); c.arc(rx, ry, rr - i * 1.3, Math.PI * 1.08, Math.PI * 1.92); c.stroke(); }); c.restore(); }},
+        if(ph > .85) ptRingE(c, x, land, 1 + (ph - .85) * 40, .4 + (ph - .85) * 12, `rgba(220,240,255,${(.5 * k * (1 - (ph - .85) / .15)).toFixed(2)})`, .6); } }},
   // Normal (Beach): draws a big doodle in the wet sand: a heart, a star or a spiral (three at most)
   doodle: {id: 'doodle', type: 'Normal',
     start(S, m, t){ const p = spotFor(S, m, 22, sandOnly); if(!p) return null; const st = {m, stage: 'go', p}; return goPx(m, p.x, p.y, st) ? st : null; },
@@ -8447,17 +8492,27 @@ const TACT = {
       for(let i = 0; i < 2; i++) for(let j = 0; j < 3; j++) for(let s = 6; s >= 0; s--){ const w = this.at(W, i, j, e - s * .05); if(!w || w.a <= 0) continue; const al = w.a * (1 - s / 7);
         if(!s){ ART.glow(c, w.x, w.y, 14, '140,190,255', .55 * al); softBlob(c, w.x, w.y, 3.4, 4, '235,248,255', al); } else softBlob(c, w.x, w.y + s * .6, 2.6 * (1 - s / 9), 2.6, '170,210,255', .5 * al); } },
     glows(S, t){ const W = S.tobj.wisps; if(!W) return []; const L = []; for(let i = 0; i < 2; i++) for(let j = 0; j < 3; j++){ const w = this.at(W, i, j, t - W.at); if(w && w.a > .05) L.push([w.x, w.y, 22, '140,190,255', .3 * w.a]); } return L; }},
-  // Ground (Volcano): stomps three times, shock rings spreading out, then every vent blasts lava and everyone hops
+  // Ground (Volcano): stomps three times, shock rings spreading out and the ground cracking a little more at each
+  // stomp (thin glowing cracks that cool and fade after a few seconds), then every vent blasts lava and everyone hops
   stomp: {id: 'stomp', type: 'Ground',
     start(S, m, t){ const st = {m, at: t, n: -1}; m.task = st; return st; },
     step(S, st, t){ const m = st.m, e = t - st.at, n = Math.floor(e / .7);
       if(n !== st.n && n < 3){ st.n = n; holdAct(m, animOf(m, ['Hop', 'Attack', 'Strike'])); S.tobj.quakes = [...(S.tobj.quakes || []), {x: m.x * 1.5, y: m.y * 1.5, at: t + .35, big: n === 2}];
+        S.tobj.vcCracks = [...(S.tobj.vcCracks || []).filter(o => t - o.at < 8), {x: m.x * 1.5, y: m.y * 1.5 + 1, at: t + .35, n, seed: Math.floor(rand(0, 999))}];
         if(MOTION_ON && sceneCanvas.animate) sceneCanvas.animate([{transform: 'none'}, {transform: `translate(0,${n === 2 ? 2 : 1}px)`}, {transform: 'none'}], {duration: 200, delay: 350}); }
       if(e > 2.1 && !st.blast){ st.blast = true; S.tobj.ventAt = t; hopAll(m, m.x * 1.5, m.y * 1.5);
         S.vents.forEach(([x, y]) => { for(let k = 0; k < 12; k++) addFx({col: k % 3 ? LAVA_COLS[2] : LAVA_COLS[3], x: x + rand(-2, 2), y: y - 5, vx: rand(-18, 18), vy: rand(-95, -55), g: 120, life: rand(.9, 1.3), size: 2}); }); }
       return e < 3.6; },
-    every(S, t){ S.tobj.quakes = (S.tobj.quakes || []).filter(o => t - o.at < 1.2); },
-    under(S, c, t){ (S.tobj.quakes || []).forEach(o => { const e = (t - o.at) / 1.2; if(e < 0) return; c.strokeStyle = `rgba(255,200,150,${(.6 * (1 - e)).toFixed(2)})`; c.lineWidth = 1.4; c.beginPath(); c.ellipse(o.x, o.y, 6 + e * (o.big ? 110 : 50), 2 + e * (o.big ? 26 : 12), 0, 0, 7); c.stroke(); });
+    every(S, t){ S.tobj.quakes = (S.tobj.quakes || []).filter(o => t - o.at < 1.2); S.tobj.vcCracks = (S.tobj.vcCracks || []).filter(o => t - o.at < 8); },
+    under(S, c, t){ (S.tobj.vcCracks || []).forEach(o => { const e = t - o.at; if(e < 0) return; const grow = Math.min(1, e / .25), a = Math.min(1, (7.5 - e) / 2.5), hot = Math.max(0, 1 - e / 3), H = hash2;
+        // two to four short jagged cracks out from the foot (more at each stomp), glowing at first, then dark
+        for(let k = 0; k < 2 + o.n; k++){ const g = (k / (2 + o.n) + H(o.seed, k) * .2) * Math.PI * 2, len = (16 + H(k, o.seed) * 12 + o.n * 4) * grow; let x = o.x, y = o.y;
+          for(let s = 0; s < len; s += 1){ const w = Math.sin(s * .5 + k) * 1.5, wd = s < len * .6 ? 2 : 1; x = o.x + Math.cos(g) * s + w * -Math.sin(g); y = o.y + (Math.sin(g) * s + w * Math.cos(g)) * .45;
+            // a light broken edge above, the dark crack, and lava light glowing in it while it's fresh
+            c.fillStyle = `rgba(190,140,110,${(.45 * a).toFixed(2)})`; c.fillRect(Math.round(x), Math.round(y) - 1, wd, 1);
+            c.fillStyle = `rgba(20,8,6,${(.9 * a).toFixed(2)})`; c.fillRect(Math.round(x), Math.round(y), wd, 1);
+            if(hot > 0){ c.fillStyle = `rgba(255,${110 + 70 * hot | 0},40,${(.9 * hot * a * (1 - s / len * .5)).toFixed(2)})`; c.fillRect(Math.round(x), Math.round(y), 1, 1); } } } });
+      (S.tobj.quakes || []).forEach(o => { const e = (t - o.at) / 1.2; if(e < 0) return; c.strokeStyle = `rgba(255,200,150,${(.6 * (1 - e)).toFixed(2)})`; c.lineWidth = 1.4; c.beginPath(); c.ellipse(o.x, o.y, 6 + e * (o.big ? 110 : 50), 2 + e * (o.big ? 26 : 12), 0, 0, 7); c.stroke(); });
       const a = S.tobj.ventAt ? 1 - (t - S.tobj.ventAt) / 1.5 : 0; if(a > 0) S.vents.forEach(([x, y]) => softBlob(c, x, y - 6, 12, 8, '255,200,90', a)); },
     glows(S, t){ const a = S.tobj.ventAt ? 1 - (t - S.tobj.ventAt) / 1.5 : 0; return a > 0 ? S.vents.map(([x, y]) => [x, y - 10, 40, '255,140,50', .6 * a]) : []; }},
   // Water (Volcano): sprays the edge of a lava pool; it hisses into steam and a crust of black rock forms, then slowly heats up and melts again
@@ -8702,22 +8757,252 @@ const TACT = {
         c.save(); c.translate(p.x, p.y); c.rotate(p.rot); c.fillStyle = AR_STICKS[i]; c.fillRect(-.8, -p.len / 2, 1.6, p.len); c.restore(); } },
     glows(S, t){ const L = S.tobj.lift; if(!L || !SCENE.mons.includes(L.m)) return []; const k = Math.max(0, Math.min(1, (5.6 - (t - L.at)) / .4));
       return k > 0 ? [[L.m.x * 1.5, L.m.y * 1.5 - 8, 22 + 3 * Math.sin(t * 6), '255,120,200', .55 * k]] : []; }},
-  // Grass (Pond): a Grass type raises a big leaf over its head and a friend (any type but Grass) runs to shelter
-  // under it; the leaf widens over them both and the rain pours off its far edge, then it lowers it again
-  umbrella: {id: 'umbrella', who: m => !m.grass,
-    need: () => SCENE.mons.some(g => g.grass && taskFree(g)),
-    start(S, m, t){ const gs = SCENE.mons.filter(g => g !== m && g.grass && taskFree(g)); if(!gs.length) return null; const g = pickOne(gs), st = {m, g, stage: 'go'};
-      for(const sx of [1, -1]) if(goPx(m, g.x * 1.5 + sx * 16, g.y * 1.5 + 1, st)){ S.tobj.leaf = {g, s: sx, at: t, wide: 0, end: 0}; return st; } return null; },
-    step(S, st, t){ const m = st.m, L = S.tobj.leaf; if(!L || !SCENE.mons.includes(st.g)) return false;
-      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'shelter'; st.at = t; L.wide = t; faceX(m, st.g.x); holdAct(m, animOf(m, ['Sit', 'Idle'])); if(taskFree(st.g)) holdAct(st.g, animOf(st.g, ['Idle'])); return true; }
+  // Grass (Pond): raises a big leaf over its head and a friend (any type but Grass) runs to shelter under it; the leaf
+  // widens over them both and the rain pours off its far edge, then it lowers it again
+  umbrella: {id: 'umbrella', type: 'Grass',
+    need: () => SCENE.mons.some(f => !f.grass && taskFree(f)),
+    start(S, m, t){ const fs = SCENE.mons.filter(f => f !== m && !f.grass && taskFree(f)); if(!fs.length) return null; const f = pickOne(fs), w = {umbrella: true}, st = {m, f, w, stage: 'go'};
+      for(const sx of [1, -1]) if(goPx(f, m.x * 1.5 + sx * 16, m.y * 1.5 + 1, w)){ m.task = st; faceX(m, m.x + sx); holdAct(m, animOf(m, ['Pose', 'Charge', 'Idle'])); S.tobj.leaf = {g: m, s: sx, at: t, wide: 0, end: 0}; return st; }
+      return null; },
+    step(S, st, t){ const f = st.f, L = S.tobj.leaf; if(!L || !SCENE.mons.includes(f) || f.task !== st.w) return false;
+      if(st.stage === 'go'){ if(!parkedAt(f)) return t - L.at < 12; st.stage = 'shelter'; st.at = t; L.wide = t; faceX(f, st.m.x); holdAct(f, animOf(f, ['Sit', 'Idle'])); return true; }
       return t - st.at < 3.5; },
-    stop(S, st, t){ const L = S.tobj.leaf; if(L) L.end = t; if(st.g.act && st.g.act.kind === 'busy' && !st.g.task) releaseTask(st.g); },
+    stop(S, st, t){ const L = S.tobj.leaf; if(L) L.end = t; if(st.f.task === st.w) releaseTask(st.f); },
     every(S, t){ const L = S.tobj.leaf; if(L && L.end && t - L.end > .4) S.tobj.leaf = null; },
     over(S, c, t){ const L = S.tobj.leaf; if(!L || !L.g.ready || inWater(L.g)) return; const g = L.g, up = Math.min(1, (t - L.at) / .3) * (L.end ? Math.max(0, 1 - (t - L.end) / .4) : 1); if(up <= 0) return;
       const wide = L.wide ? Math.min(1, (t - L.wide) / .4) : 0, h = headOf(g), w = Math.round((13 + 6 * wide) * up), x = Math.round(h.x + L.s * 6 * wide), y = Math.round(h.y) - 8;
       c.fillStyle = '#2f7a3a'; ART.disc(c, x, y, w, 3); c.fillStyle = '#4fa548'; ART.disc(c, x, y - 1, w - 1, 2); c.fillStyle = '#3f8a3a'; c.fillRect(x - w + 2, y - 1, 2 * w - 4, 1); c.fillStyle = '#5a3a20'; c.fillRect(Math.round(h.x) + 1, y, 1, 7);
       if(MOTION_ON && Math.random() < .5) addFx({col: 'rgba(220,235,245,.9)', x: x + rand(-w + 2, w - 2), y: y - 3, vx: rand(-20, 20), vy: rand(-25, -10), g: 120, life: .3});
       if(wide > .5){ const ex = x - L.s * w; c.fillStyle = 'rgba(200,225,245,.85)'; for(let yy = y + 1; yy < g.y * 1.5; yy++) if((yy + Math.floor(t * 30)) % 3) c.fillRect(ex, yy, 1, 1); } }},
+  // Fire (Pond): stands under the shelter and glows warm; the rain blowing in round the shelter turns to steam, then the
+  // warmth fades. Nobody else is involved
+  pdWarm: {id: 'pdWarm', type: 'Fire',
+    start(S, m, t){ const [sx, sy] = S.shelter; for(const d of [0, -8, 8].sort(() => Math.random() - .5)){ const st = {m, stage: 'go'}; if(goPx(m, sx + d, sy + 4, st)) return st; } return null; },
+    step(S, st, t){ const m = st.m, a = t - st.at;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'warm'; st.at = t; m.dir = 0; holdAct(m, animOf(m, ['Charge', 'Shoot', 'Pose'])); const [x, y] = S.shelter; S.tobj.warm = {x, y, at: t, m}; return true; }
+      if(a > 1.4 && !st.calm){ st.calm = true; holdAct(m, animOf(m, ['Pose', 'Idle'])); }
+      return a < 7.5; },
+    stop(S){ if(S.tobj.warm) S.tobj.warm.end = SCENE.clock / 1000; },
+    every(S, t){ const W = S.tobj.warm; if(W && W.end && t - W.end > 1.2) S.tobj.warm = null; },
+    under(S, c, t){ const W = S.tobj.warm, k = pdWarmK(S, t); if(!W || k <= 0) return; ptSoft(c, W.x, W.y - 2, 40, 7, '255,150,60', .35 * k); ptSoft(c, W.x, W.y - 2, 18, 4, '255,200,120', .3 * k); },
+    over(S, c, t){ const W = S.tobj.warm, k = pdWarmK(S, t); if(!W || k <= 0 || !W.m.ready) return; const h = tallOf(W.m), x = W.m.x * 1.5, cy = W.m.y * 1.5 - h * .45;
+      for(let i = 0; i < 6; i++){ const q = (t * .9 + i / 6) % 1; c.fillStyle = `rgba(255,${180 + 50 * q | 0},120,${(.6 * k * (1 - q)).toFixed(2)})`; c.fillRect(Math.round(x - 10 + hash2(i, 3) * 20 + Math.sin(q * 8 + i) * 2), Math.round(cy - h * .3 - q * 20), 1, 1); } },
+    glows(S, t){ const W = S.tobj.warm, k = pdWarmK(S, t); return W && k > 0 ? [[W.m.x * 1.5, W.m.y * 1.5 - 12, 48, '255,150,60', .55 * k], [W.x, W.y - 14, 40, '255,180,90', .3 * k]] : []; }},
+  // Flying (Pond): flies a loop up into the storm and the rain whirls round after it; as it lands a gust blows the rain
+  // flat to one side for a moment, ruffling the pond
+  pdGust: {id: 'pdGust', type: 'Flying', need: S => !S.tobj.gust,
+    start(S, m, t){ const x0 = m.x * 1.5, y0 = m.y * 1.5, cx = Math.max(60 - OX, Math.min(340 + OX, x0 + (x0 < 200 ? 50 : -50))), st = {m, at: t, x0, y0, C: [cx, 54, 46, 16]}; m.task = st; holdAct(m, animOf(m, ['Charge', 'Pose', 'Idle'])); return st; },
+    path(st, a){ const [cx, cy, rx, ry] = st.C, c0 = [cx + rx, cy], cp = th => [cx + rx * Math.cos(th), cy + ry * Math.sin(th)];
+      if(a < .8) return [st.x0, st.y0];
+      if(a < 1.8){ const u = tSm((a - .8) / 1); return [tLerp(st.x0, c0[0], u), tLerp(st.y0, c0[1], u)]; }
+      if(a < 4.6) return cp(-(a - 1.8) / 1.4 * Math.PI);
+      if(a < 6.2){ const u = tSm((a - 4.6) / 1.6); return [tLerp(c0[0], st.x0, u), tLerp(c0[1], st.y0, u)]; }
+      return [st.x0, st.y0]; },
+    step(S, st, t){ const m = st.m, a = t - st.at, [x, y] = this.path(st, a), [nx] = this.path(st, a + .05);
+      if(a > .8 && !st.up){ st.up = true; holdAct(m, animOf(m, ['Walk', 'Idle'])); S.tobj.loop = {at: t, st}; }
+      m.x = x / 1.5; m.y = st.y0 / 1.5; m.z = Math.max(0, (st.y0 - y) / 1.5); if(Math.abs(nx - x) > .2) faceX(m, (nx + (nx - x) * 50) / 1.5);
+      if(a > 4.6 && !S.tobj.gust) S.tobj.gust = {at: t};
+      return a < 6.2; },
+    stop(S, st){ st.m.x = st.x0 / 1.5; st.m.y = st.y0 / 1.5; st.m.z = 0; if(S.tobj.loop && S.tobj.loop.st === st) S.tobj.loop.end = SCENE.clock / 1000; },
+    every(S, t){ if(S.tobj.gust && t - S.tobj.gust.at > 6) S.tobj.gust = null; if(S.tobj.loop && S.tobj.loop.end && t - S.tobj.loop.end > 1) S.tobj.loop = null; },
+    over(S, c, t){ const L = S.tobj.loop;
+      if(L){ const a = t - L.at + .8, [cx, cy, rx, ry] = L.st.C, sw = vcTri(a, 1.8, .6, 4.8, .8);
+        // a vortex of rain whirling round the loop, and a trail behind the flyer
+        if(sw > 0) for(let i = 0; i < 70; i++){ const rr = .55 + hash2(i, 1) * .75, th = hash2(i, 2) * Math.PI * 2 - t * (3.2 - rr), up = (hash2(i, 3) - .5) * 20 - Math.sin(t * 2 + i) * 4,
+            x = cx + Math.cos(th) * (rx + 10) * rr, y = cy + up + Math.sin(th) * (ry + 10) * rr, tx = Math.sin(th) * 3, ty = -Math.cos(th) * 1.2;
+          c.fillStyle = `rgba(215,228,245,${(sw * (.4 + .5 * hash2(i, 4))).toFixed(2)})`; for(let k = 0; k < 3; k++) c.fillRect(Math.round(x + tx * k), Math.round(y + ty * k), 1, 1); }
+        for(let s = 1.8; s < Math.min(a, 4.6); s += .05){ const age = a - s; if(age > 1) continue; const th = -(s - 1.8) / 1.4 * Math.PI; c.fillStyle = `rgba(230,240,255,${(.6 * (1 - age)).toFixed(2)})`; c.fillRect(Math.round(cx + rx * Math.cos(th)), Math.round(cy + ry * Math.sin(th)), 1, 1); }
+        [.85, 6.1].forEach(s0 => { const e = a - s0; if(e > 0 && e < .6){ c.fillStyle = `rgba(200,215,230,${(.5 * (1 - e / .6)).toFixed(2)})`; ART.ring(c, L.st.x0, L.st.y0, 6 + e * 40, 2 + e * 9, 26); } }); }
+      const g = pdGustK(S, t); if(g <= 0) return; const e = t - S.tobj.gust.at, [pcx, pcy, prx, pry] = S.pond;
+      for(let i = 0; i < 26; i++){ const W = CW + 60, x = ((hash2(i, 1) * W + e * 420 + i * 23) % W) - 30 - OX, y = 20 + hash2(i, 2) * 150, l = 14 + hash2(i, 3) * 20; c.fillStyle = `rgba(220,230,245,${(.35 * g).toFixed(2)})`; c.fillRect(Math.round(x - l), Math.round(y), Math.round(l), 1); }
+      for(let i = 0; i < 50; i++){ const x = (pcx + (hash2(i, 5) - .5) * 2 * prx) * 1.5, y = (pcy + (hash2(i, 6) - .5) * 2 * pry) * 1.5; if(S.pondK(x / 1.5, y / 1.5) > .9) continue; const ph = (t * 3 + hash2(i, 7)) % 1;
+        c.fillStyle = `rgba(200,215,230,${(.5 * g * (1 - ph)).toFixed(2)})`; c.fillRect(Math.round(x - ph * 6), Math.round(y), 4, 1); } }},
+  // Bug (Pond): calls fireflies out from under the shelter's roof; they swarm the nearer lamp, a lightning flash scatters
+  // them (it flinches), then they drift back and fade away
+  pdFlies: {id: 'pdFlies', type: 'Bug', need: S => !S.tobj.flies,
+    start(S, m, t){ const L = S.lamps.map((l, j) => [l, j]).sort((a, b) => Math.abs(a[0][0] - m.x * 1.5) - Math.abs(b[0][0] - m.x * 1.5));
+      for(const [[lx, ly], j] of L) for(const sd of [1, -1]){ const st = {m, stage: 'go', j}; if(goPx(m, lx + sd * 18, ly + 6, st)) return st; } return null; },
+    step(S, st, t){ const m = st.m, a = t - st.at;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'call'; st.at = t; faceX(m, S.lamps[st.j][0] / 1.5); holdAct(m, animOf(m, ['Charge', 'Pose', 'Idle'])); S.tobj.flies = {at: t, j: st.j}; return true; }
+      if(a > 1.6 && !st.rest){ st.rest = true; holdAct(m, animOf(m, ['Idle'])); }
+      if(a > 5 && !st.flash){ st.flash = true; S.ambAt = t; S.tobj.flies.flash = t; holdAct(m, animOf(m, ['Hurt', 'Hop', 'Idle'])); }
+      if(a > 5.8 && !st.calm){ st.calm = true; holdAct(m, animOf(m, ['Idle'])); }
+      return a < 6.4; },
+    every(S, t){ if(S.tobj.flies && t - S.tobj.flies.at > 10.5) S.tobj.flies = null; },
+    fly(S, F, i, t){ const a = t - F.at, s = .5 + hash2(i, 1) * 1.2, e = a - s; if(e < 0) return null; const [sx, sy] = S.shelter, [lx, ly] = S.lamps[F.j];
+      const home = [sx - 22 + hash2(i, 2) * 48, sy - 30 + hash2(i, 3) * 4], ang = t * (1.2 + hash2(i, 4)) + i * 2.1, r = 6 + hash2(i, 5) * 12;
+      const orb = [lx + Math.cos(ang) * r + Math.sin(t * 2.3 + i) * 2, ly - 34 + Math.sin(ang * 1.3) * r * .7], u = tSm((e - .2) / 1.8);
+      let x = tLerp(home[0], orb[0], u) + Math.sin(e * 3 + i) * 4 * (1 - u), y = tLerp(home[1], orb[1], u) - Math.sin(u * Math.PI) * 10;
+      const sc = F.flash ? tSm((t - F.flash) / .5) * (1 - tSm((t - F.flash - 1.5) / 2)) : 0, da = hash2(i, 6) * Math.PI * 2; x += Math.cos(da) * 50 * sc; y += Math.sin(da) * 30 * sc;
+      const out = tSm((a - 9.6) / .8); return [x, y - out * 20, Math.min(1, e / .3) * (1 - out)]; },
+    over(S, c, t){ const F = S.tobj.flies; if(!F) return;
+      for(let i = 0; i < 16; i++){ const f = this.fly(S, F, i, t); if(!f || f[2] <= 0) continue; const [x, y, al] = f, bl = .35 + .65 * Math.max(0, Math.sin(t * 5 + i * 1.7));
+        ART.glow(c, x, y, 5, '200,255,110', .6 * al * bl); c.fillStyle = `rgba(200,255,110,${(al * bl).toFixed(2)})`; c.fillRect(Math.round(x), Math.round(y), 1, 1); if(bl > .6){ c.fillStyle = `rgba(255,255,220,${(al * .7).toFixed(2)})`; c.fillRect(Math.round(x) - 1, Math.round(y), 1, 1); } }
+      if(F.flash && t - F.flash < .12){ const [lx] = S.lamps[F.j]; pdBolt(c, lx + 70, -OY - 4, lx + 50, 40, 5, 1); } },
+    glows(S, t){ const F = S.tobj.flies; if(!F) return []; const a = t - F.at, [lx, ly] = S.lamps[F.j], k = vcTri(a, 2.2, 1, 5, .3) + vcTri(a, 7, 1.4, 9.6, .8); return [[lx, ly - 34, 40, '190,255,110', .35 * k]]; }},
+  // Poison (Pond): drips into a puddle; it turns violet and bubbles, then the rain slowly washes it clear
+  pdVenom: {id: 'pdVenom', type: 'Poison', need: S => !S.tobj.venom,
+    start(S, m, t){ const P = rainPuddles(S), T = S.tobj; for(const i of P.map((p, i) => i).sort(() => Math.random() - .5)){ if((T.ice && T.ice[i]) || (T.mud && T.mud[i])) continue; const [x, y, w] = P[i];
+        for(const sd of [1, -1]){ const st = {m, i, stage: 'go'}; if(goPx(m, x - sd * (w + 10), y, st)) return st; } } return null; },
+    step(S, st, t){ const m = st.m, a = t - st.at, [x] = rainPuddles(S)[st.i];
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'drip'; st.at = t; faceX(m, x / 1.5); holdAct(m, animOf(m, ['Shoot', 'Charge', 'Attack'])); S.tobj.venom = {i: st.i, at: t + .6, m}; return true; }
+      if(a > 1.6 && !st.rest){ st.rest = true; holdAct(m, animOf(m, ['Pose', 'Idle'])); }
+      return a < 2.6; },
+    every(S, t){ if(S.tobj.venom && t - S.tobj.venom.at > 11) S.tobj.venom = null; },
+    tint: (V, t) => tSm((t - V.at + .3) / 1.4) * (1 - tSm((t - V.at - 4) / 6)),
+    under(S, c, t){ const V = S.tobj.venom; if(!V) return; const [x, y, w, h] = rainPuddles(S)[V.i], k = this.tint(V, t); if(k <= 0) return;
+      ptSoft(c, x, y, w + 8, h + 3, '150,80,200', .25 * k); c.fillStyle = `rgba(120,60,160,${(.85 * k).toFixed(2)})`; ART.disc(c, x, y, w, h); c.fillStyle = `rgba(180,110,220,${(.7 * k).toFixed(2)})`; ART.disc(c, x - 1, y - .4, w * .6, h * .45);
+      // rain rings in it, violet at first, clear as it washes away
+      for(let i = 0; i < 3; i++){ const ph = ((t + i * .3) % .6) / .6, n = Math.floor((t + i * .3) / .6), cl = 1 - k; c.fillStyle = `rgba(${Math.round(230 - 30 * cl)},${Math.round(170 + 45 * cl)},${Math.round(255 - 25 * cl)},${(.8 * (1 - ph) * k).toFixed(2)})`; ART.ring(c, x + (hash2(i, n) - .5) * w, y, 1 + ph * 3, .6 + ph, 8); } },
+    over(S, c, t){ const V = S.tobj.venom; if(!V) return; const [x, y, w] = rainPuddles(S)[V.i], k = this.tint(V, t), d = t - V.at + .6;
+      if(d > .5 && d < 1.6 && V.m.ready){ const o = mouthOf(V.m, x > V.m.x * 1.5 ? 1 : -1); for(let i = 0; i < 4; i++){ const f = ((d - .5) * 1.6 + i / 4) % 1; c.fillStyle = `rgba(200,120,255,${(1 - f * .3).toFixed(2)})`; c.fillRect(Math.round(tLerp(o.x, x - 2 + i * 2, f)), Math.round(tLerp(o.y, y - 1, f) - Math.sin(f * Math.PI) * 8), 2, 2); } }
+      for(let i = 0; i < 6; i++){ const per = .9 + hash2(i, 1) * .6, ph = ((t + hash2(i, 2) * per) % per) / per, n = Math.floor((t + hash2(i, 2) * per) / per), bx = x + (hash2(i, n) - .5) * w * 1.4, by = y - .5;
+        if(k * (1 - hash2(i, n + 3) * .4) < .3) continue;
+        if(ph < .75){ const r = 1 + ph * 2; c.strokeStyle = `rgba(210,150,255,${(.9 * k).toFixed(2)})`; c.lineWidth = 1; c.beginPath(); c.arc(bx, by - r * .6, r, Math.PI, 0); c.stroke(); }
+        else { const e = (ph - .75) * 2; ptSoft(c, bx, by - 4 - e * 10, 3 + e * 4, 2 + e * 3, '170,110,210', .4 * k * (1 - e * 2)); } } },
+    glows(S, t){ const V = S.tobj.venom; if(!V) return []; const [x, y] = rainPuddles(S)[V.i]; return [[x, y - 3, 22, '190,110,255', .35 * this.tint(V, t)]]; }},
+  // Psychic (Pond): holds the rain still in a dome over itself: the drops caught in it hang and glow, then it lets go and
+  // they all fall at once with a splash
+  pdDome: {id: 'pdDome', type: 'Psychic',
+    start(S, m, t){ const p = spotFor(S, m, 0, (x, y) => y > 104 && [-40, 40].every(d => S.ok((x + d) / 1.5, y / 1.5, {}))); if(!p) return null; const st = {m, stage: 'go'}; return goPx(m, p.x, p.y, st) ? st : null; },
+    step(S, st, t){ const m = st.m, a = t - st.at;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'hold'; st.at = t; m.dir = 0; holdAct(m, animOf(m, ['Charge', 'Pose', 'Idle'])); S.tobj.dome = {x: m.x * 1.5, y: m.y * 1.5, at: t, rel: t + 5, m}; return true; }
+      if(a > 5 && !st.let){ st.let = true; holdAct(m, animOf(m, ['Shoot', 'Attack', 'Pose'])); }
+      if(a > 5.7 && !st.rest){ st.rest = true; holdAct(m, animOf(m, ['Idle'])); }
+      return a < 6; },
+    stop(S, st, t){ const D = S.tobj.dome; if(D && D.m === st.m && t < D.rel) D.rel = t; },
+    every(S, t){ if(S.tobj.dome && t - S.tobj.dome.rel > 2.5) S.tobj.dome = null; },
+    over(S, c, t){ const D = S.tobj.dome; if(!D) return; const a = t - D.at, r = t - D.rel, u = tSm((a - .3) / .6) * (1 - tSm(r / .25)), {x, y} = D;
+      for(let i = 0; i < 70; i++){ const ang = Math.PI + hash2(i, 1) * Math.PI, q = Math.sqrt(hash2(i, 2)) * .92, hx = x + Math.cos(ang) * 44 * q, hy = y + Math.sin(ang) * 34 * q - 2, s = .5 + hash2(i, 3) * 3.6;
+        if(a < s || hy > y - 3) continue;
+        if(r < 0){ const tw = .55 + .45 * Math.sin(t * 3 + i), inn = tSm((a - s) / .3); c.fillStyle = `rgba(232,215,255,${(.85 * tw).toFixed(2)})`; c.fillRect(Math.round(hx), Math.round(hy - 3 * (1 - inn)), 1, 2); if(i % 3 === 0) ART.glow(c, hx, hy + 1, 3, '220,190,255', .3 * tw); }
+        else { const ny = hy + 120 * r + 260 * r * r, gy = y - 6 + hash2(i, 31) * 14; if(ny < gy){ c.fillStyle = 'rgba(220,215,250,.85)'; c.fillRect(Math.round(hx), Math.round(ny), 1, 4); } } }
+      if(u > 0){ c.strokeStyle = `rgba(220,180,255,${(.45 * u).toFixed(2)})`; c.lineWidth = 1; c.beginPath(); c.ellipse(x, y, 44 * u, 34 * u, 0, Math.PI, 2 * Math.PI); c.stroke();
+        c.strokeStyle = `rgba(220,180,255,${(.18 * u).toFixed(2)})`; c.beginPath(); c.ellipse(x, y, 44 * u, 4 * u, 0, 0, 2 * Math.PI); c.stroke();
+        for(let k = 0; k < 3; k++){ const th = Math.PI + ((t * .5 + k / 3) % 1) * Math.PI; c.fillStyle = `rgba(250,235,255,${(.8 * u).toFixed(2)})`; c.fillRect(Math.round(x + Math.cos(th) * 44 * u), Math.round(y + Math.sin(th) * 34 * u), 2, 1); } }
+      const e = r - .22; if(e > 0 && e < 1.2) for(let k = 0; k < 9; k++){ const f = (e - hash2(k, 4) * .2) / .8; if(f < 0 || f > 1) continue; c.fillStyle = `rgba(210,220,240,${(.85 * (1 - f)).toFixed(2)})`; ART.ring(c, x - 35 + hash2(k, 2) * 70, y - 4 + hash2(k, 3) * 12, 1 + f * 10, (1 + f * 10) * .4, 14); } },
+    glows(S, t){ const D = S.tobj.dome; if(!D) return []; const u = tSm((t - D.at - .3) / .6) * (1 - tSm((t - D.rel) / .25)); return [[D.x, D.y - 16, 50, '200,170,255', .2 * u], [D.x, D.y - 14, 24, '220,160,255', .4 * u]]; }},
+  // Rock (Pond): stamps on the bank and a line of stepping stones rises across the pond; it hops over them to the far
+  // bank and is free to go at once, like every crosser; behind it the stones sink back down
+  pdStones: {id: 'pdStones', type: 'Rock', need: S => !S.tobj.stones,
+    // the crossing: a line a third of the way down the pond, from bank to bank: [y, left water edge, right water edge]
+    line(S){ const [cx, cy, rx, ry] = S.pond, y = (cy + ry * .33) * 1.5, edge = d => { let x = cx * 1.5; while(S.pondK((x + d) / 1.5, y / 1.5) < 1 && Math.abs(x - cx * 1.5) < rx * 3) x += d; return x; }; return [y, edge(-2), edge(2)]; },
+    start(S, m, t){ const [y, xl, xr] = this.line(S), n = Math.max(3, Math.round((xr - xl) / 30)), gap = (xr - xl) / n, pts = Array.from({length: n}, (_, k) => [xl + (k + .5) * gap, y + (k % 2 ? 2 : -1)]);
+      const banks = [[xl - 12, y], [xr + 12, y]]; if(!banks.every(([x, yy]) => x > 14 - OX && x < 386 + OX && S.ok(x / 1.5, yy / 1.5, m))) return null;
+      for(const s of (Math.abs(m.x * 1.5 - xl) < Math.abs(m.x * 1.5 - xr) ? [0, 1] : [1, 0])){ const from = banks[s], to = banks[1 - s], st = {m, stage: 'go', route: [from, ...(s ? [...pts].reverse() : pts), to], n};
+        if(goPx(m, from[0], from[1], st)) return st; } return null; },
+    step(S, st, t){ const m = st.m, a = t - st.at;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'stamp'; st.at = t; faceX(m, st.route[1][0] / 1.5); holdAct(m, animOf(m, ['Attack', 'Strike', 'Pose']));
+        S.tobj.stones = {pts: st.route.slice(1, -1), at: t, rev: st.route[1][0] > st.route[0][0] ? 0 : 1};
+        if(MOTION_ON && sceneCanvas.animate) sceneCanvas.animate([{transform: 'none'}, {transform: 'translate(0,1px)'}, {transform: 'none'}], {duration: 200, delay: 300}); return true; }
+      const h0 = .9 + st.n * .25, k = (a - h0) / .5;
+      if(st.stage === 'stamp'){ if(a > .8 && !st.idle){ st.idle = true; holdAct(m, animOf(m, ['Idle'])); } if(k < 0) return true; st.stage = 'hop'; m.onStones = true; holdAct(m, animOf(m, ['Hop', 'Walk'])); }
+      const R = st.route, i = Math.min(R.length - 2, Math.floor(k)), f = Math.min(1, k - i);
+      if(k >= R.length - 1){ const [x, y] = R[R.length - 1]; m.x = x / 1.5; m.y = y / 1.5; m.z = 0; m.onStones = false; S.tobj.stones.crossed = t; return false; }
+      if(i !== st.lastI){ st.lastI = i; if(i > 0){ const [x, y] = R[i]; addFx({kind: 'ring', rgb: '210,225,240', x, y: y + 1, r: 14, at: t, life: .6}); for(let q = 0; q < 6; q++) addFx({col: '#c8d8e6', x: x + rand(-4, 4), y: y - 3, vx: rand(-30, 30), vy: rand(-50, -20), g: 160, life: .35}); } }
+      const [ax, ay] = R[i], [bx, by] = R[i + 1]; m.x = tLerp(ax, bx, f) / 1.5; m.y = tLerp(ay, by, f) / 1.5; m.z = Math.sin(f * Math.PI) * 6; faceX(m, bx / 1.5); return true; },
+    stop(S, st, t){ st.m.onStones = false; st.m.z = 0; const R = st.route; if(st.stage === 'hop' && S.tobj.stones && !S.tobj.stones.crossed){ const near = Math.abs(st.m.x * 1.5 - R[0][0]) < Math.abs(st.m.x * 1.5 - R[R.length - 1][0]) ? R[0] : R[R.length - 1]; st.m.x = near[0] / 1.5; st.m.y = near[1] / 1.5; S.tobj.stones.crossed = t; }
+      else if(S.tobj.stones && !S.tobj.stones.crossed) S.tobj.stones.crossed = t; },
+    rise(O, k, t){ const s = O.at + .5 + k * .25, sink = O.crossed ? O.crossed + 1.5 + k * .12 : 1e9; return tSm((t - s) / .35) * (1 - tSm((t - sink) / .5)); },
+    every(S, t){ const O = S.tobj.stones; if(O && O.crossed && t - O.crossed > 3.5) S.tobj.stones = null; },
+    items(S, t){ const O = S.tobj.stones; if(!O) return []; return O.pts.map(([x, y], j) => { const k = O.rev ? O.pts.length - 1 - j : j; return [y - .5, c => { const r = this.rise(O, k, t); if(r <= .02) return; const h = 5 * r;
+      c.fillStyle = '#3a3c40'; ART.disc(c, x, y, 9, 3.2); c.fillStyle = '#5a5c62'; ART.disc(c, x, y - h + 2, 8, 3); c.fillStyle = '#76787e'; ART.disc(c, x - 1, y - h + 1, 5.5, 1.8);
+      c.fillStyle = 'rgba(20,40,46,.55)'; c.fillRect(x - 9, y, 18, 1); c.fillStyle = 'rgba(200,215,230,.5)'; c.fillRect(Math.round(x - 3), Math.round(y - h + 1), 3, 1); }]; }); },
+    under(S, c, t){ const O = S.tobj.stones; if(!O) return; O.pts.forEach(([x, y], j) => { const k = O.rev ? O.pts.length - 1 - j : j, r = this.rise(O, k, t); if(r <= .02) return; const ph = (t * .8 + k * .3) % 1; c.fillStyle = `rgba(200,215,230,${(.5 * (1 - ph) * r).toFixed(2)})`; ART.ring(c, x, y + 1, 9 + ph * 6, 3 + ph * 2, 16); }); },
+    over(S, c, t){ const O = S.tobj.stones; if(!O) return; O.pts.forEach(([x, y], j) => { const k = O.rev ? O.pts.length - 1 - j : j, e = t - (O.at + .5 + k * .25);
+      if(e > 0 && e < .6) for(let q = 0; q < 12; q++){ const ang = -Math.PI * (.1 + .8 * hash2(q, k + 40)), v = 16 + hash2(q, k + 90) * 24; c.fillStyle = `rgba(210,225,240,${(1 - e / .6).toFixed(2)})`; c.fillRect(Math.round(x + Math.cos(ang) * v * e), Math.round(y - 2 + Math.sin(ang) * v * e + 110 * e * e), 1, 1); }
+      if(e > 0 && e < .9){ c.fillStyle = `rgba(210,225,240,${(.8 * (1 - e / .9)).toFixed(2)})`; ART.ring(c, x, y + 1, 1 + e * 18, (1 + e * 18) * .35, 16); } }); }},
+  // Steel (Pond): stands out in the open and draws the next lightning strike down onto itself (the scene flashes and shakes
+  // and the water lights up); it glows white-hot, sparks run over it and across the wet ground, and the rain hisses off it
+  pdRod: {id: 'pdRod', type: 'Steel',
+    start(S, m, t){ const p = spotFor(S, m, 0, (x, y) => y > 100); if(!p) return null; const st = {m, stage: 'go'}; return goPx(m, p.x, p.y, st) ? st : null; },
+    step(S, st, t){ const m = st.m, a = t - st.at;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'call'; st.at = t; m.dir = 0; holdAct(m, animOf(m, ['Pose', 'Charge', 'Idle'])); return true; }
+      if(a > 1.2 && !st.hit){ st.hit = true; const P = rainPuddles(S), X = m.x * 1.5, Y = m.y * 1.5, pud = P.slice().sort((u, v) => Math.hypot(u[0] - X, u[1] - Y) - Math.hypot(v[0] - X, v[1] - Y))[0];
+        S.tobj.bolt = {m, at: t}; S.tobj.rod = {m, at: t, pud}; holdAct(m, animOf(m, ['Hurt', 'Pose', 'Idle']));
+        if(MOTION_ON && sceneCanvas.animate) sceneCanvas.animate([{transform: 'translate(3px,1px)'}, {transform: 'translate(-3px,-1px)'}, {transform: 'translate(2px,-1px)'}, {transform: 'translate(-1px,1px)'}, {transform: 'none'}], {duration: 400}); }
+      if(a > 2.1 && !st.pose){ st.pose = true; holdAct(m, animOf(m, ['Pose', 'Charge', 'Idle'])); }
+      if(a > 4.6 && !st.rest){ st.rest = true; holdAct(m, animOf(m, ['Idle'])); }
+      return a < 5.4; },
+    every(S, t){ if(S.tobj.rod && t - S.tobj.rod.at > 6) S.tobj.rod = null; },
+    heat: (R, t) => tSm((t - R.at) / .1) * (1 - tSm((t - R.at - 1.1) / 3.4)),
+    under(S, c, t){ const R = S.tobj.rod; if(!R || !R.m.ready) return; const e = t - R.at, x = R.m.x * 1.5, y = R.m.y * 1.5, ht = this.heat(R, t);
+      if(e < 2.4 && R.pud){ const k = 1 - e / 2.4, f = Math.floor(t * 16); pdBolt(c, x, y, R.pud[0], R.pud[1], f, .8 * k, 4, '240,250,255', '150,200,255', 6); pdBolt(c, x, y, x - 30, y - 6, f + 3, .6 * k, 3, '240,250,255', '150,200,255', 4); }
+      if(ht > 0) ptSoft(c, x, y, 30, 6, '255,240,210', .4 * ht); },
+    over(S, c, t){ const R = S.tobj.rod; if(!R || !R.m.ready) return; const ht = this.heat(R, t); if(ht <= 0) return; const m = R.m, h = tallOf(m), x = m.x * 1.5, cy = m.y * 1.5 - h * .45;
+      const col = ht > .6 ? [255, 250, 235] : [255, 170, 90]; c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(x, cy, 0, x, cy, h * .75); g.addColorStop(0, `rgba(${col.join(',')},${(.7 * ht).toFixed(2)})`); g.addColorStop(1, `rgba(${col.join(',')},0)`); c.fillStyle = g; c.fillRect(x - h, cy - h, h * 2, h * 2); c.restore();
+      const f = Math.floor(t * 14); for(let k = 0; k < 3; k++){ if(hash2(f, k + 7) > ht + .2) continue; const ang = hash2(f, k) * Math.PI * 2, sx = x + Math.cos(ang) * h * .4, sy = cy + Math.sin(ang) * h * .32; pdBolt(c, sx, sy, sx + (hash2(f, k + 3) - .5) * 12, sy + (hash2(f, k + 4) - .5) * 12, f + k, .9, 3, '255,255,240', '160,210,255', 3); }
+      for(let i = 0; i < 5; i++){ const q = (t * 1.2 + i / 5) % 1; ptSoft(c, x - 8 + hash2(i, 3) * 16 + Math.sin(q * 7 + i) * 2, cy - h * .4 - q * 18, 2 + q * 4, 2 + q * 3, '220,224,232', .5 * ht * (1 - q)); } },
+    glows(S, t){ const R = S.tobj.rod; if(!R || !R.m.ready) return []; return [[R.m.x * 1.5, R.m.y * 1.5 - 12, 50, '255,230,190', .6 * this.heat(R, t)]]; }},
+  // Ghost (Pond): stands on the far bank looking down at the water; its reflection moves out of step with it and waves,
+  // then drifts off across the pond and fades
+  pdMirror: {id: 'pdMirror', type: 'Ghost',
+    start(S, m, t){ const [cx, cy, rx] = S.pond; for(let k = 0; k < 12; k++){ const X = (cx + (Math.random() - .5) * rx * 1.1) * 1.5; let y = cy * 1.5; while(S.pondK(X / 1.5, y / 1.5) < 1 && y > 60) y -= 2;
+        const st = {m, stage: 'go', dir: X < cx * 1.5 ? 1 : -1}; if(S.ok(X / 1.5, (y - 3) / 1.5, m) && goPx(m, X, y - 3, st)) return st; } return null; },
+    step(S, st, t){ const m = st.m, a = t - st.at;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'look'; st.at = t; m.dir = 0; holdAct(m, animOf(m, ['Idle'])); S.tobj.mirror = {m, at: t, dir: st.dir}; return true; }
+      if(a > 2.4 && !st.jump){ st.jump = true; holdAct(m, animOf(m, ['Hurt', 'Pose', 'Idle'])); }
+      if(a > 3.2 && !st.watch){ st.watch = true; holdAct(m, animOf(m, ['Idle'])); faceX(m, m.x + st.dir); }
+      return a < 8.2; },
+    stop(S, st){ if(S.tobj.mirror && S.tobj.mirror.m === st.m) S.tobj.mirror = null; },
+    under(S, c, t){ const R = S.tobj.mirror; if(!R || !R.m.ready) return; const m = R.m, a = t - R.at, dx = tSm((a - 3.4) / 4) * 90 * R.dir, al = .55 * (1 - tSm((a - 6.4) / 1.6)); if(al <= .01) return;
+      const wy = m.y * 1.5 + 2, g = Object.create(m); g.x = m.x + dx / 1.5; g.y = m.y; g.z = 0; g.zs = []; g.half = 0; g.alpha = al;
+      if(a > 1.2 && a < 3.2) g.act = {kind: 'busy', anim: animOf(m, ['Hop', 'Pose', 'Attack']), ms: Infinity};
+      else if(a >= 3.2){ g.act = {kind: 'busy', anim: animOf(m, ['Walk', 'Idle']), ms: Infinity}; g.dir = R.dir > 0 ? 2 : 6; g.faceRight = R.dir > 0; }
+      const [cx, cy, rx, ry] = S.pond; c.save(); c.beginPath(); c.ellipse(cx * 1.5, cy * 1.5, rx * 1.5 * .97, ry * 1.5 * .95, 0, 0, 2 * Math.PI); c.clip();
+      c.translate(0, wy * 2); c.scale(1, -1); const u0 = U; U = 1.5; try { drawMon(c, g); } finally { U = u0; } c.restore();
+      const bx = m.x * 1.5 + dx - 18, bh = tallOf(m) + 4; for(let yy = Math.round(wy) + 1; yy < wy + bh; yy += 3){ if(S.pondK((bx + 18) / 1.5, yy / 1.5) > .95) continue; c.fillStyle = 'rgba(28,56,62,.55)'; c.fillRect(Math.round(bx + Math.sin(yy * .7 + t * 4) * 2), yy, 36, 1); }
+      if(a > 2.6) ptSoft(c, m.x * 1.5 + dx, wy + 12, 20, 8, '170,140,255', .25 * al / .55); },
+    over(S, c, t){ const R = S.tobj.mirror; if(!R || !R.m.ready) return; const e = t - R.at - 2.3; if(e < 0 || e > .7) return; const h = headOf(R.m), al = (1 - e / .7).toFixed(2);
+      c.fillStyle = `rgba(255,255,255,${al})`; c.fillRect(Math.round(h.x + 6), Math.round(h.y - 12 - e * 4), 1, 3); c.fillRect(Math.round(h.x + 6), Math.round(h.y - 7 - e * 4), 1, 1); },
+    glows(S, t){ const R = S.tobj.mirror; if(!R || !R.m.ready) return []; const a = t - R.at, dx = tSm((a - 3.4) / 4) * 90 * R.dir, al = 1 - tSm((a - 6.4) / 1.6); return [[R.m.x * 1.5 + dx, R.m.y * 1.5 + 14, 26, '170,140,255', .3 * al * tSm((a - 2.6) / .6)]]; }},
+  // Dark (Pond): snuffs the nearer lamp, then puts out the far one with a shadow ball; in the dark only eyes glow, until a
+  // lightning flash lights the lamps again
+  pdDark: {id: 'pdDark', type: 'Dark', need: S => !S.tobj.dark,
+    start(S, m, t){ const L = S.lamps.map((l, j) => [l, j]).sort((a, b) => Math.abs(a[0][0] - m.x * 1.5) - Math.abs(b[0][0] - m.x * 1.5));
+      for(const [[lx, ly], j] of L) for(const sd of [1, -1]){ const st = {m, stage: 'go', j}; if(goPx(m, lx + sd * 14, ly + 4, st)) return st; } return null; },
+    step(S, st, t){ const m = st.m, a = t - st.at, j = st.j, o = 1 - j;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'snuff'; st.at = t; faceX(m, S.lamps[j][0] / 1.5); holdAct(m, animOf(m, ['Attack', 'Strike', 'Pose']));
+        const off = []; off[j] = t + .5; off[o] = t + 1.9; S.tobj.dark = {off, on: t + 5.4, at: t, m, j}; return true; }
+      if(a > 1.1 && !st.turn){ st.turn = true; faceX(m, S.lamps[o][0] / 1.5); holdAct(m, animOf(m, ['Shoot', 'Charge', 'Pose'])); }
+      if(a > 2.2 && !st.rest){ st.rest = true; holdAct(m, animOf(m, ['Idle'])); }
+      if(a > 5.4 && !st.flash){ st.flash = true; S.ambAt = t; }
+      return a < 6.2; },
+    stop(S, st, t){ const D = S.tobj.dark; if(D && D.m === st.m && t < D.on){ D.on = t; S.ambAt = t; } },
+    every(S, t){ if(S.tobj.dark && t - S.tobj.dark.on > .6) S.tobj.dark = null; },
+    over(S, c, t){ const D = S.tobj.dark; if(!D) return; const o = 1 - D.j, [ox, oy] = S.lamps[o];
+      if(D.m.ready && t > D.off[o] - .7 && t < D.off[o]){ const f = (t - D.off[o] + .7) / .7, m0 = mouthOf(D.m, ox > D.m.x * 1.5 ? 1 : -1), x = tLerp(m0.x, ox, f), y = tLerp(m0.y, oy - 34, f) - Math.sin(f * Math.PI) * 20;
+        ptSoft(c, x, y, 8, 8, '60,20,90', .8); c.fillStyle = 'rgba(170,110,255,.9)'; c.fillRect(Math.round(x - 1), Math.round(y - 1), 2, 2); }
+      S.lamps.forEach(([x, y], j) => { const e = t - D.off[j]; if(e > 0 && e < 1.6 && t < D.on) for(let i = 0; i < 4; i++){ const q = Math.min(1, e / 1.6 + i * .08); ptSoft(c, x + Math.sin(q * 6 + i) * 3, y - 38 - q * 22, 2 + q * 5, 2 + q * 4, '130,130,138', .6 * (1 - q)); } });
+      const d = (.35 * (1 - S.lampK(D.j, t)) + .4 * (1 - S.lampK(o, t)));
+      if(d > .01){ c.fillStyle = `rgba(6,8,16,${d.toFixed(2)})`; c.fillRect(-OX, -OY, CW, CH);
+        SCENE.mons.forEach((m, j) => { if(!m.ready || m.alpha === 0) return; const h = headOf(m), fr = m.faceRight || [1, 2, 3].includes(m.dir) ? 1 : ([5, 6, 7].includes(m.dir) ? -1 : 0), bl = (Math.floor(t * 1.3 + j * .7) % 5 === 0 && ((t * 1.3 + j * .7) % 1) < .15);
+          if(bl) return; const col = m === D.m ? '255,60,60' : '255,230,120', ex = h.x + fr * 3, ey = h.y + 2;
+          ART.glow(c, ex, ey, 5, col, .6 * d / .75); c.fillStyle = `rgba(${col},${Math.min(1, d * 1.6).toFixed(2)})`; c.fillRect(Math.round(ex - 3), Math.round(ey), 2, 1); c.fillRect(Math.round(ex + 2), Math.round(ey), 2, 1); }); }
+      const e = t - D.on; if(e >= 0 && e < .25) pdBolt(c, ox + (ox > 200 ? -40 : 40), -OY - 4, ox + (ox > 200 ? -80 : 80), 50, 51, 1 - e / .25); }},
+  // Fighting (Pond): stands under the shelter's eaves and punches a post three times; the roof shakes and drops all its
+  // water in one sheet, right on the puncher, who shakes itself dry and drips for a while. Nobody else is involved
+  pdPunch: {id: 'pdPunch', type: 'Fighting',
+    HITS: [.3, 1, 1.7],
+    start(S, m, t){ const [sx, sy] = S.shelter; for(const sd of [-1, 1].sort(() => Math.random() - .5)){ const st = {m, stage: 'go', post: sx + (sd < 0 ? -20 : 19)}; if(goPx(m, sx + sd * 11, sy + 4, st)) return st; } return null; },
+    step(S, st, t){ const m = st.m, a = t - st.at;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'punch'; st.at = t; st.n = 0; faceX(m, st.post / 1.5); holdAct(m, animOf(m, ['Idle'])); const [sx, sy] = S.shelter; S.tobj.dump = {at: t + 1.85, x: sx, y: sy, post: st.post, m, hit: []}; return true; }
+      if(st.n < 3 && a > this.HITS[st.n]){ S.tobj.dump.hit.push(t); holdAct(m, animOf(m, ['Attack', 'Strike'])); st.punch = t; st.n++;
+        if(MOTION_ON && sceneCanvas.animate){ const big = st.n === 3; sceneCanvas.animate([{transform: `translate(${big ? 2 : 1}px,0)`}, {transform: `translate(${big ? -2 : -1}px,0)`}, {transform: 'none'}], {duration: big ? 300 : 150}); } }
+      if(st.punch && a - (st.punch - st.at) > .35 && st.n < 3){ st.punch = 0; holdAct(m, animOf(m, ['Idle'])); }
+      if(a > 2.1 && !st.wet){ st.wet = true; holdAct(m, animOf(m, ['Hurt', 'Idle'])); }
+      if(a > 3 && !st.shake){ st.shake = true; holdAct(m, animOf(m, ['Rotate', 'Hop', 'Idle'])); const h = tallOf(m); for(let k = 0; k < 18; k++) addFx({col: '#c8dcf0', x: m.x * 1.5 + rand(-8, 8), y: m.y * 1.5 - h * rand(.2, .8), vx: rand(-60, 60), vy: rand(-40, 0), g: 160, life: .5}); }
+      if(a > 4.2 && !st.rest){ st.rest = true; holdAct(m, animOf(m, ['Idle'])); }
+      return a < 4.8; },
+    every(S, t){ if(S.tobj.dump && t - S.tobj.dump.at > 6.5) S.tobj.dump = null; },
+    over(S, c, t){ const P = S.tobj.dump; if(!P) return; const {x: sx, y: sy} = P, px0 = P.post, py0 = sy - 14;
+      P.hit.forEach((h, i) => { const e = t - h; if(e > 0 && e < .25){ c.fillStyle = `rgba(255,240,200,${(1 - e / .25).toFixed(2)})`; ART.ring(c, px0, py0, 3 + e * (i === 2 ? 40 : 20), 2 + e * (i === 2 ? 30 : 14), 16); }
+        if(i < 2 && e > 0 && e < .6) for(let k = 0; k < 8; k++){ c.fillStyle = `rgba(200,220,240,${(1 - e / .6).toFixed(2)})`; c.fillRect(Math.round(sx - 24 + hash2(k, i + 3) * 52), Math.round(sy - 32 + e * 60 + 120 * e * e), 1, 3); } });
+      const e = t - P.at; if(e > 0 && e < 1.3){ const top = sy - 31, bot = top + Math.min(1, e / .3) * 32, al = 1 - tSm((e - .5) / .8);
+        for(let x = sx - 26; x < sx + 28; x++){ const n = hash2(x, Math.floor(t * 20)); if(n < .25) continue; const y0 = top + Math.max(0, (e - .4) * 60) * (n > .6 ? 1 : .7); if(bot > y0){ c.fillStyle = `rgba(190,215,240,${(.75 * al * (.5 + .5 * n)).toFixed(2)})`; c.fillRect(x, Math.round(y0), 1, Math.round(bot - y0)); } }
+        if(e > .3 && e < .9) for(let k = 0; k < 4; k++){ const f = e - .3 - k * .04; if(f < 0) continue; for(let q = 0; q < 8; q++){ const ang = -Math.PI * (.1 + .8 * hash2(q, k + 120)), v = 20 + hash2(q, k + 7) * 25; c.fillStyle = `rgba(210,225,245,${(1 - f / .6).toFixed(2)})`; c.fillRect(Math.round(sx - 20 + k * 14 + Math.cos(ang) * v * f), Math.round(sy + Math.sin(ang) * v * f + 120 * f * f), 1, 1); } } }
+      // drips running off the puncher
+      const m = P.m, d = e > .1 ? 1 - tSm((e - 3) / 2.5) : 0; if(d > 0 && m.ready){ const h = tallOf(m); for(let i = 0; i < 4; i++){ const ph = (t * 1.8 + i / 4) % 1; c.fillStyle = `rgba(190,215,240,${(.9 * d).toFixed(2)})`; c.fillRect(Math.round(m.x * 1.5 - 7 + hash2(i, 9) * 14), Math.round(m.y * 1.5 - h * .8 + ph * h * .8), 1, 2); } } }},
   // Electric (Pond): raises its face to the storm; lightning strikes it and it crackles with charge. The scene
   // flashes white and shakes, the water lights up, the lamps flicker then burn brighter and everyone jumps
   lightning: {id: 'lightning', type: 'Electric',
@@ -8733,7 +9018,7 @@ const TACT = {
   // round it turns to snow for a while and frost is left on the grass. Anyone else who steps on the ice spins.
   // It melts back after 12 s
   freeze: {id: 'freeze', type: 'Ice',
-    start(S, m, t){ const P = rainPuddles(S); for(const i of P.map((p, i) => i).sort(() => Math.random() - .5)){ if(S.tobj.mud && S.tobj.mud[i]) continue; const [x, y, w] = P[i], st = {m, i, stage: 'go'}; if(goPx(m, x - w - 10, y, st)) return st; } return null; },
+    start(S, m, t){ const P = rainPuddles(S); for(const i of P.map((p, i) => i).sort(() => Math.random() - .5)){ if((S.tobj.mud && S.tobj.mud[i]) || (S.tobj.venom && S.tobj.venom.i === i)) continue; const [x, y, w] = P[i], st = {m, i, stage: 'go'}; if(goPx(m, x - w - 10, y, st)) return st; } return null; },
     step(S, st, t){ const m = st.m, [x, y, w] = rainPuddles(S)[st.i];
       if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'frost'; st.at = t; faceX(m, x / 1.5); holdAct(m, animOf(m, ['Shoot', 'Charge', 'Attack'])); return true; }
       if(st.stage === 'frost'){ for(let k = 0; k < 2; k++) addFx({col: Math.random() < .5 ? '#e0f8ff' : '#ffffff', x: m.x * 1.5 + 7, y: m.y * 1.5 - 7, vx: rand(40, 70), vy: rand(-10, 20), life: .4});
@@ -8747,7 +9032,7 @@ const TACT = {
   // Ground (Pond): churns a puddle into mud and rolls in it, then climbs out spotted with mud; mud spatters
   // the ground round the puddle and anyone close, who jumps
   mud: {id: 'mud', type: 'Ground',
-    start(S, m, t){ const P = rainPuddles(S); for(const i of P.map((p, i) => i).sort(() => Math.random() - .5)){ if(S.tobj.ice && S.tobj.ice[i]) continue; const [x, y] = P[i], st = {m, i, stage: 'go'}; if(goPx(m, x, y, st)) return st; } return null; },
+    start(S, m, t){ const P = rainPuddles(S); for(const i of P.map((p, i) => i).sort(() => Math.random() - .5)){ if((S.tobj.ice && S.tobj.ice[i]) || (S.tobj.venom && S.tobj.venom.i === i)) continue; const [x, y] = P[i], st = {m, i, stage: 'go'}; if(goPx(m, x, y, st)) return st; } return null; },
     step(S, st, t){ const m = st.m; if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'roll'; st.at = t; S.tobj.mud = {...(S.tobj.mud || {}), [st.i]: t}; holdAct(m, animOf(m, ['Rotate', 'Hop', 'Idle'])); return true; }
       if(Math.random() < .5) addFx({col: '#6a4a2a', x: m.x * 1.5 + rand(-4, 4), y: m.y * 1.5 - 3, vx: rand(-45, 45), vy: rand(-50, -20), g: 160, size: 2});
       if(Math.random() < .2) m.dir = Math.floor(Math.random() * 8);
@@ -9506,7 +9791,7 @@ function addTypeActs(S, types, scene = []){
  ['beach', ['doodle', 'sculpt', 'bcPart', 'bcWave', 'bcCastle', 'bcNuts', 'bcPool', 'bcDetect', 'bcSun', 'bcGlass', 'bcPrank']],
  ['sunset', ['hlGust', 'kite', 'fenceSpark', 'halo', 'burrow', 'holdSun', 'shadows']],
  ['night', ['cpWood', 'swarm', 'cpBreath', 'cpStory', 'cpDouse', 'cpBloom', 'cpFrost', 'cpChop', 'cpStomp', 'cpSpiral', 'cpLights', 'cpLanterns'], ['cpStar']],
- ['rain', ['pdJump', 'lightning', 'freeze', 'mud', 'umbrella']], ['arena', ['boards', 'drum', 'braziers', 'arDragon', 'arWisps', 'lift']],
+ ['rain', ['pdJump', 'lightning', 'freeze', 'mud', 'umbrella', 'pdWarm', 'pdGust', 'pdFlies', 'pdVenom', 'pdDome', 'pdStones', 'pdRod', 'pdMirror', 'pdDark', 'pdPunch']], ['arena', ['boards', 'drum', 'braziers', 'arDragon', 'arWisps', 'lift']],
  ['volcano', ['vcFlame', 'vcDuel', 'stomp', 'cool', 'vcPillar', 'vcForge', 'vcStorm', 'vcCatch', 'vcPunch', 'vcWisps', 'vcFumes', 'vcFrost', 'vcSprout']], ['snow', ['snRoll', 'skate', 'melt', 'snPull', 'snSparkle', 'snShake', 'snHaunt', 'snPounce', 'snRoar', 'snFumes', 'snCrack']]]
   .forEach(([k, ids, sc = []]) => addTypeActs(SCENERY[k], ids.map(id => TACT[id]), sc.map(id => TACT[id])));
 // graveyard keeps its planScene activities (phase, snuff) and adds type activities alongside them
@@ -9535,7 +9820,7 @@ const typesOf = name => (allUsedMons.find(p => p.pokemon === name) || {}).types 
 const canPlay = (m, a) => !!(m.pmd && m.pmd.anims[a] && m.pmd.anims[a].img);
 const loopMs = (m, a) => canPlay(m, a) ? m.pmd.anims[a].d.reduce((s, v) => s + v, 0) * SCENE_FRAME_MS : 900;
 // how far in it is (0 to 1): past the Beach shoreline, or into a lava pool
-const depthOf = m => { const S = scenery(); if(m.ghost && S.hover) return 0; return S.depth ? S.depth(m.x, m.y) : S.shore && m.y < S.shore ? Math.min(1, (S.shore - m.y) / 4) : 0; };
+const depthOf = m => { const S = scenery(); if((m.ghost && S.hover) || m.onStones) return 0; return S.depth ? S.depth(m.x, m.y) : S.shore && m.y < S.shore ? Math.min(1, (S.shore - m.y) / 4) : 0; };
 const inWater = m => depthOf(m) > 0;
 const dirTo = (dx, dy) => ((2 - Math.round(Math.atan2(dy, dx) / (Math.PI / 4))) % 8 + 8) % 8;
 function setAct(m, act){ m.act = act; m.t = 0; }
