@@ -493,7 +493,7 @@ it shows a random team in a random scene; changing one keeps the other.
 | Pond | A woodland pond in a thunderstorm: dark clouds, heavy slanted rain and lightning flickering in the clouds, a wooden shelter whose gutter pours rainwater, two lit lamp posts, and puddles and rain rings |
 | Arena | An evening dojo: dusk through high paper windows, a raised tatami ring, a crowd in silhouette on two balconies, camera flashes, paper lanterns, banners, braziers, a big drum, a weapon rack and wooden board stands |
 | Graveyard | A churchyard on a foggy full-moon night: a dirt path winds in through the gate past a weeping willow, an old well and two bare trees, between gravestones and lanterns; a ruined chapel stands on the hill behind, fog rolls between the stones and two will-o'-wisps wander |
-| Peak | A stormy old battlefield on a summit above a sea of clouds: broken columns round a deep pit (its far wall drops in rock ledges and cracks into a black void, with mist part way down, steam and faint blue sparks rising, a dim glow pulsing far below and pebbles now and then falling off the rim), an island dais on a causeway, a dragon pillar and two blue flames in iron braziers, more blue fires (braziers by both stairways, torches on four columns, two stone fire pits and a beacon on each spire), under four carved rock spires (a ruined watchtower, a stairway, a dragon head and claw marks), with a half-buried dragon skull, spears, shields, a war standard, mist and wind |
+| Peak | A stormy old battlefield on a summit above a sea of clouds: broken columns round a deep pit (its far wall drops in rock ledges and cracks into a black void, with mist part way down, faint blue sparks rising, a dim glow pulsing far below and pebbles now and then falling off the rim), an island dais on a causeway, a dragon pillar and two blue flames in iron braziers, more blue fires (braziers by both stairways, torches on four columns, two stone fire pits and a beacon on each spire), under four carved rock spires (a ruined watchtower, a stairway, a dragon head and claw marks), with a half-buried dragon skull, spears, shields, a war standard, mist and wind |
 | Swamp | One big island in a murky olive bog under a dark sky: cypress trees with hanging moss in the channels, a hut on stilts with a canoe tied to a post, lanterns, crates and a barrel, two fallen logs, and drifting mist |
 | Shrine | A forest clearing in golden autumn, carpeted in fallen leaves, at the roots of a giant roped tree: stepping stones to a small stone shrine, a water basin, prayer plaques, paper charms, a great golden maple, stone lanterns, a bell, and shafts of light |
 | Quarry | A quarry in a golden dust storm: an old timber-framed mine tunnel, boarded up with planks, with scaffolding on the cut rock face, a tall derrick swinging a cut block, a stone saw, an iron brazier, a lantern hanging over the tunnel, a pale stone slab and a dusty cut block, crates and timber, a spoil heap, three boulders, and dust and grit blowing across |
@@ -742,8 +742,9 @@ it shows a random team in a random scene; changing one keeps the other.
     swing, and on the last beat the hall shakes and the crowd roars. A Fire
     type breathes fire into each brazier in turn, and they burn higher for
     25 seconds. A Dragon type does the same with dragonfire: the braziers
-    burn high and blue, the same blue as the Peak's flames (a Fire type's
-    flame turns them orange again). A Ghost type stands at the ringside and
+    burn high and blue, the same blue as the Peak's flames, until a moment
+    after the Dragon type has finished and walks away; then they fade back
+    to orange (a Fire type's flame turns them orange sooner). A Ghost type stands at the ringside and
     calls the braziers' flames out as the Shrine's blue-white wisps: they
     spin twice round the stage, then drift home and the braziers light
     again. A Psychic type walks to the weapon rack on the far left and
@@ -778,10 +779,20 @@ it shows a random team in a random scene; changing one keeps the other.
   walks to a gravestone, glows pink and lifts it, rotating it slowly, then
   sets it back with a thud. A Fire type walks to a bare tree and breathes
   fire: the branches catch blue-purple fire and wisps flee. A Fairy type
-  dances near a stone as flowers push up around the base and motes drift. An
-  Ice type breathes on the ground and a frost circle with crystal veins
-  spreads, the well ices over. A Water type walks to the well and draws up a
-  column of water that shimmers and splashes back, with fog ripples. An
+  twirls and sends pink sparkles up to the moon: the moon rises higher in
+  the sky, shafts of moonlight shine down over the churchyard for about six
+  seconds and fade, then the moon glides back down. An Ice type walks to the
+  nearest bare tree and breathes ice into it: leaves of ice grow along its
+  branches and glint, then shatter into ice dust that drifts off and fades.
+  A Water type walks to the well: a thick column of water as wide as the
+  well rises out of it, brims over and spills down its sides into a puddle,
+  then sinks back and the puddle soaks away. A Bug type spins a web in the
+  crown of the nearest bare tree (spokes, then a spiral) that glistens a
+  while, then a gust tears it loose and the threads blow away on the wind.
+  A Grass type stands by the weeping willow: its fronds turn green, lengthen
+  and swing out like a curtain, pushing the fog back from a wide clearing
+  where fresh grass comes up; then the fronds settle and the fog rolls back
+  in. An
   Electric type touches the leftmost lantern post: a bolt leaps from post to
   post, left to right, each lantern flaring as it's hit, then on to the
   ruined chapel on the hill, whose windows flash as the view shakes. A Poison type stomps near a
@@ -811,11 +822,12 @@ it shows a random team in a random scene; changing one keeps the other.
   the storm: the sky darkens, lightning strikes each spire beacon and then
   the orb on the dragon pillar, the last flash lights the pit far deeper
   than usual and the ground shakes. An Ice type breathes an
-  icy wind over the pit from the near rim: the steam stops, frost creeps
+  icy wind over the pit from the near rim: frost creeps
   all the way round the rim and down the pit's inner walls (each ledge
   rimed white), then it shatters into fine ice dust that drifts up out of
   the pit and fades; a cold glow fills the pit and icicles hang under each
-  ledge. Nothing spiky rises above the pit. A Steel type rallies the arms: the
+  ledge. Nothing spiky rises above the pit. No mist or steam rises out of
+  the pit. A Steel type rallies the arms: the
   nearest spears and shields lift, fly to it and land upright in a ring
   with a clang. They stay there until another Steel type moves them again
   (or the scene changes); after 30 seconds they clatter back to where they
@@ -823,14 +835,23 @@ it shows a random team in a random scene; changing one keeps the other.
   the far rim and jagged stones burst up round the back of the pit, then
   crack and crumble into the dark (the stones are the peak's own grey-violet
   rock). A Dark type stands at the nearest part of the rim with red glowing
-  eyes while a pitch-black miasma, heavy and glossy like liquid ooze, wells
-  up and fills the pit, with a violet sheen on top and red eyes blinking
-  open in it; it only just slumps over the rim in short tongues,
-  the light dims a little, then it sinks back into the pit. A Grass type
-  calls thin vines (leaves, no flowers) up the far wall out of the dark and
-  over the rim; they sway, then sink back. A Fairy type twirls at the rim:
-  whitish-pink dust wells up out of the pit and every blue flame on the
-  summit turns the same pinkish white, then fades back to blue. A Bug type
+  eyes while a pitch-black miasma, heavy and glossy like liquid ooze, oozes
+  up from the bottom of the pit and fills it, with a violet sheen on top and
+  slow glossy bubbles (no eyes in it); it only just slumps over the rim in
+  short tongues, the light dims a little, then it sinks back into the pit. A
+  Grass type calls lots of thin vines (leaves, no flowers) from the bottom
+  of the pit up the walls and over the rim; they sway, then sink back. A
+  Fairy type twirls at the rim: a thick stream of whitish-pink dust rises
+  from the bottom of the pit and out of it, and every blue flame on the
+  summit turns the same pinkish white, then fades back to blue. A Water
+  type calls the rain: a dark cloud gathers over the pit and rain pours
+  down into it, the pit fills with water from the bottom up (drops ringing
+  its surface), then the water drains away down the pit and is gone. A
+  Poison type makes green ooze bubble up from the bottom of the pit and
+  fill it, fuming, then it sinks back down and fades away. A Ghost type
+  calls every blue flame on the summit out as a wisp: the wisps fly to the
+  pit, spin twice round it, then fly back to their places and the flames
+  light again. A Bug type
   weaves a web path across the pit beside the causeway from whichever rim it
   stands on, walks over it to the other rim and stays there, then the web
   drops into the pit. A
@@ -855,18 +876,21 @@ it shows a random team in a random scene; changing one keeps the other.
   island over a fallen log first.
   - **Grass:** at the island's right edge it wakes the lily pads: new pads
     unroll and three lotus flowers open, then close and the pads sink back.
-  - **Electric:** zaps the water; a crackle runs along the front channel,
-    the lanterns flare, the power cuts out, then they flicker back on.
+  - **Electric:** zaps the water; six zap lines fan out across the water
+    both ways round the island, the lanterns flare, the power cuts out, then they flicker back on.
   - **Psychic:** lifts the tied-up canoe out of the water; it drips as it
     turns round on its rope, then settles back with spreading rings.
   - **Ice:** freezes a strip of the back channel into a bridge and walks
     over it, one way only: from the island to the far bank, or back if it's
-    already on the far bank. Then the ice cracks into floes that melt.
+    already on the far bank. Once across it's free to wander off while the
+    ice cracks into floes that melt.
   - **Bug:** weaves a web bridge across the back channel (to the right of
     the Ice one) and crosses it one way, like the Ice type, then the web
     comes apart and its strands scatter away on the water.
   - **Rock:** drops three stepping stones into the back channel with
-    splashes, hops to the far bank and back; the stones sink later.
+    splashes and hops across, one way only (island to far bank, or the
+    other way if it's on the far bank), then wanders off; the stones sink
+    later.
   - **Fairy:** blows sparkles into the right-hand cypress; its moss glows
     pink and glowing spores float up, then it fades.
   - **Fighting:** chops a dead branch off the big cypress in three strikes,
@@ -910,15 +934,18 @@ it shows a random team in a random scene; changing one keeps the other.
     of sparks and cuts its block in half. The halves drop off either side
     and everyone nearby hops.
   - **Grass:** the scaffolding creaks in the wind. Vines climb the poles and
-    wrap the planks, flowers open along them and it stops creaking.
+    wrap the planks, flowers open along them and it stops creaking. The
+    vines stay a good while before they shrink away.
   - **Ice:** freezes a crack in the rock face. The ice spreads, then a slab
     breaks off and crashes down in a burst of dust and frost. The screen
     shakes and everyone flinches.
   - **Fighting:** karate-chops a cut block into four pieces and tosses each
     onto a stack, which gets wobblier and topples over. Nobody else joins in.
-  - **Poison:** drips acid on the pale stone slab at the back left (always
-    there, in place of a stack of cut stone). It fizzes in green smoke and
+  - **Poison:** drips acid on one of the two pale stone slabs (always
+    there, in place of stacks of cut stone). It fizzes in green smoke and
     leaves a rough smiley face etched there, and two friends come to look.
+    The face stays for 60 seconds; only one slab is etched at a time, so
+    etching the other one wears the first face away.
   - **Flying:** flaps hard and the dust storm parts. The haze and grit
     clear, sunbeams shine down and everyone hops, then the dust blows back.
   - **Psychic:** takes over the derrick with its mind. The hook lifts a
@@ -933,9 +960,10 @@ it shows a random team in a random scene; changing one keeps the other.
     away, then it all goes still.
   - **Dragon:** sets its shoulder against a boulder and heaves. It rolls
     across the floor, carving a groove, and stops with a thud.
-  - **Steel and Fairy:** polishes the dusty cut block at the back right
-    (always there, in place of a stack of cut stone) until it sparkles. It
-    glints in the sun until a gust dusts it over again.
+  - **Steel and Fairy:** polishes one of the two dusty cut blocks (always
+    there, in place of stacks of cut stone) until it sparkles. It glints in
+    the sun for 60 seconds until a gust dusts it over again; only one block
+    is polished at a time, so polishing the other one dusts the first.
   - Dark types have no Quarry activity.
   - A boulder the derrick or a Dragon moves stays where it was put for 40
     seconds, then slides back home.

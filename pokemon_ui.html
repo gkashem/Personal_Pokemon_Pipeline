@@ -4509,10 +4509,15 @@ const ART = (() => {
     br(x, y, -Math.PI / 2 + (hash(seed, 9) - .5) * .3, 26 * s, Math.round(4 * s), 0); }
   // rolling ground fog: wide, flat, smooth patches drifting slowly across the whole width
   // (under: thicker, behind the props; else a lighter layer over everything)
-  function graveFog(c, t, ox, under){ const span = W + 2 * ox + 200;
-    for(let i = 0, n = Math.round(12 * (W + 2 * ox) / W); i < n; i++){ const x = ((hash(i, 4) * span + t * (3 + hash(i, 5) * 4)) % span) - 100 - ox, y = 90 + hash(i, 6) * 90, r = 40 + hash(i, 7) * 40;
+  // (clr: [x, y, radius, k] a clearing the patches are pushed out of, banking up round its edge: the Grass type's willow sweep)
+  function graveFog(c, t, ox, under, clr){ const span = W + 2 * ox + 200;
+    for(let i = 0, n = Math.round(12 * (W + 2 * ox) / W); i < n; i++){ let x = ((hash(i, 4) * span + t * (3 + hash(i, 5) * 4)) % span) - 100 - ox, y = 90 + hash(i, 6) * 90; const r = 40 + hash(i, 7) * 40;
+      if(clr){ const dx = x - clr[0], dy = (y - clr[1]) / .35, d = Math.hypot(dx, dy) || 1, need = clr[2] + r * .55; if(d < need){ x = clr[0] + dx / d * need; y = clr[1] + dy / d * need * .35; } }
       const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(190,200,215,${under ? .3 : .18})`); g.addColorStop(1, 'rgba(190,200,215,0)');
-      c.save(); c.translate(x, y); c.scale(1, .35); c.translate(-x, -y); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); c.restore(); } }
+      c.save(); c.translate(x, y); c.scale(1, .35); c.translate(-x, -y); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); c.restore(); }
+    if(clr) for(let k = 0; k < 16; k++){ const ang = k / 16 * Math.PI * 2 + t * .05, bx = clr[0] + Math.cos(ang) * (clr[2] + 14), by = clr[1] + Math.sin(ang) * (clr[2] + 14) * .35;
+      const g = c.createRadialGradient(bx, by, 0, bx, by, 26); g.addColorStop(0, `rgba(200,210,225,${((under ? .32 : .16) * clr[3]).toFixed(3)})`); g.addColorStop(1, 'rgba(200,210,225,0)');
+      c.save(); c.translate(bx, by); c.scale(1, 7 / 26); c.translate(-bx, -by); c.fillStyle = g; c.fillRect(bx - 26, by - 26, 52, 52); c.restore(); } }
   function graveLantern(c, x, y, i, S){ const lit = graveLit(S, i); c.fillStyle = '#2a2a32'; c.fillRect(x - 1, y - 16, 3, 16); c.fillRect(x - 4, y - 24, 9, 8); c.fillStyle = lit ? '#ffd67a' : '#3a3a44'; c.fillRect(x - 3, y - 23, 7, 6); }
   function stoneLantern(c, x, y, S){ c.fillStyle = '#8e918c'; c.fillRect(x - 4, y - 3, 9, 3); c.fillRect(x - 1, y - 10, 3, 7); c.fillRect(x - 4, y - 18, 9, 8); c.fillStyle = S.fairyGlow && S.t - S.fairyGlow < 6 ? '#ffc8f0' : S.ring && S.t - S.ring < 1.2 ? '#fff4c0' : '#ffd67a'; c.fillRect(x - 2, y - 16, 5, 4); c.fillStyle = '#5e615c'; c.fillRect(x - 6, y - 20, 13, 2); }
   function bellFrame(c, x, y, S){ const a = S.ring ? S.t - S.ring : 9, sw = a < 2.5 ? Math.sin(a * 9) * (1 - a / 2.5) * 3 : 0;
@@ -4772,8 +4777,6 @@ const ART = (() => {
   const pvFree = (P, x, y, d = 18) => openGround(x, y) && pvSpots(P).every(([a, b]) => Math.hypot(a - x, b - y) > d);
   function pvBanner(c, x, y, t, wind, cols = ['#a8322a', '#d8b84a'], ragged = false){ R6(c, x, y - 2, 1, 2, '#2e2846');
     for(let k = 0; k < 14; k++){ if(ragged && k > 8 && hash(k, x) > .45) continue; const sw = Math.sin(t * (2 + wind) + k * .5 + x) * (k / 14) * (1.2 + wind * 1.3) + (wind > 2 ? k * .45 : 0); R6(c, x + sw, y + k, ragged && k > 10 ? 2 + (k % 2) : 4, 1, k % 5 ? cols[0] : cols[1]); } }
-  function pvSteam(c, t, x, y, wind, calm){ for(let i = 0; i < 5; i++){ const p = (t * .15 + i / 5) % 1; c.fillStyle = `rgba(220,210,240,${(.25 * (1 - p)).toFixed(2)})`;
-    disc(c, x - 30 + i * 14 + Math.sin(p * 6 + i) * (calm ? 1 : 4) + (wind > 2 ? p * p * 46 : 0), y - p * (calm ? 56 : wind > 2 ? 26 : 40), 4 + p * 8, 2 + p * 3); } }
   function pvSpear(c, x, y, lean, short){ const L = short ? 9 : 15; c.fillStyle = 'rgba(0,0,0,.2)'; R6(c, x - 1, y, 4, 1, 'rgba(0,0,0,.2)'); c.fillStyle = '#5a4030'; line(c, x, y, x + lean * L * .5, y - L);
     if(!short){ R6(c, x + lean * L * .5 - 1, y - L - 3, 2, 3, '#b8c0d0'); R6(c, x + lean * L * .5 - 1, y - L - 3, 1, 1, '#e8f0ff'); } else R6(c, x + lean * L * .5, y - L - 1, 1, 1, '#8a6a4a'); }
   function pvScorch(c, x, y, rx){ for(let dy = -3; dy <= 3; dy++) for(let dx = -rx; dx <= rx; dx++){ const k = (dx / rx) ** 2 + (dy / 3) ** 2; if(k < 1 && bay(Math.round(x + dx) & 255, Math.round(y + dy) & 255) < 14 * (1 - k)) R6(c, x + dx, y + dy, 1, 1, k < .35 ? '#2e2846' : '#4a4262'); } }
@@ -4859,7 +4862,7 @@ const ART = (() => {
     for(let i = 0, n = Math.round(4 * K); i < n; i++){ const w = 140 * K, x = 200 - w / 2 + ((hash(i, 3) * w + t * (3 + i % 4)) % w); softBlob(c, x, my + i % 2, 38, 3.2, '170,160,220', .16); }
     pkPeb.forEach(p => { const e = t - p.at; if(e < 0) return; const u = e / p.life, y = p.y + 30 * u * u, x = p.x + (200 - p.x) * .05 * u, r = p.r * (1 - u * .75), a = 1 - u;
       if(e < .3) softBlob(c, p.x, p.y - 1, 4, 2, '200,190,230', .4 * (1 - e / .3)); c.fillStyle = `rgba(${Math.round(150 * a)},${Math.round(140 * a)},${Math.round(180 * a)},${Math.min(1, a * 1.4).toFixed(2)})`; c.beginPath(); c.ellipse(x, y, r, r, 0, 0, Math.PI * 2); c.fill(); });
-    pkGloomPit(c, t, Z); pkFrostWall(c, t, Z); pkPitIn(c, t, Z); pkWebPit(c, t, Z); c.restore(); pkPitOut(c, t, Z); c.drawImage(pkIsle(), 0, 0); pkGloomRim(c, t, Z); pkVines(c, t, Z); pkWebOn(c, t, Z); pkFrostDust(c, t, Z);
+    pkVines(c, t, Z, true); pkGloomPit(c, t, Z); pkRainPit(c, t, Z); pkOozePit(c, t, Z); pkFrostWall(c, t, Z); pkPitIn(c, t, Z); pkWebPit(c, t, Z); c.restore(); pkPitOut(c, t, Z); c.drawImage(pkIsle(), 0, 0); pkGloomRim(c, t, Z); pkVines(c, t, Z, false); pkOozeFumes(c, t, Z); pkWebOn(c, t, Z); pkFrostDust(c, t, Z);
     // faint blue sparks drift up out of the dark (a rush of them after a roar)
     for(let i = 0, n = Math.round(16 * K + 30 * s); i < n; i++){ const p = (t * (.07 + hash(i, 71) * .06 + s * .2) + hash(71, i)) % 1, x = 200 + (hash(i, 72) - .5) * v.rx * 1.6 + Math.sin(t * 1.5 + i) * 4, y = v.y - p * 96;
       R6(c, x, y, 1, 1, `rgba(150,175,255,${(Math.sin(p * Math.PI) * .75).toFixed(2)})`); } }
@@ -4952,7 +4955,8 @@ const ART = (() => {
   const pkPinkCol = (k, col) => k <= 0 ? col : col.split(',').map((v, i) => Math.round(+v + ([255, 214, 236][i] - v) * k)).join(',');
   // draws a fire in the current flame palette P, then goes back to blue
   const pkInPal = (P, f) => c => { pkPal = pkBase = P; f(c); pkPal = pkBase = PK_BLUE; };
-  function pkFlame(c, x, yb, t, s){ const n = pkFlick(t, x), lean = (PK_WIND - 1) * 1.1 * (1 - s * .6) + Math.sin(t * 2.3 + x) * .8, H = (18 + n * 3.2) * (1 + 2 * s), wk = 1 + .45 * s;
+  let pkOut = 0;   // Ghost: how far every flame has gone out (it's away as a wisp), set each frame
+  function pkFlame(c, x, yb, t, s){ const n = pkFlick(t, x), lean = (PK_WIND - 1) * 1.1 * (1 - s * .6) + Math.sin(t * 2.3 + x) * .8, H = (18 + n * 3.2) * (1 + 2 * s) * (1 - pkOut), wk = (1 + .45 * s) * (1 - pkOut * .6); if(H < 1) return;
     [[-3, .58, 1.7], [3, .52, 3.1], [0, 1, 0]].forEach(([dx, sc, ph]) => { const h = Math.round(H * sc * (1 + .16 * Math.sin(t * 12 + ph))), w0 = (sc === 1 ? 7 : 4) * wk;
       for(let i = 0; i < h; i++){ const p = i / h, ww = w0 * Math.pow(1 - p, .7) * (p < .15 ? .78 + p * 1.4 : 1), off = dx * wk * (1 - p * .4) + lean * p * p + Math.sin(t * 10 + ph + i * .5) * p * 1.7;
         R6(c, x + off - ww / 2, yb - i, Math.max(1, ww), 1, p > .72 ? pkPal[0] : pkPal[1]); if(p < .86 && ww > 2) R6(c, x + off - ww * .32, yb - i, Math.max(1, ww * .64), 1, pkPal[2]); if(p < .55 && ww > 3) R6(c, x + off - ww * .16, yb - i, Math.max(1, ww * .32), 1, pkPal[3]); } });
@@ -4964,7 +4968,7 @@ const ART = (() => {
     R6(c, x - 6, y - 11, 13, 1, '#6e6484'); [-4, 0, 4].forEach(dx => R6(c, x + dx, y - 11, 1, 1, '#a8a0c4')); R6(c, x - 8, y - 14, 17, 1, '#9a90b4'); R6(c, x - 7, y - 15, 15, 1, '#1e1a30');
     for(let k = 0; k < 6; k++) R6(c, x - 6 + k * 2 + (k % 2), y - 15, 1, 1, Math.sin(t * 5 + k * 1.7) > 0 || s > .3 ? (ho ? '#ffe0a0' : '#cfe6ff') : (ho ? '#ff8a3a' : '#6a9aff'));
     pkPal = ho ? PK_ORANGE : pkBase; pkFlame(c, x, yb, t, s); pkPal = pkBase;
-    for(let i = 0, n = 8 + Math.round(16 * s); i < n; i++){ const p = (t * (.7 + s * .8) + i / n + x * .013) % 1, sx = x + Math.sin(i * 2.3 + t * 2) * (3 + 6 * s) * p + (PK_WIND - 1) * p * 20 * (1 - s * .5), sy = yb - 8 - p * (30 + 50 * s);
+    for(let i = 0, n = Math.round((8 + 16 * s) * (1 - pkOut)); i < n; i++){ const p = (t * (.7 + s * .8) + i / n + x * .013) % 1, sx = x + Math.sin(i * 2.3 + t * 2) * (3 + 6 * s) * p + (PK_WIND - 1) * p * 20 * (1 - s * .5), sy = yb - 8 - p * (30 + 50 * s);
       R6(c, sx, sy, 1, 1, `rgba(${ho ? '255,226,170' : '232,244,255'},${(1 - p).toFixed(2)})`); R6(c, sx - (PK_WIND - 1) * .8, sy + 1, 1, 1, `rgba(${ho ? '255,140,60' : '140,190,255'},${(.5 * (1 - p)).toFixed(2)})`); } }
   // a smaller copy of the blue flame (for the torches, pits and spire beacons)
   function pkSmall(c, x, yb, t, s, k){ c.save(); c.translate(x, yb); c.scale(k, k); pkFlame(c, 0, 0, t, s); c.restore(); }
@@ -4979,11 +4983,12 @@ const ART = (() => {
   // a beacon on a spire's top
   function pkBeacon(c, x, y, t, s){ R6(c, x - 3, y - 1, 7, 2, '#3a3450'); R6(c, x - 3, y - 1, 7, 1, '#6e6484'); pkSmall(c, x, y - 1, t, s, .5); }
   const pkFk = (t, x) => .5 + .25 * Math.sin(t * 9.1 + x) + .15 * Math.sin(t * 13.7);
-  // each frame, under everyone: the spires' mist and glows, steam, the storm, the dais runes, and the braziers' light on the ground
+  // each frame, under everyone: the spires' mist and glows, the pit, the storm, the dais runes, and the braziers' light on the ground
   function pkAnim(c, t, roar, ox, Z = {}){ SP0 = -ox; SPW = W + 2 * ox; const S = {roar};
-    pvSpireAnim(c, t, S, PK_SP, PK_SPA, PK_WIND); pvPitAnim(c, t, roar, Z); { const sa = pkSteamA(Z, t); if(sa > .01){ c.globalAlpha = sa; pvSteam(c, t, 160, 144, PK_WIND, false); pvSteam(c, t + 2.5, 240, 142, PK_WIND, false); c.globalAlpha = 1; } } pvLife(c, t, 'storm', TUFTS.map(([x, y]) => [sp(x), y])); runeRing(c, 200, 138, roarK(t, S)); pkFrostRim(c, t, Z);
-    const s = pkSurge(t, roar), pk = pkPinkK(Z, t), bl = pkPinkCol(pk, '120,170,255'); const F = pkFires(); [...F.braz, ...F.pits].forEach(([x, y]) => { c.save(); c.translate(x, y); c.scale(1, .28); glow(c, 0, 0, 20 + 12 * s, pkMix(pkHot(Z, x, y, t), bl), .16 + .06 * pkFk(t, x) + .24 * s); c.restore(); });
-    [180, 220].forEach(x => { const fk = .5 + .25 * Math.sin(t * 9.1 + x) + .15 * Math.sin(t * 13.7); c.save(); c.translate(x, 106); c.scale(1, .28); glow(c, 0, 0, 30 + 16 * s, pkMix(pkHot(Z, x, 104, t), bl), .2 + .08 * fk + .3 * s); c.restore(); }); }
+    pkOut = pkWispK(Z, t).out;
+    pvSpireAnim(c, t, S, PK_SP, PK_SPA, PK_WIND); pvPitAnim(c, t, roar, Z); pvLife(c, t, 'storm', TUFTS.map(([x, y]) => [sp(x), y])); runeRing(c, 200, 138, roarK(t, S)); pkFrostRim(c, t, Z);
+    const s = pkSurge(t, roar), pk = pkPinkK(Z, t), bl = pkPinkCol(pk, '120,170,255'), lit = 1 - pkOut; const F = pkFires(); [...F.braz, ...F.pits].forEach(([x, y]) => { c.save(); c.translate(x, y); c.scale(1, .28); glow(c, 0, 0, 20 + 12 * s, pkMix(pkHot(Z, x, y, t), bl), (.16 + .06 * pkFk(t, x) + .24 * s) * lit); c.restore(); });
+    [180, 220].forEach(x => { const fk = .5 + .25 * Math.sin(t * 9.1 + x) + .15 * Math.sin(t * 13.7); c.save(); c.translate(x, 106); c.scale(1, .28); glow(c, 0, 0, 30 + 16 * s, pkMix(pkHot(Z, x, 104, t), bl), (.2 + .08 * fk + .3 * s) * lit); c.restore(); }); }
   // the props, sorted by y: the dragon pillar, braziers, columns (some flying torn banners), the fallen drums,
   // cairns, stump and bowl, the half-buried skull with a spear in it, the war standard and the broken spears
   function pkItems(t, roar, Z = {}){ const P = pkPlaces(), [sx, sy] = P.skull, [mx, my] = P.mark;
@@ -4998,10 +5003,10 @@ const ART = (() => {
     return [...F.braz.map(([x, y]) => [y, pkInPal(P, c => pkBrazier(c, x, y, t, roar, pkHot(Z, x, y, t)))]), ...F.torches.map(([x, y, h]) => [y + .1, pkInPal(P, c => pkTorch(c, x, y, h, t, s))]),
       ...F.pits.map(([x, y]) => [y, pkInPal(P, c => pkPit(c, x, y, t, s))]), ...F.beacons.map(([x, y], i) => [0, pkInPal(P, c => pkBeacon(c, x, y, t, Math.max(s, pkBeaconFlare(Z, i, t))))])]; }
   // the lights: each brazier's flickering glow (much bigger in a burst) and the pillar's eye
-  function pkLights(t, roar, Z = {}){ const s = pkSurge(t, roar), bl = pkPinkCol(pkPinkK(Z, t), '140,180,255');
-    return [...[180, 220].map(x => { const fk = .5 + .25 * Math.sin(t * 9.1 + x) + .15 * Math.sin(t * 13.7); const h = pkHot(Z, x, 104, t); return [x, 80 - s * 14, 26 + 22 * s, pkMix(h, bl), .22 + .1 * fk + .4 * s + .15 * h]; }), [204, 48, 8 + 34 * pkOrb(Z, t), '255,170,80', .4 + .1 * Math.sin(t * 2) + .6 * pkOrb(Z, t)],
-      ...(F => [...F.braz.map(([x, y]) => [x, y - 24 - s * 14, 26 + 22 * s, pkMix(pkHot(Z, x, y, t), bl), .22 + .1 * pkFk(t, x) + .4 * s]), ...F.torches.map(([x, y, h]) => [x, y - h - 10 - s * 8, 18 + 14 * s, bl, .18 + .08 * pkFk(t, x) + .3 * s]),
-        ...F.pits.map(([x, y]) => [x, y - 14 - s * 10, 22 + 18 * s, bl, .2 + .1 * pkFk(t, x) + .35 * s]), ...F.beacons.map(([x, y], i) => { const b = pkBeaconFlare(Z, i, t); return [x, y - 8 - s * 6, 16 + 14 * s + 30 * b, b > .05 ? '220,230,255' : bl, .22 + .1 * pkFk(t, x) + .3 * s + .5 * b]; })])(pkFires()), ...pkActLights(t, Z)]; }
+  function pkLights(t, roar, Z = {}){ const s = pkSurge(t, roar), bl = pkPinkCol(pkPinkK(Z, t), '140,180,255'), out = L => L.map(([x, y, r, col, a]) => [x, y, r, col, a * (1 - pkOut)]);   // (dimmed while the flames are away as wisps)
+    return [...out([180, 220].map(x => { const fk = .5 + .25 * Math.sin(t * 9.1 + x) + .15 * Math.sin(t * 13.7); const h = pkHot(Z, x, 104, t); return [x, 80 - s * 14, 26 + 22 * s, pkMix(h, bl), .22 + .1 * fk + .4 * s + .15 * h]; })), [204, 48, 8 + 34 * pkOrb(Z, t), '255,170,80', .4 + .1 * Math.sin(t * 2) + .6 * pkOrb(Z, t)],
+      ...(F => out([...F.braz.map(([x, y]) => [x, y - 24 - s * 14, 26 + 22 * s, pkMix(pkHot(Z, x, y, t), bl), .22 + .1 * pkFk(t, x) + .4 * s]), ...F.torches.map(([x, y, h]) => [x, y - h - 10 - s * 8, 18 + 14 * s, bl, .18 + .08 * pkFk(t, x) + .3 * s]),
+        ...F.pits.map(([x, y]) => [x, y - 14 - s * 10, 22 + 18 * s, bl, .2 + .1 * pkFk(t, x) + .35 * s]), ...F.beacons.map(([x, y], i) => { const b = pkBeaconFlare(Z, i, t); return [x, y - 8 - s * 6, 16 + 14 * s + 30 * b, b > .05 ? '220,230,255' : bl, .22 + .1 * pkFk(t, x) + .3 * s + .5 * b]; })]))(pkFires()), ...pkActLights(t, Z)]; }
   // ----- the Peak's type activities: what each one draws (their state is in the scene's pk: storm, frost, rally, edge, depths, kindle, gloom) -----
   const pkE = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
   const pkFx = Z => (Z && Z.pk) || {};
@@ -5015,8 +5020,6 @@ const ART = (() => {
   // Fire: how orange a brazier burns (the first one catches, then its partner; about 6 s later both flicker back to blue)
   const pkHot = (Z, x, y, t) => { const R = pkFx(Z).kindle; if(!R) return 0; const i = Math.hypot(R.a[0] - x, R.a[1] - y) < 2 ? 0 : Math.hypot(R.b[0] - x, R.b[1] - y) < 2 ? 1 : -1; if(i < 0) return 0;
     const a = t - R.at, on = i ? pkE((a - 1.2) / .3) : pkE((a - .3) / .4); if(a < 6) return on; if(a > 6.8) return 0; return (Math.sin(t * 38 + i * 2) > -.2 ? 1 : .15) * (1 - (a - 6) / .8); };
-  // Ice: the steam stops while it is frozen
-  const pkSteamA = (Z, t) => { const F = pkFx(Z).frost; if(!F) return 1; const a = t - F.at; return 1 - pkE((a - .3) / .4) * (1 - pkE((a - 4.2) / .8)); };
   // Steel: which spears and shields are away from where they lie (flying in a rally, or standing where one left them:
   // pk.moved), and where arm j is a seconds into a rally (z = height, up = how upright). It flies from where it is now
   // (fx, fy; up0 = 1 if it's already standing) and lands upright in the ring
@@ -5051,19 +5054,57 @@ const ART = (() => {
     if(k > 0){ c.globalAlpha = k; c.drawImage(pkLit(), 0, 0); c.globalAlpha = 1; } }
   // Dark: how far the miasma has come (0 to 1): [rise: welling up the pit to the brim, spill: just over the rim], then it sinks back
   const pkGloomK = (Z, t) => { const G = pkFx(Z).gloom; if(!G) return [0, 0]; const a = t - G.at; return [pkE((a - .5) / 1.8) * (1 - pkE((a - 6) / 1.4)), pkE((a - 2) / 1.6) * (1 - pkE((a - 5.4) / 1.2))]; };
-  // in the pit: a thick, pitch-black miasma welling up out of the void, heavy and slow like oil, with a faint wet sheen on its rolls
-  function pkGloomPit(c, t, Z){ const [rise] = pkGloomK(Z, t); if(rise <= 0) return; const v = pitVoid(), top = v.y - (v.y - 126) * rise;
-    c.globalCompositeOperation = 'lighter'; glow(c, 200, top + 2, 80 * K, '130,60,210', .75 * rise); c.globalCompositeOperation = 'source-over';   // a violet sheen on top, so it stands out in the dark
-    softBlob(c, 200, (v.y + top) / 2 + 6, 96 * K * (.8 + .25 * rise), 14 + 14 * rise, '3,2,6', .95 * rise);
-    for(let i = 0, n = Math.round(26 * K); i < n; i++){ const p = (t * (.06 + hash(i, 41) * .05) + hash(41, i)) % 1, x = 200 + (hash(i, 42) - .5) * 170 * K + Math.sin(t * .6 + i) * 4, y = v.y - p * (v.y - top + 4), a = rise * Math.sin(p * Math.PI), w = 12 + p * 12;
-      softBlob(c, x, y, w, 4.5 + p * 3, '5,3,9', .9 * a);
-      c.strokeStyle = `rgba(175,150,225,${(.6 * a).toFixed(2)})`; c.lineWidth = .9; c.beginPath(); c.ellipse(x - 1, y, w * .55, 2.5 + p * 1.5, 0, Math.PI * 1.18, Math.PI * 1.62); c.stroke(); }
-    for(let i = 0; i < 4; i++){ const per = 1.6 + hash(i, 49) * .8, q = (t + i * .53) / per, p = q % 1, bx = 200 + (hash(i, Math.floor(q)) - .5) * 130 * K, by = top + 3 + hash(Math.floor(q), i) * 6, br = 1 + p * 2.4;   // slow glossy bubbles
+  // a liquid filling the pit from the bottom up: its surface is the ledge ring at that depth (level 0 = the very bottom,
+  // 1 = the brim), filled with body (RGB) at alpha a; drawn inside the pit, so the island goes back over it. Its surface:
+  const pkLevel = level => { const d = PIT.D * (1 - Math.max(0, Math.min(1, level))), f = PIT.f(d); return {y: 136 + PIT.s(d), rx: 96 * K * f, ry: 20 * f}; };
+  function pkPool(c, level, body, a){ const L = pkLevel(level); if(a <= 0) return L; c.fillStyle = `rgba(${body},${a.toFixed(2)})`; c.beginPath(); c.ellipse(200, L.y, L.rx, L.ry, 0, 0, Math.PI * 2); c.fill(); return L; }
+  // a spot on a pool's surface (u, v from -1 to 1)
+  const pkOnPool = (L, u, v) => [200 + u * L.rx * .92, L.y + v * L.ry * .8 * Math.sqrt(Math.max(0, 1 - u * u))];
+  // in the pit: a thick, pitch-black miasma oozing up from the very bottom and filling it, heavy and slow like oil, with a
+  // violet sheen along its far edge, rolls on its surface and slow glossy bubbles
+  function pkGloomPit(c, t, Z){ const [rise] = pkGloomK(Z, t); if(rise <= 0) return; const L = pkPool(c, .97 * rise, '3,2,6', .97 * Math.min(1, rise * 5));
+    c.globalCompositeOperation = 'lighter'; glow(c, 200, L.y - L.ry * .7, L.rx * .8, '130,60,210', .55 * rise); c.globalCompositeOperation = 'source-over';
+    c.strokeStyle = `rgba(160,130,220,${(.5 * rise).toFixed(2)})`; c.lineWidth = 1; c.beginPath(); c.ellipse(200, L.y, L.rx * .96, L.ry * .9, 0, Math.PI * 1.12, Math.PI * 1.88); c.stroke();
+    for(let i = 0, n = Math.round(14 * K); i < n; i++){ const u = ((hash(i, 42) - .5) * 2 + Math.sin(t * .25 + i) * .08), v = (hash(42, i) - .5) * 1.6, [x, y] = pkOnPool(L, Math.max(-1, Math.min(1, u)), v), w = (6 + hash(i, 41) * 8) * L.rx / (96 * K), a = rise * (.6 + .4 * Math.sin(t * .8 + i * 1.3));
+      softBlob(c, x, y, w, 2.2, '6,4,12', .9 * a); c.strokeStyle = `rgba(175,150,225,${(.45 * a).toFixed(2)})`; c.lineWidth = .8; c.beginPath(); c.ellipse(x - 1, y, w * .5, 1.6, 0, Math.PI * 1.18, Math.PI * 1.62); c.stroke(); }
+    for(let i = 0; i < 5; i++){ const per = 1.6 + hash(i, 49) * .8, q = (t + i * .53) / per, p = q % 1, [bx, by] = pkOnPool(L, (hash(i, Math.floor(q)) - .5) * 1.6, (hash(Math.floor(q), i) - .5) * 1.2), br = 1 + p * 2.4;   // slow glossy bubbles
       if(p < .85){ c.fillStyle = `rgba(8,5,14,${(.95 * rise).toFixed(2)})`; disc(c, bx, by - br * .5, br, br * .8); R6(c, bx - br * .4, by - br * 1.05, 1, 1, `rgba(190,175,220,${(.6 * rise).toFixed(2)})`); }
-      else { c.fillStyle = `rgba(120,105,160,${(.5 * rise).toFixed(2)})`; ring(c, bx, by, br + (p - .85) * 16, (br + (p - .85) * 16) * .3, 12); } }
-    for(let i = 0, n = Math.round(8 * K); i < n; i++){ const q = (t * .35 + hash(i, 47)) % 1, open = q < .5 ? Math.sin(q / .5 * Math.PI) : 0; if(open <= .05) continue;   // red eyes blinking open in it
-      const ex = 200 + (hash(i, Math.floor(t * .35 + hash(i, 47))) - .5) * 140 * K, ey = top + 4 + hash(47, i) * Math.max(4, Math.min(16, v.y - top - 8)), al = open * rise;
-      glow(c, ex + 3, ey, 10, '255,40,70', .9 * al); [0, 5].forEach(dx => R6(c, ex + dx, ey, 2, Math.max(1, Math.round(2 * open)), `rgba(255,90,110,${al.toFixed(2)})`)); } }
+      else { c.fillStyle = `rgba(120,105,160,${(.5 * rise).toFixed(2)})`; ring(c, bx, by, br + (p - .85) * 16, (br + (p - .85) * 16) * .3, 12); } } }
+  // Water: rain falls into the pit and fills it from the bottom, rippling where the drops land; then it drains away down the pit
+  const pkRainK = (Z, t) => { const R = pkFx(Z).rain; if(!R) return null; const a = t - R.at; return {a, rain: pkE((a - .4) / .6) * (1 - pkE((a - 4.4) / .8)), level: .9 * pkE((a - 1.2) / 3.4) * (1 - pkE((a - 6.2) / 2.4)), fade: 1 - pkE((a - 8.2) / .6)}; };
+  function pkRainPit(c, t, Z){ const Q = pkRainK(Z, t); if(!Q || Q.fade <= 0 || Q.a < 1.2) return; const L = pkPool(c, Q.level, '40,92,170', .88 * Q.fade);
+    const g = c.createLinearGradient(0, L.y - L.ry, 0, L.y + L.ry); g.addColorStop(0, `rgba(120,180,240,${(.5 * Q.fade).toFixed(2)})`); g.addColorStop(1, 'rgba(60,120,200,0)'); c.fillStyle = g; c.beginPath(); c.ellipse(200, L.y, L.rx, L.ry, 0, Math.PI, Math.PI * 2); c.fill();
+    c.strokeStyle = `rgba(200,230,255,${(.6 * Q.fade).toFixed(2)})`; c.lineWidth = 1; c.beginPath(); c.ellipse(200, L.y, L.rx * .97, L.ry * .92, 0, Math.PI * 1.1, Math.PI * 1.9); c.stroke();
+    for(let i = 0, n = Math.round(10 * K); i < n; i++){ const sh = Math.sin(t * 2 + i * 1.7); if(sh < .3) continue; const [x, y] = pkOnPool(L, (hash(i, 63) - .5) * 1.8, (hash(63, i) - .5) * 1.4); R6(c, x, y, 3, 1, `rgba(220,240,255,${(.5 * (sh - .3) * Q.fade).toFixed(2)})`); }   // glints
+    if(Q.rain > 0) for(let i = 0, n = Math.round(16 * K); i < n; i++){ const per = .7 + hash(i, 64) * .5, q = (t + hash(64, i) * per) / per, p = q % 1, [x, y] = pkOnPool(L, (hash(i, Math.floor(q)) - .5) * 1.9, (hash(Math.floor(q), i + 3) - .5) * 1.6), r = 1 + p * 7;   // rings where the drops land
+      c.fillStyle = `rgba(210,235,255,${(.7 * (1 - p) * Q.rain).toFixed(2)})`; ring(c, x, y, r, r * .3, 14); } }
+  // over everyone: a dark cloud gathers over the pit and the rain falls out of it, down into the pit
+  function pkRainFall(c, t, Z){ const Q = pkRainK(Z, t); if(!Q) return; const cl = pkE((Q.a - .1) / .6) * (1 - pkE((Q.a - 4.8) / 1)); if(cl <= 0) return; const RX = 96 * K;
+    for(let i = 0, n = Math.round(7 * K); i < n; i++) softBlob(c, 200 + (i - (n - 1) / 2) * 30 + Math.sin(t * .4 + i) * 4, 14 + hash(i, 65) * 8, 34, 11, i % 2 ? '50,56,86' : '62,68,100', .75 * cl);
+    if(Q.rain > 0){ c.strokeStyle = `rgba(170,200,240,${(.55 * Q.rain).toFixed(2)})`; c.lineWidth = 1; c.beginPath();
+      for(let i = 0, n = Math.round(70 * K); i < n; i++){ const u = (hash(i, 66) - .5) * 1.8, x0 = 200 + u * RX, bot = 136 + 16 * Math.sqrt(Math.max(0, 1 - u * u)) * (hash(66, i) - .3), p = (t * (1.6 + hash(i, 67)) + hash(67, i)) % 1, y = 18 + p * (bot - 18), x = x0 + (y - 18) * .08;
+        if(y > bot - 2) continue; c.moveTo(x, y); c.lineTo(x + .5, y + 6); } c.stroke(); } }
+  // Poison: green ooze bubbling up from the bottom and filling the pit, fuming; then it sinks back down and fades
+  const pkOozeK = (Z, t) => { const O = pkFx(Z).ooze; if(!O) return null; const a = t - O.at; return {a, level: .94 * pkE((a - .6) / 3.2) * (1 - pkE((a - 6.4) / 2.2)), fade: 1 - pkE((a - 8.2) / .6)}; };
+  function pkOozePit(c, t, Z){ const Q = pkOozeK(Z, t); if(!Q || Q.fade <= 0 || Q.a < .6) return; const L = pkPool(c, Q.level, '58,128,34', .95 * Q.fade);
+    c.globalCompositeOperation = 'lighter'; glow(c, 200, L.y - L.ry * .4, L.rx * .9, '120,230,60', .35 * Q.fade); c.globalCompositeOperation = 'source-over';
+    c.strokeStyle = `rgba(170,240,110,${(.6 * Q.fade).toFixed(2)})`; c.lineWidth = 1; c.beginPath(); c.ellipse(200, L.y, L.rx * .97, L.ry * .92, 0, Math.PI * 1.1, Math.PI * 1.9); c.stroke();
+    for(let i = 0, n = Math.round(22 * K); i < n; i++){ const per = .9 + hash(i, 68) * .9, q = (t + hash(68, i) * per) / per, p = q % 1, [bx, by] = pkOnPool(L, (hash(i, Math.floor(q)) - .5) * 1.9, (hash(Math.floor(q), i + 5) - .5) * 1.6), br = (.8 + hash(i, 69) * 1.6) * (.4 + p);   // bubbles swell and pop
+      if(p < .82){ c.fillStyle = `rgba(110,200,60,${(.95 * Q.fade).toFixed(2)})`; disc(c, bx, by - br * .5, br, br * .8); R6(c, bx - br * .4, by - br * 1.05, 1, 1, `rgba(220,255,170,${(.8 * Q.fade).toFixed(2)})`); }
+      else { c.fillStyle = `rgba(180,250,120,${(.7 * Q.fade).toFixed(2)})`; ring(c, bx, by, br + (p - .82) * 18, (br + (p - .82) * 18) * .3, 12); } } }
+  // over the pit (under everyone): its fumes drifting up out of the pit
+  function pkOozeFumes(c, t, Z){ const Q = pkOozeK(Z, t); if(!Q) return; const k = pkE((Q.a - 1.6) / 1) * (1 - pkE((Q.a - 6.4) / 1.6)); if(k <= 0) return; const L = pkLevel(Q.level);
+    for(let i = 0, n = Math.round(9 * K); i < n; i++){ const p = (t * (.12 + hash(i, 70) * .06) + hash(70, i)) % 1, [x0, y0] = pkOnPool(L, (hash(i, 71) - .5) * 1.6, -.4); softBlob(c, x0 + Math.sin(t * .7 + i) * 5, y0 - p * 44, 12 + p * 12, 4 + p * 3, '120,200,70', .2 * k * Math.sin(p * Math.PI)); } }
+  // Ghost: every flame on the summit goes out and comes loose as a wisp; they all fly to the pit, spin round it twice, then
+  // fly home and the flames light again. out: how far the flames are out; wisps: where each one is, with its trail
+  const pkWispK = (Z, t) => { const W = pkFx(Z).wisps; if(!W) return {out: 0}; const a = t - W.at; return {W, a, out: pkE((a - .2) / .5) * (1 - pkE((a - 7.6) / .5))}; };
+  const pkFlameSpots = () => { const F = pkFires(); return [[180, 88], [220, 88], ...F.braz.map(([x, y]) => [x, y - 22]), ...F.torches.map(([x, y, h]) => [x, y - h - 8]), ...F.pits.map(([x, y]) => [x, y - 7]), ...F.beacons.map(([x, y]) => [x, y - 5])]; };
+  function pkWispAt(home, j, n, a){ const RX = 96 * K + 16, lap = Math.PI * 2, th = j / n * lap - Math.PI / 2 + lap * 2 * pkE((a - 1.6) / 5), ox = 200 + Math.cos(th) * RX, oy = 132 + Math.sin(th) * 26 + Math.sin(a * 3 + j) * 2;
+    const go = pkE((a - .6) / 1.2), back = pkE((a - 6.2) / 1.4), k = go * (1 - back), hop = Math.sin(k * Math.PI) * 18;
+    return [home[0] + (ox - home[0]) * k, home[1] + (oy - home[1]) * k - (k > 0 && k < 1 ? hop : 0)]; }
+  function pkWisps(c, t, Z){ const Q = pkWispK(Z, t); if(!Q.W || Q.a < .2 || Q.a > 8.1) return; const H = pkFlameSpots(), n = H.length, show = pkE((Q.a - .2) / .4) * (1 - pkE((Q.a - 7.6) / .5));
+    H.forEach((h, j) => { for(let q = 3; q >= 0; q--){ const [x, y] = pkWispAt(h, j, n, Q.a - q * .07), al = show * (1 - q * .24);
+      if(q){ R6(c, x, y, 1, 1, `rgba(170,210,255,${(.5 * al).toFixed(2)})`); continue; } glow(c, x, y, 10, '150,200,255', .7 * al); c.fillStyle = `rgba(235,245,255,${al.toFixed(2)})`; disc(c, x, y, 1.6, 2); R6(c, x, y - 3, 1, 2, `rgba(235,245,255,${(.7 * al).toFixed(2)})`); } }); }
   // on the ground round the pit (under everyone): the miasma brims at the rim and slumps over it in short, heavy tongues that sag back
   function pkGloomRim(c, t, Z){ const [rise, out] = pkGloomK(Z, t); if(rise <= 0) return;
     c.save(); c.strokeStyle = `rgba(3,2,6,${(.9 * rise).toFixed(2)})`; c.lineWidth = 1 + 2.2 * rise; c.beginPath(); c.ellipse(200, 136, 96 * K + .5, 20.5, 0, 0, Math.PI * 2); c.stroke(); c.restore();
@@ -5112,14 +5153,18 @@ const ART = (() => {
     for(let i = 0, n = Math.round(70 * K); i < n; i++){ const life = 1.4 + hash(i, 36) * 1.2, u = (e - hash(36, i) * .35) / life; if(u < 0 || u > 1) continue;
       const d = hash(i, 37) * PIT.D * .7, gg = Math.PI * (1.02 + .96 * hash(37, i)), f = PIT.f(d), x = 200 + Math.cos(gg) * RX * f + Math.sin(u * 4 + i) * 3 + (hash(i, 38) - .5) * 10 * u, y = 136 + PIT.s(d) + Math.sin(gg) * 20 * f - u * (30 + hash(i, 39) * 40), al = Math.sin(Math.min(1, u * 4) * Math.PI / 2) * (1 - u);
       R6(c, x, y, 1, 1, `rgba(235,250,255,${al.toFixed(2)})`); if(i % 5 === 0) glow(c, x, y, 4, '200,235,255', .25 * al); } }
-  // Grass: thin vines (stem and leaves, no flowers) climbing up the far wall out of the dark and over the rim, swaying, then drawing back down
-  function pkVines(c, t, Z){ const V = pkFx(Z).vines; if(!V) return; const a = t - V.at, gr = pkE((a - 1.2) / 3) * (1 - pkE((a - 7) / 1.6)); if(gr <= 0) return; const RX = 96 * K, d0 = 26;
-    for(let i = 0, n = Math.round(8 * K); i < n; i++){ const g = Math.PI * (1.06 + .88 * (i + .5) / n) + (hash(i, 51) - .5) * .12, f0 = PIT.f(d0), bx = 200 + Math.cos(g) * RX * f0, by = 136 + PIT.s(d0) + Math.sin(g) * 20 * f0, [rx, ry] = pkRim(g);
-      if(Math.abs(rx - 200) < 18) continue; const up = 10 + hash(51, i) * 18, pts = [], N = 40;
-      for(let k = 0; k <= N; k++){ const u = k / N; let x, y; if(u < .55){ const v = u / .55; x = tLerp(bx, rx, v); y = tLerp(by, ry, v); } else { const v = (u - .55) / .45; x = rx + Math.sin(v * 2.4 + i) * 3 * v + Math.sin(t * 1.4 + i) * 1.5 * v * v; y = ry - up * v; }
-        pts.push([x + Math.sin(u * 14 + i * 2) * 1.2, y]); }
-      const m = Math.floor(gr * N); for(let k = 0; k < m; k++){ const [x, y] = pts[k]; R6(c, x, y, 1, 1, '#3e7a2e'); if(k % 3 === (i % 3)) R6(c, x + (k % 2 ? 1 : -2), y, 2, 1, k % 6 < 3 ? '#5ea040' : '#7ac74c'); }
-      if(m > 0){ const [x, y] = pts[m - 1]; R6(c, x - 1, y - 1, 2, 2, '#7ac74c'); } } }
+  // Grass: many thin vines (stem and leaves, no flowers) climbing from the bottom of the pit up the far wall and over the rim,
+  // swaying, then drawing back down. Drawn in two parts: inPit (the wall, under the island) and over the rim (after it)
+  function pkVines(c, t, Z, inPit){ const V = pkFx(Z).vines; if(!V) return; const a = t - V.at, RX = 96 * K;
+    for(let i = 0, n = Math.round(18 * K); i < n; i++){ const g = Math.PI * (1.04 + .92 * (i + .5) / n) + (hash(i, 51) - .5) * .08, [rx, ry] = pkRim(g); if(Math.abs(rx - 200) < 18) continue;
+      const gr = pkE((a - 1 - hash(i, 52) * .8) / 3.2) * (1 - pkE((a - 7.2 - hash(52, i) * .5) / 1.6)); if(gr <= 0) continue;
+      let d0 = PIT.D * .98, bx, by; for(; d0 > 4; d0 -= 2){ const f = PIT.f(d0); bx = 200 + Math.cos(g) * RX * f; by = 136 + PIT.s(d0) + Math.sin(g) * 20 * f; if(((bx - 200) / RX) ** 2 + ((by - 136) / 20) ** 2 < .9) break; }   // as deep as can be seen at this side
+      const up = 8 + hash(51, i) * 20, pts = [], N = 60, wall = .7;
+      for(let k = 0; k <= N; k++){ const u = k / N; let x, y; if(u < wall){ const v = u / wall; x = tLerp(bx, rx, v); y = tLerp(by, ry, v); } else { const v = (u - wall) / (1 - wall); x = rx + Math.sin(v * 2.4 + i) * 3 * v + Math.sin(t * 1.4 + i) * 1.5 * v * v; y = ry - up * v; }
+        pts.push([x + Math.sin(u * 18 + i * 2) * 1.1, y]); }
+      const m = Math.floor(gr * N); for(let k = 0; k < m; k++){ if((k / N < wall) !== inPit) continue; const [x, y] = pts[k], dim = inPit ? .55 + .45 * k / (N * wall) : 1;
+        R6(c, x, y, 1, 1, dim < 1 ? `rgba(62,122,46,${dim.toFixed(2)})` : '#3e7a2e'); if(k % 3 === (i % 3)) R6(c, x + (k % 2 ? 1 : -2), y, 2, 1, k % 6 < 3 ? '#5ea040' : '#7ac74c'); }
+      if(m > 0 && (m / N < wall) === inPit){ const [x, y] = pts[m - 1]; R6(c, x - 1, y - 1, 2, 2, '#7ac74c'); } } }
   // Bug: a web path across the pit, left or right of the causeway: two side threads and rungs zigzagging between them, sagging a little;
   // at the end it drops into the pit (drawn clipped to it then) and fades into the dark
   const pkWebK = (W, t) => { const a = t - W.at; return {a, grow: pkE((a - .2) / 1.6), drop: pkE((a - 6.8) / 2)}; };
@@ -5132,11 +5177,13 @@ const ART = (() => {
     if(drop <= 0){ [hi, yT].forEach(y => R6(c, x - 6, y, 13, 1, 'rgba(244,246,252,.9)')); const sh = (t * .6) % 1, y = tLerp(hi, yT, sh); if(sh * L < L) R6(c, x - 5, y + sag(y), 11, 1, 'rgba(255,255,255,.5)'); } }
   function pkWebOn(c, t, Z){ const W = pkFx(Z).web; if(W && pkWebK(W, t).drop <= 0) pkWebDraw(c, t, W, true); }
   function pkWebPit(c, t, Z){ const W = pkFx(Z).web; if(W && pkWebK(W, t).drop > 0) pkWebDraw(c, t, W, false); }
-  // Fairy: whitish-pink dust welling out of the pit and drifting up (over everyone, faint)
+  // Fairy: lots of whitish-pink dust welling up from the bottom of the pit and drifting up out of it (over everyone): it
+  // starts faint down in the dark and brightens as it rises
   function pkFairyDust(c, t, Z){ const F = pkFx(Z).fairy; if(!F) return; const a = t - F.at, k = pkE((a - .6) / .8) * (1 - pkE((a - 4.6) / 1.4)); if(k <= 0) return; const RX = 96 * K;
-    for(let i = 0, n = Math.round(9 * K); i < n; i++){ const p = (t * (.1 + hash(i, 55) * .06) + hash(55, i)) % 1; softBlob(c, 200 + (hash(i, 56) - .5) * RX * 1.5 + Math.sin(t * .7 + i) * 6, 136 - p * 50, 16 + p * 14, 5 + p * 4, '255,214,236', .16 * k * Math.sin(p * Math.PI)); }
-    for(let i = 0, n = Math.round(60 * K); i < n; i++){ const p = (t * (.16 + hash(i, 57) * .14) + hash(57, i)) % 1, x = 200 + (hash(i, 58) - .5) * RX * 1.7 + Math.sin(t * 1.3 + i) * 4 * p, y = 140 - p * 90, al = k * Math.sin(p * Math.PI);
-      R6(c, x, y, 1, 1, `rgba(${i % 3 ? '255,236,246' : '255,190,222'},${(.9 * al).toFixed(2)})`); if(i % 6 === 0) glow(c, x, y, 5, '255,200,230', .35 * al); } }
+    const from = (i, sd) => { const u = (hash(i, sd) - .5) * 1.7, low = 136 + 17 * Math.sqrt(Math.max(0, 1 - (u * .92) ** 2)); return [200 + u * RX * .92, low - 2 - hash(sd, i) * 8]; };
+    for(let i = 0, n = Math.round(16 * K); i < n; i++){ const p = (t * (.1 + hash(i, 55) * .06) + hash(55, i)) % 1, [x0, y0] = from(i, 56); softBlob(c, x0 + Math.sin(t * .7 + i) * 6, y0 - p * 70, 14 + p * 16, 4 + p * 5, '255,214,236', .26 * k * Math.sin(p * Math.PI) * Math.min(1, p * 4)); }
+    for(let i = 0, n = Math.round(280 * K); i < n; i++){ const p = (t * (.14 + hash(i, 57) * .14) + hash(57, i)) % 1, [x0, y0] = from(i, 58), x = x0 + Math.sin(t * 1.3 + i) * 5 * p, y = y0 - p * (70 + hash(i, 59) * 50), al = k * Math.min(1, p * 3.5) * (1 - p);
+      R6(c, x, y, i % 4 ? 1 : 2, i % 4 ? 1 : 2, `rgba(${i % 3 ? '255,240,250' : '255,190,222'},${Math.min(1, 1.2 * al).toFixed(2)})`); if(i % 4 === 0) glow(c, x, y, 6, '255,200,230', .5 * al); } }
   // with everyone, by depth: the Steel type's spears and shields in flight and standing in their ring, and the Rock type's spikes
   function pkActItems(t, Z){ const out = [], R = pkFx(Z).rally, E = pkFx(Z).edge;
     if(Z && Z.pk && Z.pk.moved){ Z.pk.moved = Z.pk.moved.filter(o => !pkMovedArm(o, t).done);
@@ -5154,6 +5201,9 @@ const ART = (() => {
     if(fx.depths){ const a = t - fx.depths.at, k = Math.min(1, Math.max(0, a - .4) / .5) * Math.max(0, Math.min(1, (5 - a) / .8)); if(k > 0) out.push([200, 146, 60 * K, '255,120,180', .3 * k]); }
     { const k = pkPinkK(Z, t); if(k > 0) out.push([200, 130, 80 * K, '255,200,230', .3 * k]); }
     if(fx.vines){ const a = t - fx.vines.at; if(a > .2 && a < 4.4){ const [ax, ay] = pkHead(fx.vines.m); out.push([ax, ay, 16, '150,240,120', .35]); } }
+    { const Q = pkRainK(Z, t); if(Q && Q.level > .05) out.push([200, pkLevel(Q.level).y, 70 * K, '90,150,240', .25 * Q.level * Q.fade]); }
+    { const Q = pkOozeK(Z, t); if(Q && Q.level > .05) out.push([200, pkLevel(Q.level).y - 4, 80 * K, '110,220,60', .35 * Q.level * Q.fade]); }
+    { const Q = pkWispK(Z, t); if(Q.W && Q.a > .3 && Q.a < 8){ const H = pkFlameSpots(), k = pkE((Q.a - .2) / .4) * (1 - pkE((Q.a - 7.6) / .5)); H.forEach((h, j) => { const [x, y] = pkWispAt(h, j, H.length, Q.a); out.push([x, y, 16, '150,200,255', .3 * k]); }); } }
     return out; }
   // over everyone: the storm (gloom, bolts, flashes), the icy breath, the clang of arms landing, the stomp, the glowing eyes, the leaping spark
   function pkActFront(c, t, Z){ const fx = pkFx(Z);
@@ -5185,7 +5235,7 @@ const ART = (() => {
       for(let k = 1; k < 5; k++){ const [xx, yy] = at(Math.max(0, u - k * .06)); R6(c, xx, yy, 1, 1, `rgba(255,200,120,${(.8 - k * .15).toFixed(2)})`); }
       softBlob(c, x, y, 4, 4, '255,170,60', .9); glow(c, x, y, 14, '255,140,50', .6); } } }
   // in front of everyone: thin fog drifting past, then the activities
-  function pkFront(c, t, ox, Z = {}){ SP0 = -ox; SPW = W + 2 * ox; pvFrontFog(c, t); pkActFront(c, t, Z); pkFairyDust(c, t, Z); pkVineMotes(c, t, Z); }
+  function pkFront(c, t, ox, Z = {}){ SP0 = -ox; SPW = W + 2 * ox; pvFrontFog(c, t); pkActFront(c, t, Z); pkFairyDust(c, t, Z); pkVineMotes(c, t, Z); pkRainFall(c, t, Z); pkWisps(c, t, Z); }
   // Grass: green motes drifting from it down into the pit while the vines grow
   function pkVineMotes(c, t, Z){ const V = pkFx(Z).vines; if(!V) return; const a = t - V.at; if(a < .4 || a > 4.2) return; const [ax, ay] = pkHead(V.m);
     for(let j = 0; j < 12; j++){ const p = (t * .8 + j / 12) % 1, x = tLerp(ax, 200 + (hash(j, 59) - .5) * 150 * K, p) + Math.sin(t * 4 + j) * 2, y = tLerp(ay, 132 + hash(59, j) * 8, p);
@@ -5289,13 +5339,14 @@ const ART = (() => {
     if(load === 'block'){ QR(c, x - 6, y - 16, 12, 7, '#c4bcac'); QR(c, x - 6, y - 16, 12, 1, '#e0d8c8'); QR(c, x + 5, y - 15, 1, 6, '#8a8272'); } }
   const QK_KIT = {timber: [qTimber, 13, 3], crates: [qCrates, 10, 3], sacks: [qSacks, 7, 3], bucket: [qBucket, 4, 2], barrow: [qBarrow, 11, 3], stone: [qCutStone, 13, 3], slab: [(c, x, y) => qaSlabPx(c, x, y), 16, 4], dusty: [(c, x, y) => qaDustyPx(c, x, y, 0), 12, 4], saw: [qSaw, 13, 3], lamp: [qLampPost, 3, 2], brazier: [qBrazier, 9, 3]};
   let qkP = null, qkPX = -1, qkSpots = {};
-  const qkSpot = k => (qkProps(), qkSpots[k]);   // where the acid slab (Poison) and the dusty block (Steel, Fairy) stand
+  const qkSpot = (k, i = 0) => (qkProps(), qkSpots[k][i]);   // where the two acid slabs (Poison) and the two dusty blocks (Steel, Fairy) stand
   const qkProps = () => { if(qkPX === SX) return qkP; qkPX = SX;
-    const P = [[80, 112, 'timber'], [162, 113, 'crates'], [200, 114, 'sacks'], [214, 112, 'lamp'], [QK_BRAZIER[0], QK_BRAZIER[1], 'brazier'], ...spreadPts([[24, 128, 'bucket'], [290, 114, 'barrow'], [40, 113, 'slab'], [28, 162, 'saw'], [372, 114, 'dusty']],
+    const P = [[80, 112, 'timber'], [162, 113, 'crates'], [200, 114, 'sacks'], [214, 112, 'lamp'], [QK_BRAZIER[0], QK_BRAZIER[1], 'brazier'], ...spreadPts([[24, 128, 'bucket'], [290, 114, 'barrow'], [40, 113, 'slab'], [104, 160, 'slab'], [28, 162, 'saw'], [372, 114, 'dusty'], [372, 140, 'dusty']],
       [[470, 330, 168, 'sacks'], [520, 16, 112, 'timber'], [580, 380, 132, 'lamp'], [580, 386, 136, 'crates'], [640, 100, 170, 'stone'], [700, 6, 150, 'barrow'], [700, 392, 112, 'timber']]).map(([x, ...r]) => [Math.round(x), ...r])];
-    qkSpots = Object.fromEntries(P.filter(([, , k]) => k === 'slab' || k === 'dusty').map(([x, y, k]) => [k, [x, y]]));
-    return qkP = [...P.map(([x, y, k]) => { const [f, rx, ry] = QK_KIT[k], busy = (k === 'slab' && 'qaEtch') || (k === 'dusty' && 'qaPolish');
-      return [y, (c, t, M) => { if(!(busy && SCENERY.quarry.qa[busy])) f(c, x, y, t, M); }, [x + (k === 'lamp'), y, rx, ry]]; }), [124, c => qkCart(c, 106, 124, 'ore'), [106, 124, 14, 4]]]; };
+    qkSpots = {slab: [], dusty: []}; P.forEach(([x, y, k]) => { if(qkSpots[k]) qkSpots[k].push([x, y]); });
+    // a slab or block is drawn by its activity while that's working on it, else as it is now (etched or polished for a while)
+    return qkP = [...P.map(([x, y, k]) => { const [f, rx, ry] = QK_KIT[k], busy = (k === 'slab' && 'qaEtch') || (k === 'dusty' && 'qaPolish'), i = busy ? qkSpots[k].findIndex(([a, b]) => a === x && b === y) : -1;
+      return [y, (c, t, M) => { if(!busy) return f(c, x, y, t, M); const o = SCENERY.quarry.qa[busy]; if(!(o && o.i === i)) qaKeptPx(c, k, i, x, y, t); }, [x + (k === 'lamp'), y, rx, ry]]; }), [124, c => qkCart(c, 106, 124, 'ore'), [106, 124, 14, 4]]]; };
   const QK_BRAZIER = [70, 126];
   const qkBlocks = () => qkProps().map(p => p[2]);
   const QK_ROCK = ['#7a746a', '#9a9488', '#3a3630', '#8a8478'].map(qc);
@@ -5348,7 +5399,7 @@ const ART = (() => {
     arena(c){ arenaPlan(c, XL, XR); }, snow(c){ snowPlan(c, XL, XR); }, night(c){ campPlan(c, XL, XR); }, forest(c){ forestPlan(c, XL, XR); }, caveBlue(c){ cavePlan(c, CAVE.blue, XL, XR); }, caveMint(c){ cavePlan(c, CAVE.mint, XL, XR); },
   };
   // moons are drawn each frame rather than in the plan, so the mirrored sides don't repeat them
-  const moon = {graveyard(c){ const x = sp(300), y = 34, g = c.createRadialGradient(x, y, 0, x, y, 57); g.addColorStop(0, 'rgba(230,236,255,.35)'); g.addColorStop(1, 'rgba(230,236,255,0)'); c.fillStyle = g; c.fillRect(x - 57, y - 57, 114, 114);
+  const moon = {graveyard(c, lift = 0){ const x = sp(300), y = 34 - lift, g = c.createRadialGradient(x, y, 0, x, y, 57); g.addColorStop(0, 'rgba(230,236,255,.35)'); g.addColorStop(1, 'rgba(230,236,255,0)'); c.fillStyle = g; c.fillRect(x - 57, y - 57, 114, 114);
     c.fillStyle = '#f4f2e6'; disc(c, x, y, 19); c.fillStyle = '#dcdad0'; disc(c, x - 6, y - 6, 5); disc(c, x + 7, y + 4, 3); }};
   return {span, hash, moon, disc, ring, line, glow, glowOff, plans, islandWalk, graveStone, graveLantern, willow, well, bareTree, graveFog, pkAnim, pkItems, pkLights, pkFront, pkBlocks, pkFires, pkSpears, pkShields, pkArm, PK_ARMS_LAST, pkLit, hokora,
     stoneLantern, bellFrame, shrineGroveAnim, shBasin, shEma, shCharms, shMaple, SH_PATH, SH_LEAF, qkAnim, qkFront, qkLights, qkCart, QK_ITEMS, qkBlocks, qkSpot, QK_ROCK, QK_BRAZIER, qc, QR, qPoly, qHeapH, qPud, qBoards, qTunnelInside, qkA0, qkL0, qkLan, swL, swWet, swDry,
@@ -5379,6 +5430,12 @@ function wideBg(S){
 // whether it can happen now, and one with no start() only draws.
 const hasType = (m, ty) => !!m.types && m.types.includes(ty);
 const goPx = (m, x, y, st) => sendTo(m, {x: x / 1.5, y: y / 1.5}, st);   // walk to (x, y) in canvas px
+// a Peak activity's spot: on the rim, the nearest part it can reach (not behind the causeway)
+function pkRimGo(S, m){ const st = {m, stage: 'go'}, spots = [];
+  for(let k = 0; k < 16; k++){ const g = k / 16 * Math.PI * 2 + rand(-.1, .1), far = Math.sin(g) < 0, x = 200 + Math.cos(g) * (96 * K + (far ? 8 : 10)), y = 136 + Math.sin(g) * (far ? 27 : 29);
+    if(!(far && Math.abs(x - 200) < 22) && S.okPx(x, y)) spots.push([x, y]); }
+  for(const [x, y] of spots.sort((a, b) => Math.hypot(a[0] - m.x * 1.5, a[1] - m.y * 1.5) - Math.hypot(b[0] - m.x * 1.5, b[1] - m.y * 1.5))) if(goPx(m, x, y, st)) return st;
+  return null; }
 const pkShake = (amp, ms) => { if(MOTION_ON && sceneCanvas.animate) sceneCanvas.animate([{transform: `translate(${amp}px,${amp / 2}px)`}, {transform: `translate(${-amp}px,${-amp / 2}px)`}, {transform: `translate(${amp / 2}px,0)`}, {transform: 'none'}], {duration: ms}); };
 const actWho = (A, m) => A.who ? A.who(m) : hasType(m, A.type);
 function runActs(S, t){
@@ -5865,8 +5922,8 @@ const ACT = {
       S.pk.storm = {at: t, m, hits}; return st; },
     step(S, st, t){ const T = S.pk.storm; if(!T) return false; if(!st.shook && t >= T.hits[T.hits.length - 1][0]){ st.shook = true; pkShake(3, 500); } return t < st.end; },
     stop(S){ S.pk.storm = null; }},
-  // Ice (Peak): walks to the near rim and breathes an icy wind over the pit; the steam freezes into crystals that
-  // sparkle as they fall into the dark, and frost creeps all the way round the rim before it melts
+  // Ice (Peak): walks to the near rim and breathes an icy wind over the pit; frost creeps all the way round the rim and
+  // down the walls, then shatters into ice dust
   pkFrost: {id: 'pkFrost', type: 'Ice',
     start(S, m, t){ const st = {m, stage: 'go'};
       for(let k = 0; k < 8; k++){ const g = (Math.random() < .5 ? rand(.62, .85) : rand(.15, .38)) * Math.PI, x = 200 + Math.cos(g) * (96 * K + 12), y = 136 + Math.sin(g) * 30; if(S.okPx(x, y) && goPx(m, x, y, st)) return st; }
@@ -5920,19 +5977,15 @@ const ACT = {
       if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'glow'; st.at = t; faceX(m, 200 / 1.5); holdAct(m, animOf(m, ['Charge', 'Shoot', 'Pose'])); S.pk.depths = {at: t, m}; return true; }
       return t - st.at < 5.2; },
     stop(S){ S.pk.depths = null; }},
-  // Dark (Peak): stands at the rim (the nearest part it can reach), its eyes glow red, and black-violet mist boils up out of the pit, spills over the
-  // rim and creeps out across the summit round everyone; the light dims, then the mist sinks back into the dark
+  // Dark (Peak): stands at the rim (the nearest part it can reach), its eyes glow red, and a pitch-black miasma oozes up from the
+  // bottom of the pit and fills it, slumps just over the rim and dims the light; then it sinks back into the dark
   pkGloom: {id: 'pkGloom', type: 'Dark',
-    start(S, m, t){ const st = {m, stage: 'go'}, spots = [];
-      for(let k = 0; k < 16; k++){ const g = k / 16 * Math.PI * 2 + rand(-.1, .1), far = Math.sin(g) < 0, x = 200 + Math.cos(g) * (96 * K + (far ? 8 : 10)), y = 136 + Math.sin(g) * (far ? 27 : 29);
-        if(!(far && Math.abs(x - 200) < 22) && S.okPx(x, y)) spots.push([x, y]); }
-      for(const [x, y] of spots.sort((a, b) => Math.hypot(a[0] - m.x * 1.5, a[1] - m.y * 1.5) - Math.hypot(b[0] - m.x * 1.5, b[1] - m.y * 1.5))) if(goPx(m, x, y, st)) return st;
-      return null; },
+    start(S, m, t){ return pkRimGo(S, m); },
     step(S, st, t){ const m = st.m;
       if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'gloom'; st.at = t; faceX(m, 200 / 1.5); holdAct(m, animOf(m, ['Charge', 'Shoot', 'Pose'])); S.pk.gloom = {at: t, m}; return true; }
       return t - st.at < 7.6; },
     stop(S){ S.pk.gloom = null; }},
-  // Grass (Peak): stands at the rim and calls; thin vines climb up out of the pit, over the rim, sway a while, then sink back into the dark
+  // Grass (Peak): stands at the rim and calls; lots of thin vines climb from the bottom of the pit, over the rim, sway a while, then sink back into the dark
   pkVines: {id: 'pkVines', type: 'Grass',
     start(S, m, t){ const st = {m, stage: 'go'};
       for(let k = 0; k < 10; k++){ const g = rand(.22, .78) * Math.PI, x = 200 + Math.cos(g) * (96 * K + 10), y = 136 + Math.sin(g) * 29; if(S.okPx(x, y) && goPx(m, x, y, st)) return st; }
@@ -5940,8 +5993,34 @@ const ACT = {
     step(S, st, t){ const m = st.m;
       if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'grow'; st.at = t; faceX(m, 200 / 1.5); holdAct(m, animOf(m, ['Charge', 'Shoot', 'Pose'])); S.pk.vines = {at: t, m}; return true; }
       if(!st.rest && t - st.at > 4.4){ st.rest = true; holdAct(m, animOf(m, ['Pose', 'Idle'])); }
-      return t - st.at < 8.8; },
+      return t - st.at < 9.6; },
     stop(S){ S.pk.vines = null; }},
+  // Water (Peak): stands at the rim and calls the rain: a dark cloud gathers over the pit and rain pours down into it; the pit
+  // fills with water from the bottom up, then it drains away down the pit and is gone
+  pkRain: {id: 'pkRain', type: 'Water',
+    start(S, m, t){ return pkRimGo(S, m); },
+    step(S, st, t){ const m = st.m;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'rain'; st.at = t; faceX(m, 200 / 1.5); holdAct(m, animOf(m, ['Charge', 'Shoot', 'Pose'])); S.pk.rain = {at: t, m}; return true; }
+      if(!st.rest && t - st.at > 4.6){ st.rest = true; holdAct(m, animOf(m, ['Idle'])); }
+      return t - st.at < 8.9; },
+    stop(S){ S.pk.rain = null; }},
+  // Poison (Peak): stands at the rim; green ooze bubbles up from the bottom of the pit and fills it, fuming, then sinks back
+  // down and fades away
+  pkOoze: {id: 'pkOoze', type: 'Poison',
+    start(S, m, t){ return pkRimGo(S, m); },
+    step(S, st, t){ const m = st.m;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'ooze'; st.at = t; faceX(m, 200 / 1.5); holdAct(m, animOf(m, ['Shoot', 'Charge', 'Attack'])); S.pk.ooze = {at: t, m}; return true; }
+      if(!st.rest && t - st.at > 4){ st.rest = true; holdAct(m, animOf(m, ['Idle'])); }
+      return t - st.at < 8.9; },
+    stop(S){ S.pk.ooze = null; }},
+  // Ghost (Peak): stands at the rim and calls; every blue flame on the summit goes out and comes loose as a wisp, they all fly
+  // to the pit and spin round it twice, then fly back to their places and the flames light again
+  pkHaunt: {id: 'pkHaunt', type: 'Ghost',
+    start(S, m, t){ return pkRimGo(S, m); },
+    step(S, st, t){ const m = st.m;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'call'; st.at = t; faceX(m, 200 / 1.5); holdAct(m, animOf(m, ['Charge', 'Pose', 'Shoot'])); S.pk.wisps = {at: t, m}; return true; }
+      return t - st.at < 8.4; },
+    stop(S){ S.pk.wisps = null; }},
   // Fairy (Peak): stands at the rim and twirls; whitish-pink dust wells up out of the pit and every blue flame on the summit turns
   // the same pinkish white, then they all fade back to blue
   pkFairy: {id: 'pkFairy', type: 'Fairy',
@@ -6157,24 +6236,25 @@ const ACT = {
         for(let j = 0; j < 26; j++){ const p = (t * 2.6 + ART.hash(j, 1)) % 1, a = -Math.PI * (.08 + .84 * ART.hash(j, 2)), d = 6 + p * (20 + ART.hash(2, j) * 16), x = sx + Math.cos(a) * d, y = sy - 1 + Math.sin(a) * d * .8 + p * p * 22;
           c.fillStyle = j % 4 === 0 ? `rgba(200,196,184,${(1 - p).toFixed(2)})` : `rgba(255,${j % 2 ? 250 : 220},${j % 2 ? 200 : 90},${(1 - p).toFixed(2)})`; c.fillRect(Math.round(x), Math.round(y), j % 4 === 0 ? 2 : 1, j % 4 === 0 ? 2 : 1); } }
       const e = T - 5.0; if(e > 0 && e < .3) ART.glow(c, sx, sy, 30, '255,255,220', 1 - e / .3); }},
-  // Grass: the scaffolding creaks in the wind; vines climb the poles and wrap the planks, flowers open, and it stops creaking
+  // Grass: the scaffolding creaks in the wind; vines climb the poles and wrap the planks, flowers open, and it stops creaking;
+  // the vines stay a while, then the flowers close and the vines shrink back down the poles
   qaBrace: {id: 'qaBrace', type: 'Grass',
     start(S, m, t){ return qaStart(m, 180, 120, t); },
     step(S, st, t){ const m = st.m;
       if(st.stage === 'go') return qaArrive(S, 'qaBrace', st, t, 174, ['Charge', 'Shoot', 'Pose']);
       const T = t - st.T0; if(qaOnce(st, 'hop', T > 5.3)){ holdAct(m, animOf(m, ['Pose', 'Idle'])); hopAll(m, 174, 118, 90); }
-      return T < 8.8; },
+      return T < 14.2; },
     stop(S){ delete S.qa.qaBrace; },
     creak: T => T > 1.2 && T < 2.5,
     FL: [[161, 96], [189, 88], [161, 74], [189, 70], [168, 79], [182, 93], [176, 79], [164, 93]],
     under(S, c, t, V, T){ const QR = ART.QR, qc = ART.qc;
       if(this.creak(T)){ const o = Math.round(Math.sin(t * 34)); [78, 92].forEach((y, k) => { QR(c, 156 + o * (k ? -1 : 1), y, 38, 2, '#a87848'); QR(c, 156 + o * (k ? -1 : 1), y + 2, 38, 1, '#5a3820'); }); }
-      const g = tSm((T - 2.0) / 3.0), a = 1 - tSm((T - 7.8) / 1.0); if(g <= 0 || a <= 0) return; c.globalAlpha = a;
+      const g = tSm((T - 2.0) / 3.0) * (1 - tSm((T - 11.6) / 2.4)), a = 1 - tSm((T - 13.4) / .7); if(g <= 0 || a <= 0) return; c.globalAlpha = a;
       [160, 188].forEach((px0, k) => { const top = 104 - 40 * qaCl(g * 1.4); for(let y = 104; y > top; y--){ const x = px0 + .5 + Math.sin(y * .45 + k) * 1.6; c.fillStyle = qc('#3e7a2e'); c.fillRect(Math.round(x), y, 1, 1);
           if(y % 4 === k * 2){ c.fillStyle = qc(y % 8 ? '#5ea040' : '#7ac74c'); c.fillRect(Math.round(x) + (y % 8 ? 1 : -2), y, 2, 1); } } });
       [78, 92].forEach((py, k) => { const u = qaCl((g - .45) / .5); if(u <= 0) return; for(let x = 161; x < 161 + 30 * u; x++){ const y = py + .5 + Math.sin(x * .6 + k * 2) * 1.6; c.fillStyle = qc('#3e7a2e'); c.fillRect(x, Math.round(y), 1, 1);
           if(x % 5 === 0){ c.fillStyle = qc('#6aae48'); c.fillRect(x, Math.round(y) - 1, 2, 1); } } });
-      this.FL.forEach(([x, y], j) => { const f = tSm((T - 4.6 - j * .12) / .4); if(f <= 0) return; const s = Math.round(f * 1.2); c.fillStyle = ['#ffd84a', '#ff9ec4', '#ffffff'][j % 3]; c.fillRect(x - s, y, 2 * s + 1, 1); c.fillRect(x, y - s, 1, 2 * s + 1); c.fillStyle = '#f0a020'; c.fillRect(x, y, 1, 1); });
+      this.FL.forEach(([x, y], j) => { const f = tSm((T - 4.6 - j * .12) / .4) * (1 - tSm((T - 10.8 - j * .08) / .5)); if(f <= 0) return; const s = Math.round(f * 1.2); c.fillStyle = ['#ffd84a', '#ff9ec4', '#ffffff'][j % 3]; c.fillRect(x - s, y, 2 * s + 1, 1); c.fillRect(x, y - s, 1, 2 * s + 1); c.fillStyle = '#f0a020'; c.fillRect(x, y, 1, 1); });
       c.globalAlpha = 1; },
     over(S, c, t, V, T){ const o = qaFrom(V.m);
       if(this.creak(T)) for(let j = 0; j < 3; j++){ const p = (t * 1.5 + j / 3) % 1; c.fillStyle = `rgba(210,180,140,${(1 - p).toFixed(2)})`; c.fillRect(160 + j * 12, Math.round(81 + p * 20), 1, 1); }
@@ -6226,25 +6306,27 @@ const ACT = {
       return out; },
     over(S, c, t, V, T){ this.C.forEach(k => { const e = T - k, y = this.BY - 8; if(e > 0 && e < .25){ ART.glow(c, this.BX - 4, y, 12, '255,255,230', 1 - e / .25);
       for(let q = 0; q < 6; q++){ const a = q / 6 * Math.PI * 2; c.fillStyle = `rgba(230,220,200,${(1 - e / .25).toFixed(2)})`; c.fillRect(Math.round(this.BX - 4 + Math.cos(a) * (3 + e * 40)), Math.round(y + Math.sin(a) * (2 + e * 24)), 1, 1); } } }); }},
-  // Poison: drips acid on a slab of stone; it fizzes in green smoke and leaves a rough smiley face etched there, which fades
-  qaEtch: {id: 'qaEtch', type: 'Poison', get SX(){ return ART.qkSpot('slab')[0]; }, get SY(){ return ART.qkSpot('slab')[1]; },
-    start(S, m, t){ for(const [dx, dy] of [[26, 6], [24, 12], [-26, 6]]){ const st = qaStart(m, this.SX + dx, this.SY + dy, t); if(st){ st.watch = []; return st; } } return null; },
-    step(S, st, t){ const m = st.m;
-      if(st.stage === 'go') return qaArrive(S, 'qaEtch', st, t, this.SX, ['Shoot', 'Attack', 'Charge']);
-      const T = t - st.T0; if(qaOnce(st, 'rest', T > 4.2)){ holdAct(m, animOf(m, ['Idle']));
-        SCENE.mons.filter(q => q !== m && taskFree(q)).slice(0, 2).forEach((q, i) => { const w = {watch: true}; if(goPx(q, this.SX + (i ? -4 : 14), this.SY + (i ? 16 : 22), w)) st.watch.push([q, w]); }); }
-      st.watch.forEach(([q, w]) => { if(q.task === w && parkedAt(q) && !w.sat){ w.sat = true; faceX(q, this.SX / 1.5); } if(q.task === w && w.sat && !w.hop && T > 5.4){ w.hop = true; setAct(q, {kind: 'hop', anim: 'Hop', ms: 900}); } });
+  // Poison: drips acid on one of the two slabs of stone (the one not etched already); it fizzes in green smoke and leaves a
+  // rough smiley face etched there, which lasts a minute (or until the other slab is etched)
+  qaEtch: {id: 'qaEtch', type: 'Poison', at: i => ART.qkSpot('slab', i),
+    start(S, m, t){ for(const i of qaPickOne('slab', t)){ const [x, y] = this.at(i);
+      for(const [dx, dy] of [[26, 6], [24, 12], [-26, 6]]){ const st = qaStart(m, x + dx, y + dy, t); if(st){ st.watch = []; st.i = i; return st; } } } return null; },
+    step(S, st, t){ const m = st.m, [SX, SY] = this.at(st.i);
+      if(st.stage === 'go') return qaArrive(S, 'qaEtch', st, t, SX, ['Shoot', 'Attack', 'Charge'], {i: st.i});
+      const T = t - st.T0; if(qaOnce(st, 'keep', T > 4.0)) qaKeep('slab', st.i, t);
+      if(qaOnce(st, 'rest', T > 4.2)){ holdAct(m, animOf(m, ['Idle']));
+        SCENE.mons.filter(q => q !== m && taskFree(q)).slice(0, 2).forEach((q, i) => { const w = {watch: true}; if(goPx(q, SX + (i ? -4 : 14), SY > 140 ? SY - (i ? 14 : 18) : SY + (i ? 16 : 22), w)) st.watch.push([q, w]); }); }
+      st.watch.forEach(([q, w]) => { if(q.task === w && parkedAt(q) && !w.sat){ w.sat = true; faceX(q, SX / 1.5); } if(q.task === w && w.sat && !w.hop && T > 5.4){ w.hop = true; setAct(q, {kind: 'hop', anim: 'Hop', ms: 900}); } });
       if(qaOnce(st, 'go', T > 8.0)) qaLetGo(st);
       return T < 9.2; },
     stop(S, st){ delete S.qa.qaEtch; qaLetGo(st); },
-    pts(){ const {SX: x, SY: y} = this, P = [[x - 6, y - 8], [x - 6, y - 7], null, [x + 5, y - 8], [x + 5, y - 7], null]; for(let k = 0; k <= 10; k++){ const a = Math.PI * (.12 + .76 * k / 10); P.push([x + Math.cos(a) * -8, y - 5 + Math.sin(a) * 2.5]); } return P; },
+    pts(x, y){ const P = [[x - 6, y - 8], [x - 6, y - 7], null, [x + 5, y - 8], [x + 5, y - 7], null]; for(let k = 0; k <= 10; k++){ const a = Math.PI * (.12 + .76 * k / 10); P.push([x + Math.cos(a) * -8, y - 5 + Math.sin(a) * 2.5]); } return P; },
     lit: T => qaEnv(T, 1.6, 2, 4.2, 5.4),
-    items(S, t, V, T){ const {SX: x, SY: y} = this, P = this.pts(), e = qaCl((T - 1.6) / 2.4), fade = 1 - tSm((T - 6.6) / 2), lit = this.lit(T), al = 1;
-      return [[y, c => { c.globalAlpha = al; qaSlabPx(c, x, y);
+    items(S, t, V, T){ const [x, y] = this.at(V.i), P = this.pts(x, y), e = qaCl((T - 1.6) / 2.4), lit = this.lit(T);
+      return [[y, c => { qaSlabPx(c, x, y);
         if(lit > 0){ c.fillStyle = `rgba(150,255,110,${(.35 * lit).toFixed(2)})`; c.fillRect(x - 14, y - 10, 28, 6); }
-        const n = Math.floor(e * P.length); if(fade > 0) for(let k = 0; k < n; k++){ const p = P[k]; if(!p) continue; c.fillStyle = lit > .3 ? `rgba(70,140,50,${fade.toFixed(2)})` : `rgba(80,70,60,${fade.toFixed(2)})`; c.fillRect(Math.round(p[0]), Math.round(p[1]), 2, 1); }
-        c.globalAlpha = 1; }]]; },
-    over(S, c, t, V, T){ const P = this.pts().filter(Boolean), e = qaCl((T - 1.6) / 2.4), lit = this.lit(T), o = qaFrom(V.m);
+        const n = Math.floor(e * P.length); for(let k = 0; k < n; k++){ const p = P[k]; if(!p) continue; c.fillStyle = lit > .3 ? 'rgb(70,140,50)' : 'rgb(80,70,60)'; c.fillRect(Math.round(p[0]), Math.round(p[1]), 2, 1); } }]]; },
+    over(S, c, t, V, T){ const P = this.pts(...this.at(V.i)).filter(Boolean), e = qaCl((T - 1.6) / 2.4), lit = this.lit(T), o = qaFrom(V.m);
       if(T > 1.3 && T < 4.0){ const tg = P[Math.min(P.length - 1, Math.floor(e * P.length))]; for(let q = 0; q < 4; q++){ const u = ((T - 1.3) * 2.5 + q / 4) % 1, x = tLerp(o.x, tg[0], u), y = tLerp(o.y, tg[1], u) - Math.sin(u * Math.PI) * 10; c.fillStyle = '#9cff5a'; ART.disc(c, x, y, 1.3); ART.glow(c, x, y, 5, '150,255,90', .5); } }
       if(lit > 0) for(let j = 0; j < 18; j++){ const p = (t * .7 + ART.hash(j, 91)) % 1, b = P[Math.floor(ART.hash(91, j) * P.length)], x = b[0] + p * 16 + Math.sin(t * 2 + j) * 3 * p, y = b[1] - p * 30;
         if(j % 3 === 0){ c.strokeStyle = `rgba(170,255,120,${(lit * (1 - p)).toFixed(2)})`; c.lineWidth = 1; c.beginPath(); c.arc(b[0] + Math.sin(t * 5 + j) * 1.5, b[1] - p * 8, .8 + p, 0, Math.PI * 2); c.stroke(); }
@@ -6359,25 +6441,26 @@ const ACT = {
     bx: (V, T) => tLerp(V.bx, V.dx, tSm((T - 1.8) / 3.2)),
     under(S, c, t, V, T){ const x = this.bx(V, T), g = 1 - tSm((T - 7.4) / 1.6); if(x <= V.bx + 1 || g <= 0) return; c.globalAlpha = g; c.fillStyle = ART.qc('#6a503a'); c.fillRect(Math.round(V.bx), V.by, Math.round(x - V.bx), 2); c.fillStyle = ART.qc('#b09070'); c.fillRect(Math.round(V.bx), V.by - 1, Math.round(x - V.bx), 1); c.globalAlpha = 1; },
     over(S, c, t, V, T){ if(T > 1.8 && T < 5.0){ const x = this.bx(V, T); for(let j = 0; j < 8; j++){ const p = (t * 2 + j / 8) % 1; c.fillStyle = `rgba(220,180,130,${(.8 * (1 - p)).toFixed(2)})`; c.fillRect(Math.round(x - 12 - p * 14), Math.round(V.by - 1 - Math.sin(p * Math.PI) * 6), 1, 1); } } }},
-  // Fairy and Steel: polishes a dusty cut block until it sparkles; it glints in the sun until a gust dusts it over again
-  qaPolish: {id: 'qaPolish', who: m => hasType(m, 'Fairy') || hasType(m, 'Steel'), get BX(){ return ART.qkSpot('dusty')[0]; }, get BY(){ return ART.qkSpot('dusty')[1]; },
-    start(S, m, t){ for(const [dx, dy] of [[-22, 6], [-20, 12], [22, 6]]){ const st = qaStart(m, this.BX + dx, this.BY + dy, t); if(st) return st; } return null; },
-    step(S, st, t){ const m = st.m;
-      if(st.stage === 'go') return qaArrive(S, 'qaPolish', st, t, this.BX, ['Attack', 'Strike', 'Idle']);
-      const T = t - st.T0; if(qaOnce(st, 'done', T > 4.4)){ setAct(m, {kind: 'hop', anim: 'Hop', ms: 900}); hopAll(m, this.BX, this.BY, 100); }
-      return T < 9.4; },
+  // Fairy and Steel: polishes one of the two dusty cut blocks (the one not polished already) until it sparkles; it glints
+  // in the sun for a minute (or until the other block is polished), then a gust dusts it over again
+  qaPolish: {id: 'qaPolish', who: m => hasType(m, 'Fairy') || hasType(m, 'Steel'), at: i => ART.qkSpot('dusty', i),
+    start(S, m, t){ for(const i of qaPickOne('dusty', t)){ const [x, y] = this.at(i);
+      for(const [dx, dy] of [[-22, 6], [-20, 12], [22, 6]]){ const st = qaStart(m, x + dx, y + dy, t); if(st){ st.i = i; return st; } } } return null; },
+    step(S, st, t){ const m = st.m, [BX, BY] = this.at(st.i);
+      if(st.stage === 'go') return qaArrive(S, 'qaPolish', st, t, BX, ['Attack', 'Strike', 'Idle'], {i: st.i});
+      const T = t - st.T0; if(qaOnce(st, 'done', T > 4.4)){ qaKeep('dusty', st.i, t); setAct(m, {kind: 'hop', anim: 'Hop', ms: 900}); hopAll(m, BX, BY, 100); }
+      return T < 7.4; },
     stop(S){ delete S.qa.qaPolish; },
-    p: T => tSm((T - 1.2) / 3.2) * (1 - tSm((T - 7.6) / 1.2)),
-    items(S, t, V, T){ const p = this.p(T), al = 1, {BX, BY} = this;
-      return [[BY, c => { c.globalAlpha = al; qaDustyPx(c, BX, BY, p);
-        if(p > .5){ c.fillStyle = `rgba(255,255,255,${(.8 * (p - .5) * 2).toFixed(2)})`; c.fillRect(BX - 9, BY - 12, 6, 1); c.fillRect(BX - 9, BY - 11, 2, 1); } c.globalAlpha = 1; }]]; },
-    glows(S, t, V, T){ const p = this.p(T), {BX, BY} = this, L = []; if(p > .8){ const e = T - 4.4; if(e > 0 && e < .6) L.push([BX - 4, BY - 10, 22, '255,250,230', .8 * (1 - e / .6)]);
+    p: T => tSm((T - 1.2) / 3.2),
+    items(S, t, V, T){ const p = this.p(T), [BX, BY] = this.at(V.i);
+      return [[BY, c => { qaDustyPx(c, BX, BY, p);
+        if(p > .5){ c.fillStyle = `rgba(255,255,255,${(.8 * (p - .5) * 2).toFixed(2)})`; c.fillRect(BX - 9, BY - 12, 6, 1); c.fillRect(BX - 9, BY - 11, 2, 1); } }]]; },
+    glows(S, t, V, T){ const p = this.p(T), [BX, BY] = this.at(V.i), L = []; if(p > .8){ const e = T - 4.4; if(e > 0 && e < .6) L.push([BX - 4, BY - 10, 22, '255,250,230', .8 * (1 - e / .6)]);
         const g = ((T - 4.4) % 1.3) / 1.3; if(T > 5.0 && g < .25) L.push([BX + (Math.floor((T - 4.4) / 1.3) % 2 ? 6 : -6), BY - 9, 16, '255,240,250', .8 * (1 - g / .25)]); } return L; },
-    over(S, c, t, V, T){ const p = this.p(T), {BX, BY} = this;
+    over(S, c, t, V, T){ const p = this.p(T), [BX, BY] = this.at(V.i);
       if(T > 1.2 && T < 4.4) for(let j = 0; j < 10; j++){ const q = (t * 1.2 + j / 10) % 1, x = BX + 6 + (ART.hash(j, 5) - .5) * 14 + Math.sin(t * 3 + j) * 3, y = BY - 10 - q * 18; c.fillStyle = `rgba(${j % 2 ? '255,190,225' : '255,255,255'},${Math.sin(q * Math.PI).toFixed(2)})`; c.fillRect(Math.round(x), Math.round(y), 1, 1); }
       if(p > .8){ const e = T - 4.4; if(e > 0 && e < .6) qaStar(c, BX - 4, BY - 10, Math.round(2 + e * 10), `rgba(255,255,255,${(1 - e / .6).toFixed(2)})`);
-        const g = ((T - 4.4) % 1.3) / 1.3; if(T > 5.0 && g < .25) qaStar(c, BX + (Math.floor((T - 4.4) / 1.3) % 2 ? 6 : -6), BY - 9, 3, `rgba(255,255,255,${(1 - g / .25).toFixed(2)})`); }
-      if(T > 7.4 && T < 8.8) for(let j = 0; j < 16; j++){ const q = ((T - 7.4) * .9 + j / 16) % 1; c.fillStyle = `rgba(210,170,120,${(.8 * (1 - q)).toFixed(2)})`; c.fillRect(Math.round(BX - 40 + q * 70 + ART.hash(j, 9) * 10), Math.round(BY - 24 + ART.hash(9, j) * 20 + q * 6), 2, 1); } }},
+        const g = ((T - 4.4) % 1.3) / 1.3; if(T > 5.0 && g < .25) qaStar(c, BX + (Math.floor((T - 4.4) / 1.3) % 2 ? 6 : -6), BY - 9, 3, `rgba(255,255,255,${(1 - g / .25).toFixed(2)})`); } }},
 };
 // ----- the Quarry's type activities: shared bits (canvas px). Their state is in the scene's qa (one entry per
 // activity running, keyed by id, with T0, m and whatever it needs) and in Q.bo (a boulder on the move: the
@@ -6437,7 +6520,21 @@ const qaEach = (S, t, f) => S.activities.forEach(A => { const V = S.qa[A.id]; if
 function qaMods(S, t){ const M = {haze: 1, grit: 1, dust: 1, plume: 1, calm: 0, gritOK: null, der: null, saw: null, fire: null, ghost: 0};
   qaEach(S, t, (A, V, T) => A.mod && A.mod(S, t, V, T, M)); return M; }
 const qaBlocks = S => S.activities.flatMap(A => A.blocks && S.qa[A.id] ? A.blocks(S, S.qa[A.id]) : []);
-const qkState = () => ({puffs: [], mv: [], bo: []});
+const qkState = () => ({puffs: [], mv: [], bo: [], keep: {slab: [], dusty: []}});
+// the Poison type's etched face and the Steel and Fairy types' polish last a minute (QA_KEEP s). Only one slab and one
+// block at a time: etching or polishing the other one wears this one off (its fade starts then)
+const QA_KEEP = 60;
+function qaKeep(kind, i, t){ const K = SCENERY.quarry.Q.keep[kind]; K.forEach((o, j) => { if(o && j !== i && o.end > t) o.end = t; }); K[i] = {at: t, end: t + QA_KEEP}; }
+// which of the two to try: the other one while one is etched or polished, else either
+const qaPickOne = (kind, t) => { const on = [0, 1].filter(i => { const o = SCENERY.quarry.Q.keep[kind][i]; return o && o.end > t; }); return on.length ? [1 - on[0]] : [0, 1].sort(() => Math.random() - .5); };
+// how much of it is left: 1 until it wears off, then down to 0 over fade s
+const qaKept = (kind, i, t, fade) => { const o = SCENERY.quarry.Q.keep[kind][i]; return o ? 1 - tSm((t - o.end) / fade) : 0; };
+function qaKeptPx(c, kind, i, x, y, t){
+  if(kind === 'slab'){ qaSlabPx(c, x, y); const k = qaKept('slab', i, t, 2); if(k > 0){ c.fillStyle = `rgba(80,70,60,${k.toFixed(2)})`; ACT.qaEtch.pts(x, y).forEach(p => p && c.fillRect(Math.round(p[0]), Math.round(p[1]), 2, 1)); } return; }
+  const o = SCENERY.quarry.Q.keep.dusty[i], p = qaKept('dusty', i, t, 1.4); qaDustyPx(c, x, y, p);
+  if(p > .5){ c.fillStyle = `rgba(255,255,255,${(.8 * (p - .5) * 2).toFixed(2)})`; c.fillRect(x - 9, y - 12, 6, 1); c.fillRect(x - 9, y - 11, 2, 1); }
+  if(p > .95){ const e = t - o.at, g = (e % 3) / 3; if(g < .1) qaStar(c, x + (Math.floor(e / 3) % 2 ? 6 : -6), y - 9, 2, `rgba(255,255,255,${(1 - g / .1).toFixed(2)})`); }   // a glint now and then
+  if(o && t > o.end && t < o.end + 1.4) for(let j = 0; j < 16; j++){ const q = ((t - o.end) * .9 + j / 16) % 1; c.fillStyle = `rgba(210,170,120,${(.8 * (1 - q)).toFixed(2)})`; c.fillRect(Math.round(x - 40 + q * 70 + ART.hash(j, 9) * 10), Math.round(y - 24 + ART.hash(9, j) * 20 + q * 6), 2, 1); } }   // a gust dusts it over
 // the shrines' shared bits: lanterns, the bell, pebble rings, blooms and the rainbow
 const shrineOk = (S, x, y) => ![...S.lanterns.map(([a, b]) => [a, b, 7, 3]), [S.bell[0], S.bell[1], 14, 4], ...S.blocks].some(([bx, by, rx, ry]) => inE(x, y, bx, by, rx, ry));
 function shrineUnder(S, c, t){
@@ -6553,27 +6650,31 @@ const swRing = (c, x, y, r, col, a) => { if(a <= 0 || r <= 0) return; c.strokeSt
 function swAt(P, T){ if(T <= P[0][0]) return [sp(P[0][1]), P[0][2], P[0][3] || 0, false];
   for(let i = 0; i < P.length - 1; i++){ const [ta, xa, ya, za = 0] = P[i], [tb, xb, yb, zb = 0] = P[i + 1]; if(T <= tb){ const k = tSm((T - ta) / (tb - ta)); return [sp(tLerp(xa, xb, k)), tLerp(ya, yb, k), tLerp(za, zb, k), xa !== xb || ya !== yb]; } }
   const L = P[P.length - 1]; return [sp(L[1]), L[2], L[3] || 0, false]; }
-// calls the running one's hook k: with a canvas c (under, over) or without (items, glows, split)
-const swDo = (S, k, t, c) => { const V = S.sa; if(!V || !V.A[k]) return null; return c ? V.A[k](S, c, t - V.T0, t, V.m) : V.A[k](S, t - V.T0, t, V.m); };
+// calls hook k of the running one, and of the one still fading out after letting its Pokémon go (sb): with a canvas c
+// (under, over) or without (items, glows, split); S.cur is the one being called
+const swDo = (S, k, t, c) => { let out = null; [S.sb, S.sa].forEach(V => { if(!V || !V.A[k]) return; S.cur = V; const r = c ? V.A[k](S, c, t - V.T0, t, V.m) : V.A[k](S, t - V.T0, t, V.m);
+  out = Array.isArray(r) ? [...(out || []), ...r] : r ?? out; }); S.cur = null; return out; };
 function swAct(o){ return {gap: [12, 18], len: 10, anims: ['Charge', 'Pose', 'Idle'], ...o,
   // (go: its spot, or a list to try in turn; a path then starts from the one it reached. One on the far bank or the
   // front bank crosses to the island over the fallen log first: walks are straight lines. One that crosses either way
   // starts from the far bank if it's already over there, and from the island otherwise)
-  start(S, m, t){ const L = ART.swL().logs, routes = [[], [L[0][1], L[0][0]], [L[1][1], L[1][0]]], ways = this.rpath && m.y * 1.5 < 100 ? [true, false] : [false];
+  start(S, m, t){ if(S.sb && S.sb.A === this) return null; const L = ART.swL().logs, routes = [[], [L[0][1], L[0][0]], [L[1][1], L[1][0]]], ways = this.rpath && m.y * 1.5 < 100 ? [true, false] : [false];
     for(const rev of ways) for(const g of rev ? [this.rgo] : Array.isArray(this.go[0]) ? this.go : [this.go]) for(const via of routes){ const end = [sp(g[0]), g[1]], st = {m, stage: 'go', t0: t, go: g, rev, via: [...via.slice(1), ...(via.length ? [end] : [])]}, [x, y] = via[0] || end;
       if(goPx(m, x, y, st)) return st; }
     return null; },
   step(S, st, t){ const m = st.m;
-    if(st.stage === 'go'){ if(!parkedAt(m)) return t - st.t0 < 30; if(st.via.length){ const [x, y] = st.via.shift(); return goPx(m, x, y, st); } st.stage = 'do'; st.T0 = t - this.at; faceX(m, sp(this.face) / 1.5); st.anim = animOf(m, this.anims); holdAct(m, st.anim); S.sa = {A: this, T0: st.T0, m, st}; return true; }
+    if(st.stage === 'go'){ if(!parkedAt(m)) return t - st.t0 < 30; if(st.via.length){ const [x, y] = st.via.shift(); return goPx(m, x, y, st); } st.stage = 'do'; st.T0 = t - this.at; faceX(m, sp(this.face) / 1.5); st.anim = animOf(m, this.anims); holdAct(m, st.anim); S.sa = {A: this, T0: st.T0, m, st, rev: st.rev}; return true; }
     const T = t - st.T0; let an = this.pose ? this.pose(T, m) : null;
     const path = st.rev ? this.rpath : this.path;
     if(path){ const P0 = path[0], P = st.P || (st.P = [[P0[0], st.go[0], st.go[1], P0[3] || 0], ...path.slice(1)]), [x, y, z, mv] = swAt(P, T), dx = x - m.x * 1.5, dy = y - m.y * 1.5; if(Math.hypot(dx, dy) > .05) m.dir = dirTo(dx, dy); m.x = x / 1.5; m.y = y / 1.5; m.z = z; if(mv && !an) an = animOf(m, ['Walk', 'Idle']); }
     an = an || animOf(m, this.anims); if(an !== st.anim){ st.anim = an; holdAct(m, an); }
     if(this.run) this.run(S, st, T, t);
+    // one that crosses lets its Pokémon go once it's over (free); the rest (melting, sinking) plays out on its own
+    if(this.free && T >= this.free){ S.sb = S.sa; S.sa = null; return false; }
     return T < this.len; },
   stop(S, st){ const m = st.m, path = st.rev ? this.rpath : this.path; if(path && st.stage !== 'go'){ const L = path[path.length - 1]; m.x = sp(L[1]) / 1.5; m.y = L[2] / 1.5; } m.z = 0; if(S.sa && S.sa.st === st) S.sa = null; }}; }
 // is the running Swamp activity crossing from the far bank?
-const swRev = S => !!(S.sa && S.sa.st && S.sa.st.rev);
+const swRev = S => !!((S.cur || S.sa || {}).rev);
 Object.assign(ACT, {
   // Grass: wades to the island's right edge and wakes the lily pads: new pads unroll on the water and three lotus flowers
   // open on them, then close slowly and the new pads sink back
@@ -6598,11 +6699,16 @@ Object.assign(ACT, {
     over(S, c, T, t, m){ const ch = swEnv(T, 1.4, 2.2, 2.4, 2.5), run = swSeg(T, 2.4, 3.4), fade = 1 - swSeg(T, 3.4, 4.2), h = headOf(m);
       if(ch > 0) for(let i = 0; i < 5; i++){ const a = t * 20 + i * 1.3; c.fillStyle = `rgba(255,250,170,${ch.toFixed(2)})`; c.fillRect(Math.round(h.x + Math.cos(a) * 10), Math.round(h.y + 4 + Math.sin(a) * 8), 1, 2); }
       if(T > 3.8 && T < 5){ c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(-OX, -OY, CW, CH); }
-      if(run <= 0 || fade <= 0) return; const seed = Math.floor(t * 18), x0 = sp(196), x1 = 6 - OX, pts = [[sp(203), 146], [sp(200), 160]];
-      for(let k = 1; k <= 14; k++){ if(k / 14 > run) break; pts.push([tLerp(x0, x1, k / 14), 166 + (hash2(seed, k) - .5) * 8]); }
-      [[3, '200,230,255', .35], [1, '255,255,230', 1]].forEach(([w, col, a]) => { c.strokeStyle = `rgba(${col},${(a * fade).toFixed(2)})`; c.lineWidth = w; c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); });
-      pts.forEach(([x, y], i) => { if(i > 1) ART.glow(c, x, y, 14, '220,235,255', .25 * fade); });
-      if(run < 1){ const [x, y] = pts[pts.length - 1]; ART.glow(c, x, y, 22, '255,255,220', .6); } }}),
+      // zap lines fan out from it across the water both ways round the island, each along its own ring of the water
+      // (some reach round to the back channel)
+      if(run <= 0 || fade <= 0) return; const seed = Math.floor(t * 18), L = ART.swL(), [px0, py0, prx, pry] = L.pool, [ix, iy, irx, iry] = L.isles[0];
+      this.ZAPS.forEach(([sd, f, span, d], z) => { const u = swCl((run - d) / (1 - d)); if(u <= 0) return; const rx = tLerp(irx, prx, f), ry = tLerp(iry, pry, f), pts = [[sp(203), 146], [sp(202), 154]], n = 16;
+        for(let k = 0; k <= n; k++){ if(k / n > u) break; const a = Math.PI / 2 + sd * span * k / n; pts.push([tLerp(ix, px0, f) + Math.cos(a) * rx + (hash2(seed + z, k) - .5) * 5, tLerp(iy, py0, f) + Math.sin(a) * ry + (hash2(k, seed + z) - .5) * 5]); }
+        [[3, '200,230,255', .35], [1, '255,255,230', 1]].forEach(([w, col, a]) => { c.strokeStyle = `rgba(${col},${(a * fade).toFixed(2)})`; c.lineWidth = w; c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); });
+        pts.forEach(([x, y], i) => { if(i > 1 && i % 3 === 0) ART.glow(c, x, y, 14, '220,235,255', .22 * fade); });
+        if(u < 1){ const [x, y] = pts[pts.length - 1]; ART.glow(c, x, y, 18, '255,255,220', .55); } }); },
+    // [which way round (1 to the right, -1 to the left), how far out on the water (0 at the island, 1 at the far edge), how far round it runs, when it sets off]
+    ZAPS: [[-1, .3, 1.5, 0], [1, .35, 1.4, .05], [-1, .6, 1.9, .1], [1, .65, 2, .02], [-1, .85, 1.2, .2], [1, .82, 1.1, .15]]}),
   // Psychic: lifts the tied-up canoe out of the water with its mind; water drips off it as it turns round on its rope,
   // then it settles back with spreading rings
   swCanoe: swAct({id: 'swCanoe', type: 'Psychic', go: [140, 142], at: 1.3, face: 104, len: 9.4, canoe: true,
@@ -6621,9 +6727,9 @@ Object.assign(ACT, {
       if(au > 0){ ART.glow(c, X, Y - 2 - lift, 24, '240,130,190', .3 * au); for(let i = 0; i < 6; i++){ const p = (t * .7 + i / 6) % 1; c.fillStyle = `rgba(255,170,220,${(au * (1 - p)).toFixed(2)})`; c.fillRect(Math.round(tLerp(h.x, X, p) + Math.sin(p * 8 + i) * 4), Math.round(tLerp(h.y, Y - 6 - lift, p)), 1, 1); } }
       if(lift > 3) for(let i = 0; i < 8; i++){ const p = ((t + i * .19) % .7) / .7, dx = (hash2(i, 90) - .5) * 24, dy = Y - lift + p * lift; c.fillStyle = `rgba(160,200,110,${(.8 * (1 - p)).toFixed(2)})`; c.fillRect(Math.round(X + dx), Math.round(dy), 1, 2);
         if(p > .9) swRing(c, X + dx, Y + 1, 2 + (p - .9) * 40, '144,172,68', .6); } }}),
-  // Ice: freezes a strip of the back channel into a bridge from whichever bank it stands on, walks over to the other
-  // bank and stays there; then the ice cracks into floes that melt
-  swIce: swAct({id: 'swIce', type: 'Ice', go: [214, 115], rgo: [214, 80], at: 1.2, face: 214, len: 10.4, anims: ['Charge', 'Shoot', 'Idle'], bridge: [214, 78, 117, 11],
+  // Ice: freezes a strip of the back channel into a bridge from whichever bank it stands on and walks over to the other
+  // bank, where it's free to go; then the ice cracks into floes that melt
+  swIce: swAct({id: 'swIce', type: 'Ice', go: [214, 115], rgo: [214, 80], at: 1.2, face: 214, len: 10.4, free: 5, anims: ['Charge', 'Shoot', 'Idle'], bridge: [214, 78, 117, 11],
     path: [[1.2, 214, 115], [3.4, 214, 115], [4.8, 214, 80]], rpath: [[1.2, 214, 80], [3.4, 214, 80], [4.8, 214, 115]],
     // the ice so far: [top, bottom, growing tip]
     span(S, T){ const g = tSm(swSeg(T, 1.4, 3.2)); return swRev(S) ? [84, tLerp(84, 114, g), tLerp(84, 114, g)] : [tLerp(114, 84, g), 114, tLerp(114, 84, g)]; },
@@ -6658,12 +6764,13 @@ Object.assign(ACT, {
       if(grow < 1) ART.glow(c, X, tip, 10, '230,240,220', .35); },
     over(S, c, T, t, m){ const X = sp(276), w = swEnv(T, 1.3, 1.5, 3.1, 3.3); if(w <= 0) return; const h = headOf(m), yTop = this.span(S, T)[2];
       c.strokeStyle = `rgba(240,244,232,${(.8 * w).toFixed(2)})`; c.lineWidth = .7; c.beginPath(); c.moveTo(h.x, h.y + 3); c.quadraticCurveTo(X + 3, (h.y + yTop) / 2, X, yTop); c.stroke(); }}),
-  // Rock: drops three stepping stones into the back channel, each with a splash, hops over them to the far bank and back;
-  // the stones sink out of sight later
-  swStones: swAct({id: 'swStones', type: 'Rock', go: [204, 115], at: 1.2, face: 206, len: 10.8, anims: ['Charge', 'Idle'], bridge: [206, 78, 117, 9],
+  // Rock: drops three stepping stones into the back channel, each with a splash, and hops over them to the other bank
+  // (from whichever bank it stands on), where it's free to go; the stones sink out of sight later
+  swStones: swAct({id: 'swStones', type: 'Rock', go: [204, 115], rgo: [208, 80], at: 1.2, face: 206, len: 10.8, free: 6, anims: ['Charge', 'Idle'], bridge: [206, 78, 117, 9],
     ST: [[205, 106, 1.6], [206, 97, 2.4], [207, 89, 3.2]],
-    path: [[1.2, 204, 115], [4.2, 204, 115], [4.6, 205, 104], [5, 206, 95], [5.4, 207, 87], [5.8, 208, 80], [6.8, 208, 80], [7.2, 207, 87], [7.6, 206, 95], [8, 205, 104], [8.4, 204, 115]],
-    hop: T => (T > 4.2 && T < 5.8) || (T > 6.8 && T < 8.4),
+    path: [[1.2, 204, 115], [4.2, 204, 115], [4.6, 205, 104], [5, 206, 95], [5.4, 207, 87], [5.8, 208, 80]],
+    rpath: [[1.2, 208, 80], [4.2, 208, 80], [4.6, 207, 87], [5, 206, 95], [5.4, 205, 104], [5.8, 204, 115]],
+    hop: T => T > 4.2 && T < 5.8,
     pose(T, m){ return this.ST.some(([, , at]) => T > at - .4 && T < at) ? animOf(m, ['Attack', 'Strike', 'Shoot']) : this.hop(T) ? animOf(m, ['Walk', 'Idle']) : null; },
     run(S, st, T){ if(this.hop(T)) st.m.z = Math.abs(Math.sin((T - 4.2) * Math.PI / .4)) * 4; },
     under(S, c, T){ const sink = swSeg(T, 9.6, 10.8);
@@ -7507,7 +7614,7 @@ const SCENERY = {
         if(this.lure && t - this.lure.at < 4){ const a = i / H.length * Math.PI * 2 + t; tx = this.lure.x + Math.cos(a) * 22; ty = this.lure.y - 14 + Math.sin(a) * 6; }
         if(this.scare && t - this.scare.at < 4){ const dx = w.x - this.scare.x, dy = w.y - this.scare.y, d = Math.hypot(dx, dy) || 1; if(d < 110){ tx = this.scare.x + dx / d * 130; ty = w.y + dy / d * 20; } }
         const k = Math.min(1, dt * 1.2); return {x: w.x + (tx - w.x) * k, y: Math.max(80, Math.min(170, w.y + (ty - w.y) * k))}; }); },
-    anim(c, t){ ART.moon.graveyard(c); ART.graveFog(c, t, OX, true);
+    anim(c, t){ ART.moon.graveyard(c, gvMoonLift(this, t)); ART.graveFog(c, t, OX, true, gvClear(this, t));
       if(this.snuff){ const [lx, ly] = this.lanterns[this.snuff.i], r = 64 * Math.min(1, (t - this.snuff.at) / .8), g = c.createRadialGradient(lx, ly - 6, 0, lx, ly - 6, r); g.addColorStop(0, 'rgba(4,2,8,.8)'); g.addColorStop(1, 'rgba(4,2,8,0)'); c.fillStyle = g; c.fillRect(lx - r, ly - 6 - r, 2 * r, 2 * r); } },
     items(t){ return [...this.stones.map(([x, y, k], i) => [y, c => gvStone(c, this, x, y, k, i, t)]), ...this.lanterns.map(([x, y], i) => [y, c => ART.graveLantern(c, x, y, i, this)]),
       ...this.trees.map(([x, y, s, seed]) => [y, c => ART.bareTree(c, x, y, s, t, seed)]), [112, c => ART.willow(c, ...this.willowAt, t)], [158, c => ART.well(c, ...this.wellAt)]]; },
@@ -7515,7 +7622,7 @@ const SCENERY = {
       this.lanterns.forEach(([x, y], i) => { if(!graveLit(this, i)) return; const fl = this.flare && this.flare.i === i && t - this.flare.at < .8 ? 1 - (t - this.flare.at) / .8 : 0; L.push([x, y - 20, 40 + 2 * Math.sin(t * 7 + i) + fl * 30, '255,210,140', .45 + fl * .4]); });
       return [...L, [sp(GRAVE_CHAPEL), 73, 18, '255,210,140', .25]]; },   // and the chapel's windows
     front(c, t){ px(() => {
-      ART.graveFog(c, t, OX, false);
+      ART.graveFog(c, t, OX, false, gvClear(this, t));
       if(this.snuff){ const [lx, ly] = this.lanterns[this.snuff.i], r = 50 * Math.min(1, (t - this.snuff.at) / .8), g = c.createRadialGradient(lx, ly - 6, 0, lx, ly - 6, r); g.addColorStop(0, 'rgba(4,2,8,.45)'); g.addColorStop(1, 'rgba(4,2,8,0)'); c.fillStyle = g; c.fillRect(lx - r, ly - 6 - r, 2 * r, 2 * r); }   // the fog round it turns black
       this.swirls.forEach(o => { const e = t - o.at; if(e < 0) return; c.fillStyle = `rgba(200,210,225,${(.6 * Math.max(0, 1 - e / 2.5)).toFixed(2)})`; for(let k = 0; k < 3; k++){ const r = 8 + e * 16 + k * 6; ART.ring(c, o.x, o.y - 4, r, r * .3, 28); } });
       const T = this.trail; if(T && t - T.at < 1.2){ const e = t - T.at; for(let k = 0; k <= 8; k++){ const p = k / 8, a = Math.max(0, .5 - e * .42) * (1 - Math.abs(p - e / 1.2)); if(a > 0) wisp(c, T.from[0] + (T.to[0] - T.from[0]) * p, T.from[1] + (T.to[1] - T.from[1]) * p - 14, '170,150,255', a); } }
@@ -7525,14 +7632,14 @@ const SCENERY = {
         g.addColorStop(0, `rgba(4,2,10,${(.85 * k).toFixed(2)})`); g.addColorStop(.6, `rgba(4,2,10,${(.7 * k).toFixed(2)})`); g.addColorStop(1, 'rgba(4,2,10,0)'); c.save(); c.translate(X, Y); c.scale(1, .55); c.translate(-X, -Y); c.fillStyle = g; c.fillRect(X - r, Y - r, 2 * r, 2 * r); c.restore();
         const sx = N.m.dir >= 5 ? -1 : 1; c.fillStyle = '#ff4a5a'; c.fillRect(Math.round(h.x + sx), Math.round(h.y), 2, 1); c.fillRect(Math.round(h.x + sx * 5), Math.round(h.y), 2, 1); ART.glow(c, h.x + sx * 3, h.y, 7, '255,60,80', .35 * k); }
     }); }}),
-  // Peak: a summit above a sea of clouds. Broken columns ring a steaming crater with
+  // Peak: a summit above a sea of clouds. Broken columns ring a deep crater with
   // an island dais (a bridge joins it to the back rim, under the dragon pillar and
   // two blue braziers). More blue fires burn around it: braziers by both stairways,
   // torches on four columns, two fire pits and a beacon on each spire. A Dragon type
   // climbs onto the dais and roars, and every fire bursts up.
   peak: planScene({key: 'peak', sky: '#1e2a5a', yMin: 108, yMax: 168, sleep: .08,
     crag: [200, 138], via: [200, 108], get ways(){ return [[sp(60), 112], [sp(340), 112]]; }, get blocks(){ return ART.pkBlocks(); }, walk(x, y){ return ART.islandWalk([200, 136, 96 * K, 20], [200, 138, 22, 6], [194, 106, 206, 136])(x, y); },
-    activities: [ACT.roar, ACT.pkStorm, ACT.pkFrost, ACT.pkRally, ACT.pkEdge, ACT.pkDepths, ACT.pkKindle, ACT.pkGloom, ACT.pkVines, ACT.pkFairy, ACT.pkWeb], roar: -99, pk: {},
+    activities: [ACT.roar, ACT.pkStorm, ACT.pkFrost, ACT.pkRally, ACT.pkEdge, ACT.pkDepths, ACT.pkKindle, ACT.pkGloom, ACT.pkVines, ACT.pkFairy, ACT.pkWeb, ACT.pkRain, ACT.pkOoze, ACT.pkHaunt], roar: -99, pk: {},
     okPx(x, y){ return (x < sp(0) || x > sp(20)) && this.walk(x, y) && !this.blocks.some(([bx, by, rx, ry]) => inE(x, y, bx, by, rx, ry)); },
     clear(){ this.roar = -99; this.pk = {}; },
     anim(c, t){ const push = Math.max(0, 1 - (t - this.roar) / 2), cx = this.crag[0], w = 400 + 2 * OX;   // the sea of clouds below the edge, pushed back by a roar
@@ -7549,7 +7656,7 @@ const SCENERY = {
   // channels, Ghost types call up marsh lights (the lanterns flicker green), Poison types ooze sludge pools that
   // bubble, fume (a green haze drifts off) and wilt the reeds, and the sw ones above (Grass, Electric, Psychic, Ice,
   // Bug, Rock, Fairy, Fighting, Flying).
-  swamp: planScene({key: 'swamp', sky: '#161a12', yMin: 76, yMax: 172, sleep: .1, dim: .08, sa: null, lampK: 1, canoeUp: false, bridge: null,
+  swamp: planScene({key: 'swamp', sky: '#161a12', yMin: 76, yMax: 172, sleep: .1, dim: .08, sa: null, sb: null, lampK: 1, canoeUp: false, bridge: null,
     get water(){ return [sp(340), 140, 36, 14]; }, get blocks(){ return ART.swL().blocks; }, sludge: [], wisps: null, rings: [], swim: [], kick: -9, wader: null,
     get loop(){ return spreadPts([[70, 140], [110, 108], [230, 100], [340, 128], [300, 162], [200, 164], [100, 160]]); },
     activities: [ACT.marsh, ACT.sludge, ACT.wade, ACT.swLotus, ACT.swShock, ACT.swCanoe, ACT.swIce, ACT.swWeb, ACT.swStones, ACT.swMoss, ACT.swBranch, ACT.swGust], ripple: ['#90ac44', '#4e7020'],
@@ -7560,8 +7667,9 @@ const SCENERY = {
       return k < 1 ? Math.max(0, Math.min(1, (1 - Math.sqrt(k)) * 4, (Math.hypot((X - ix) / irx, (Y - iy) / iry) - 1) * 4)) : 0; },
     bank(){ const a = rand(-1.3, 1.3), [ix, iy, rx] = ART.swL().isles[0]; return [ix + Math.cos(a) * rx * .8, iy + Math.sin(a) * 14]; },   // where the others watch the marsh lights from (the island)
     sr(o){ return Math.min(11, 4 + (this.t - o.at) * 3.5); },
-    clear(){ this.sludge = []; this.wisps = null; this.rings = []; this.swim = []; this.kick = -9; this.wader = null; this.sa = null; this.lampK = 1; this.canoeUp = false; this.bridge = null; },
-    every(t){ const A = this.sa && this.sa.A, B = A && A.bridge;
+    clear(){ this.sludge = []; this.wisps = null; this.rings = []; this.swim = []; this.kick = -9; this.wader = null; this.sa = null; this.sb = null; this.lampK = 1; this.canoeUp = false; this.bridge = null; },
+    every(t){ if(this.sb && t - this.sb.T0 > this.sb.A.len) this.sb = null;
+      const A = this.sa && this.sa.A, B = A && A.bridge;
       this.lampK = A && A.lamp ? A.lamp(t - this.sa.T0) : 1; this.canoeUp = !!(A && A.canoe); this.bridge = B ? [sp(B[0]), B[1], B[2], B[3]] : null;
       this.sludge = this.sludge.filter(o => t - o.at < 22 && !(o.gone && t - o.gone > 1.5));
       if(this.wisps && this.wisps.end && t - this.wisps.end > 1.6) this.wisps = null;
@@ -8265,7 +8373,7 @@ const TACT = {
   // Fire (Arena): breathes fire into each brazier in turn; it flares up and burns higher for 25 s
   braziers: arKindle('braziers', 'Fire', 'lit', ['#ffd060', '#ff8030']),
   // Dragon (Arena): breathes dragonfire into each brazier in turn; it flares up and burns high and blue, like the
-  // Peak's flames, for 25 s (a Fire type's flame turns it orange again)
+  // Peak's flames, until a moment after the Dragon type is done and walks away (a Fire type's flame turns it orange sooner)
   arDragon: arKindle('arDragon', 'Dragon', 'blue', ['#f2fbff', '#4a7cff']),
   // Ghost (Arena): stands at the ringside and calls the braziers' flames out as wisps (the Shrine's blue-white
   // wisps); they float over and spin twice round the stage, then drift home and the braziers light again
@@ -8599,61 +8707,126 @@ const TACT = {
       for(let k = 0; k < 8; k++){ const p = (t * 1.5 + k / 8) % 1, sx = o.tx + (hash2(k, 10) - .5) * 20, sy = o.ty - 30 - p * 50;
         c.fillStyle = `rgba(${k % 2 ? '180,140,255' : '255,200,120'},${(.8 * fireK * (1 - p)).toFixed(3)})`; ART.disc(c, sx, sy, 1.2, 1); } },
     glows(S, t){ const o = S.tobj.pyre; if(!o) return []; const a = t - o.at, fireK = tSm(a / 1.2) * (1 - tSm((a - 4.5) / 2)); return fireK > .05 ? [[o.tx, o.ty - 20, 80, '140,100,240', .4 * fireK]] : []; }},
-  // Fairy (Graveyard): dances near a gravestone; flowers push up, motes drift, fog clears, colours warm briefly
-  gvBloom: {id: 'gvBloom', type: 'Fairy',
-    start(S, m, t){ const ss = S.stones.filter(([x]) => x > 30 - OX && x < 370 + OX); for(const [sx, sy] of ss.sort(() => Math.random() - .5)){
-      const st = {m, stage: 'go', sx, sy}; if(goPx(m, sx + 18, sy, st)) return st; } return null; },
-    step(S, st, t){ const m = st.m;
-      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'bloom'; st.at = t; holdAct(m, animOf(m, ['Pose', 'Idle'])); S.tobj.bloom = {sx: st.sx, sy: st.sy, at: t}; return true; }
-      return t - st.at < 7.5; },
-    stop(S){ S.tobj.bloom = null; },
-    every(S, t){ const o = S.tobj.bloom; if(o && t - o.at > 9) S.tobj.bloom = null; },
-    items(S, t){ const o = S.tobj.bloom; if(!o) return []; const a = t - o.at, bloom = tSm(a / 2) * (1 - tSm((a - 6) / 2)), cols = ['#ff88aa', '#ffaacc', '#ff66aa', '#ddaaff', '#ffcc88'];
-      if(bloom <= .05) return []; return [[o.sy, c => { for(let k = 0; k < 7; k++){ const ang = k / 7 * Math.PI * 2 + .3, r = 10 + hash2(k, 20) * 6, fx = o.sx + Math.cos(ang) * r, fy = o.sy - 1 + Math.sin(ang) * 3, grow = tSm(Math.max(0, (bloom - k * .08) * 2));
-        if(grow <= 0) continue; c.fillStyle = '#3a6630'; c.fillRect(Math.round(fx), Math.round(fy - grow * 5), 1, Math.round(grow * 5)); c.fillStyle = cols[k % cols.length]; ART.disc(c, fx, fy - grow * 5, 2.5 * grow, 2 * grow);
-        const mt = (t * .8 + k * .4) % 2; if(mt < 1.5){ c.fillStyle = `rgba(255,240,200,${(.7 * (1 - mt / 1.5) * bloom).toFixed(3)})`; ART.disc(c, fx + Math.sin(t + k) * 4, fy - grow * 5 - mt * 20, 1.2, 1); } } }]]; },
-    over(S, c, t){ const o = S.tobj.bloom; if(!o) return; const a = t - o.at, warm = Math.min(1, a / 1.5) * (1 - tSm((a - 5.5) / 1.5));
-      if(warm > 0){ c.globalCompositeOperation = 'soft-light'; c.fillStyle = `rgba(255,220,180,${(.18 * warm).toFixed(3)})`; c.fillRect(-OX, -OY, CW, CH); c.globalCompositeOperation = 'source-over'; } },
-    glows(S, t){ const o = S.tobj.bloom; if(!o) return []; const a = t - o.at, bloom = tSm(a / 2) * (1 - tSm((a - 6) / 2)); return bloom > .1 ? [[o.sx, o.sy - 4, 40, '255,180,220', .25 * bloom]] : []; }},
-  // Ice (Graveyard): breathes on the ground; frost creeps, fog crystals glint, well ices over
-  gvFrost: {id: 'gvFrost', type: 'Ice',
+  // Fairy (Graveyard): twirls in the open; pink sparkles rise to the moon and it climbs higher in the sky, then shafts of
+  // moonlight shine down over the churchyard; they fade and the moon glides back down (gvMoonLift)
+  gvMoon: {id: 'gvMoon', type: 'Fairy',
     start(S, m, t){ const p = spotFor(S, m, 0); if(!p) return null; const st = {m, stage: 'go'}; return goPx(m, p.x, p.y, st) ? st : null; },
     step(S, st, t){ const m = st.m;
-      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'blow'; st.at = t; holdAct(m, animOf(m, ['Shoot', 'Charge', 'Idle'])); S.tobj.frost = {x: m.x * 1.5, y: m.y * 1.5, at: t}; return true; }
-      return t - st.at < 7; },
-    stop(S){ S.tobj.frost = null; },
-    every(S, t){ const o = S.tobj.frost; if(o && t - o.at > 8.5) S.tobj.frost = null; },
-    under(S, c, t){ const o = S.tobj.frost; if(!o) return; const a = t - o.at, frostK = tSm(a / 2) * (1 - tSm((a - 5.5) / 2)), r = frostK * 55;
-      if(frostK <= .01) return; const g = c.createRadialGradient(o.x, o.y + 2, 0, o.x, o.y + 2, r); g.addColorStop(0, `rgba(200,230,255,${(.4 * frostK).toFixed(3)})`); g.addColorStop(.7, `rgba(180,220,250,${(.2 * frostK).toFixed(3)})`); g.addColorStop(1, 'rgba(180,220,250,0)');
-      c.save(); c.translate(o.x, o.y + 2); c.scale(1, .3); c.translate(-o.x, -o.y - 2); c.fillStyle = g; c.fillRect(o.x - r, o.y + 2 - r, 2 * r, 2 * r); c.restore();
-      c.strokeStyle = `rgba(230,245,255,${(.5 * frostK).toFixed(3)})`; c.lineWidth = .8;
-      for(let k = 0; k < 8; k++){ const ang = k / 8 * Math.PI * 2 + .2, len = r * .8; c.beginPath(); c.moveTo(o.x, o.y + 2); let px = o.x, py = o.y + 2;
-        for(let s = 0; s < 4; s++){ px += Math.cos(ang + (hash2(k, s) - .5) * .6) * len / 4; py += Math.sin(ang + (hash2(s, k) - .5) * .6) * len / 4 * .3; c.lineTo(px, py); } c.stroke(); } },
-    over(S, c, t){ const o = S.tobj.frost; if(!o) return; const a = t - o.at, frostK = tSm(a / 2) * (1 - tSm((a - 5.5) / 2));
-      if(frostK > .3) for(let k = 0; k < 10; k++){ const cx = o.x + (hash2(k, 30) - .5) * 80, cy = o.y - 10 - hash2(k, 31) * 30, al = .6 * frostK * (.5 + .5 * Math.sin(t * 4 + k * 2));
-        cvStar(c, cx, cy, 2 + hash2(k, 32) * 2, '220,240,255', al); ART.glow(c, cx, cy, 5, '200,230,255', .3 * al); }
-      if(frostK > .5){ const [wx, wy] = S.wellAt, iceK = frostK * .8; c.fillStyle = `rgba(200,230,255,${(.6 * iceK).toFixed(3)})`; ART.disc(c, wx, wy - 10, 9 * iceK, 4 * iceK); } },
-    glows(S, t){ const o = S.tobj.frost; if(!o) return []; const a = t - o.at, k = tSm(a / 2) * (1 - tSm((a - 5.5) / 2)); return k > .1 ? [[o.x, o.y, 50, '180,230,255', .3 * k]] : []; }},
-  // Water (Graveyard): walks to the well; water rises in a column, hangs shimmering, splashes back; fog ripples out
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'call'; st.at = t; faceX(m, sp(300) / 1.5); holdAct(m, animOf(m, ['Pose', 'Charge', 'Idle'])); S.tobj.moon = {at: t, m}; return true; }
+      return t - st.at < 7.4; },
+    every(S, t){ const o = S.tobj.moon; if(o && t - o.at > 9.6) S.tobj.moon = null; },   // (the moon sinks back after it's done)
+    rays: a => tSm((a - 2.6) / 1) * (1 - tSm((a - 6.4) / 1.2)),
+    over(S, c, t){ const o = S.tobj.moon; if(!o) return; const a = t - o.at, mx = sp(300), my = 34 - gvMoonLift(S, t), k = this.rays(a);
+      if(a > .4 && a < 2.8){ const h = headOf(o.m), sk = Math.min(1, (a - .4) / .3) * Math.min(1, (2.8 - a) / .4);   // sparkles rise from it to the moon
+        for(let i = 0; i < 14; i++){ const p = (t * .7 + i / 14) % 1, x = tLerp(h.x, mx, p) + Math.sin(p * 9 + i) * 4, y = tLerp(h.y - 4, my + 10, p) - Math.sin(p * Math.PI) * 18; c.fillStyle = `rgba(${i % 2 ? '255,190,225' : '255,245,250'},${(sk * Math.sin(p * Math.PI)).toFixed(2)})`; c.fillRect(Math.round(x), Math.round(y), 1, 1); } }
+      if(k <= 0) return;
+      // shafts of moonlight fanning down and out from the moon over the churchyard, shimmering a little, with pools of light where they land
+      c.globalCompositeOperation = 'lighter';
+      for(let i = 0; i < 6; i++){ const ang = -.95 + i * .27, w0 = 3, w1 = 18 + hash2(i, 70) * 14, len = 230, sh = .7 + .3 * Math.sin(t * 1.3 + i * 1.7), al = .16 * k * sh,
+        ex = mx + Math.sin(ang) * len, ey = my + Math.cos(ang) * len, nx = Math.cos(ang), ny = -Math.sin(ang), g = c.createLinearGradient(mx, my, ex, ey);
+        g.addColorStop(0, `rgba(225,235,255,${al.toFixed(3)})`); g.addColorStop(.7, `rgba(205,220,255,${(al * .6).toFixed(3)})`); g.addColorStop(1, 'rgba(205,220,255,0)'); c.fillStyle = g;
+        c.beginPath(); c.moveTo(mx + nx * w0, my + ny * w0); c.lineTo(ex + nx * w1, ey + ny * w1); c.lineTo(ex - nx * w1, ey - ny * w1); c.lineTo(mx - nx * w0, my - ny * w0); c.closePath(); c.fill();
+        const ly = 150 + hash2(i, 71) * 20, lx = mx + Math.tan(ang) * (ly - my); ptSoft(c, lx, ly, 26, 6, '215,228,255', .22 * k * sh); }
+      c.fillStyle = `rgba(190,205,255,${(.07 * k).toFixed(3)})`; c.fillRect(-OX, -OY, CW, CH); c.globalCompositeOperation = 'source-over'; },
+    glows(S, t){ const o = S.tobj.moon; if(!o) return []; const k = this.rays(t - o.at); return k > .05 ? [[sp(300), 34 - gvMoonLift(S, t), 70, '220,230,255', .3 * k]] : []; }},
+  // Ice (Graveyard): walks to the nearest bare tree and breathes ice into it; leaves of ice grow along its bare branches and
+  // glint in the moonlight, then they shatter into ice dust that drifts off on the air and fades
+  gvRime: {id: 'gvRime', type: 'Ice',
+    start(S, m, t){ for(const [tx, ty, s, seed] of gvNearTrees(S, m)) for(const sd of [tx < m.x * 1.5 ? 1 : -1].flatMap(v => [v, -v])){ const st = {m, stage: 'go', tx, ty, s, seed}; if(goPx(m, tx + sd * 18, ty + 2, st)) return st; } return null; },
+    step(S, st, t){ const m = st.m;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'blow'; st.at = t; st.sd = st.tx > m.x * 1.5 ? 1 : -1; faceX(m, st.tx / 1.5); holdAct(m, animOf(m, ['Shoot', 'Charge', 'Attack'])); S.tobj.rime = {tx: st.tx, ty: st.ty, s: st.s, seed: st.seed, at: t}; return true; }
+      const a = t - st.at;
+      if(a < 1.4){ const o = mouthOf(m, st.sd); if(Math.random() < .8) addFx({col: Math.random() < .5 ? '#eaf8ff' : '#a8dcff', x: o.x, y: o.y, vx: st.sd * rand(40, 70), vy: rand(-26, -6), life: .45, size: 1}); }
+      if(a > 1.4 && !st.posed){ st.posed = true; holdAct(m, animOf(m, ['Pose', 'Idle'])); }
+      return a < 7.8; },
+    stop(S){ S.tobj.rime = null; },
+    every(S, t){ const o = S.tobj.rime; if(o && t - o.at > 8.5) S.tobj.rime = null; },
+    // the ice leaves: where each one sits on the branches, how grown it is and when it shatters
+    leaves(o, t){ const a = t - o.at, L = []; gvBranches(o.tx, o.ty, o.s, t, o.seed).forEach((b, i) => { if(b.d < 1) return; const n = b.d === 3 ? 3 : 2;
+      for(let k = 1; k <= n; k++){ const j = i * 7 + k, f = k / n; L.push({j, x: b.x0 + (b.x1 - b.x0) * f, y: b.y0 + (b.y1 - b.y0) * f, grow: tSm((a - .7 - b.d * .4 - hash2(j, 1) * .5) / .8), at: 5.4 + hash2(j, 2) * .4}); } }); return L; },
+    items(S, t){ const o = S.tobj.rime; if(!o) return []; const a = t - o.at; if(a < .6 || a > 6) return [];
+      return [[o.ty + .1, c => this.leaves(o, t).forEach(L => { const r = (1.6 + hash2(L.j, 3) * 1.4) * L.grow * (a < L.at ? 1 : 0); if(r < .3) return;
+        for(let q = 0; q < 2; q++){ const lx = L.x + (hash2(L.j, q + 4) - .5) * 5, ly = L.y + (hash2(L.j, q + 6) - .5) * 4, rot = hash2(L.j, q + 8) * Math.PI, cs = Math.cos(rot), sn = Math.sin(rot);   // a pale diamond of ice
+          c.fillStyle = q ? 'rgba(205,236,255,.92)' : 'rgba(150,205,245,.92)'; c.beginPath(); c.moveTo(lx + cs * r * 1.6, ly + sn * r * 1.6); c.lineTo(lx - sn * r * .7, ly + cs * r * .7); c.lineTo(lx - cs * r * 1.6, ly - sn * r * 1.6); c.lineTo(lx + sn * r * .7, ly - cs * r * .7); c.closePath(); c.fill(); }
+        const tw = Math.sin(t * 4 + L.j * 1.9); if(L.grow > .9 && tw > .6) cvStar(c, L.x, L.y - 1, 2.5, '240,250,255', (tw - .6) * 2.2); })]]; },
+    over(S, c, t){ const o = S.tobj.rime; if(!o) return; const a = t - o.at; if(a < 5.3 || a > 8.2) return;
+      if(a < 5.9) ART.glow(c, o.tx, o.ty - 30, 44, '220,240,255', .35 * (1 - Math.abs(a - 5.6) / .3));
+      this.leaves(o, o.at + 5.4).forEach(L => { const e = a - L.at; if(e < 0 || e > 2.4) return; const u = e / 2.4;   // ice dust drifting off on the air
+        for(let q = 0; q < 3; q++){ const x = L.x + e * (8 + hash2(L.j, q + 10) * 18) + Math.sin(e * 3 + q + L.j) * 3, y = L.y - e * (2 + hash2(q, L.j) * 6) + Math.sin(e * 2 + L.j) * 2, al = (1 - u) * (.6 + .4 * Math.sin(t * 9 + L.j + q));
+          c.fillStyle = `rgba(235,248,255,${al.toFixed(2)})`; c.fillRect(Math.round(x), Math.round(y), 1, 1); if(q === 0 && L.j % 3 === 0) ART.glow(c, x, y, 4, '210,240,255', .3 * al); } }); },
+    glows(S, t){ const o = S.tobj.rime; if(!o) return []; const a = t - o.at, k = tSm((a - 1.4) / 1.2) * (1 - tSm((a - 5.4) / .5)); return k > .05 ? [[o.tx, o.ty - 30, 50, '170,220,255', .3 * k]] : []; }},
+  // Water (Graveyard): walks to the well; a thick column of water as wide as the well rises out of it, brims over and spills
+  // down its sides into a puddle round it, then sinks back into the well and the puddle soaks away
   gvWell: {id: 'gvWell', type: 'Water',
-    start(S, m, t){ const [wx, wy] = S.wellAt; for(const sd of [wx < m.x * 1.5 ? 1 : -1].flatMap(v => [v, -v])){ const st = {m, stage: 'go'}; if(goPx(m, wx + sd * 18, wy - 2, st)) return st; } return null; },
+    start(S, m, t){ const [wx, wy] = S.wellAt; for(const sd of [wx < m.x * 1.5 ? 1 : -1].flatMap(v => [v, -v])){ const st = {m, stage: 'go'}; if(goPx(m, wx + sd * 22, wy - 2, st)) return st; } return null; },
     step(S, st, t){ const m = st.m, [wx, wy] = scenery().wellAt;
       if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'draw'; st.at = t; faceX(m, wx / 1.5); holdAct(m, animOf(m, ['Charge', 'Shoot', 'Idle'])); S.tobj.well = {at: t}; return true; }
-      return t - st.at < 6; },
+      return t - st.at < 6.6; },
     stop(S){ S.tobj.well = null; },
-    every(S, t){ const o = S.tobj.well; if(o && t - o.at > 7) S.tobj.well = null; },
-    over(S, c, t){ const o = S.tobj.well; if(!o) return; const [wx, wy] = S.wellAt, a = t - o.at;
-      const rise = tSm((a - .8) / 1.2), fall = tSm((a - 3.8) / .5), h = rise * (1 - fall) * 40;
-      if(h > 1){ const topY = wy - 12 - h;
-        for(let yy = 0; yy < h; yy++){ const al = .5 + .3 * Math.sin(t * 6 + yy * .3); c.fillStyle = `rgba(80,160,240,${(al * (1 - fall)).toFixed(3)})`; c.fillRect(Math.round(wx - 3 + Math.sin(t * 4 + yy * .2)), Math.round(wy - 12 - yy), 6, 1); }
-        c.fillStyle = `rgba(100,180,255,${(.7 * (1 - fall)).toFixed(3)})`; ART.disc(c, wx, topY, 5, 3); ART.glow(c, wx, topY, 20, '100,180,255', .3 * (1 - fall));
-        if(rise > .9 && fall < .1) for(let k = 0; k < 4; k++){ const gy = topY + k * 8, al = .4 * Math.sin(t * 5 + k * 2); if(al > 0){ c.fillStyle = `rgba(255,255,255,${al.toFixed(3)})`; c.fillRect(Math.round(wx + 2), Math.round(gy), 2, 1); } } }
-      if(fall > 0 && fall < 1) for(let k = 0; k < 14; k++){ const ang = k / 14 * Math.PI * 2, r = 8 + fall * 20 + hash2(k, 50) * 8;
-        c.fillStyle = `rgba(100,180,255,${(.7 * (1 - fall)).toFixed(3)})`; ART.disc(c, wx + Math.cos(ang) * r, wy - 10 - (1 - fall) * 15 * Math.sin(fall * Math.PI), 1.5, 1); }
-      const fogR = tSm((a - 4.2) / 1.5) * (1 - tSm((a - 5.5) / 1));
-      if(fogR > 0) for(let k = 0; k < 3; k++){ const r = 20 + (fogR + k * .15) * 60, al = .2 * (1 - fogR) * (1 - k * .3);
-        if(al > 0){ c.strokeStyle = `rgba(190,210,230,${al.toFixed(3)})`; c.lineWidth = 2; c.save(); c.translate(wx, wy); c.scale(1, .3); c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.stroke(); c.restore(); } } },
-    glows(S, t){ const o = S.tobj.well; if(!o) return []; const a = t - o.at, rise = tSm((a - .8) / 1.2), fall = tSm((a - 3.8) / .5), h = rise * (1 - fall); return h > .1 ? [[S.wellAt[0], S.wellAt[1] - 20, 30, '100,180,255', .3 * h]] : []; }},
+    every(S, t){ const o = S.tobj.well; if(o && t - o.at > 7.2) S.tobj.well = null; },
+    h: a => 26 * tSm((a - .8) / 1.4) * (1 - tSm((a - 4.2) / .9)),
+    spill: a => tSm((a - 2) / .5) * (1 - tSm((a - 4.2) / .6)),
+    under(S, c, t){ const o = S.tobj.well; if(!o) return; const [wx, wy] = S.wellAt, a = t - o.at, k = tSm((a - 2.3) / 1.2) * (1 - tSm((a - 4.8) / 1.8)); if(k <= 0) return;   // the puddle round it
+      c.fillStyle = `rgba(70,130,200,${(.5 * k).toFixed(2)})`; ART.disc(c, wx, wy + 1, 14 + 16 * k, 3 + 3 * k); c.fillStyle = `rgba(170,210,250,${(.5 * k).toFixed(2)})`; ART.ring(c, wx, wy + 1, 14 + 16 * k, 3 + 3 * k, 40);
+      for(let i = 0; i < 3; i++){ const p = (t * .8 + i / 3) % 1; c.fillStyle = `rgba(190,225,255,${(.5 * k * (1 - p)).toFixed(2)})`; ART.ring(c, wx + (i - 1) * 12, wy + 2, 2 + p * 6, 1 + p * 2, 16); } },
+    over(S, c, t){ const o = S.tobj.well; if(!o) return; const [wx, wy] = S.wellAt, a = t - o.at, h = this.h(a), sp1 = this.spill(a), rim = wy - 10;
+      if(h > .5){ const top = rim - h, g = c.createLinearGradient(wx - 11, 0, wx + 11, 0); g.addColorStop(0, 'rgba(150,205,255,.88)'); g.addColorStop(.45, 'rgba(85,155,235,.88)'); g.addColorStop(1, 'rgba(45,105,195,.88)');
+        c.fillStyle = g; c.fillRect(wx - 11, Math.round(top), 22, Math.round(rim - top) + 1);
+        for(let k = 0; k < 5; k++){ const by = top + ((t * 22 + k * 7) % Math.max(1, h)); c.fillStyle = 'rgba(225,242,255,.35)'; c.fillRect(wx - 10 + (k % 2) * 3, Math.round(by), 14, 1); }   // ripples running up it
+        c.fillStyle = 'rgba(170,220,255,.95)'; ART.disc(c, wx, top, 11, 3); c.fillStyle = 'rgba(235,248,255,.9)'; for(let k = 0; k < 6; k++) c.fillRect(Math.round(wx - 9 + hash2(k, Math.floor(t * 8)) * 18), Math.round(top - 1 - hash2(Math.floor(t * 8), k) * 3), 1, 1); }   // foam on top
+      if(sp1 > 0){ // brimming over: sheets of water down the well's sides and front, splashing at its foot
+        c.fillStyle = `rgba(110,170,240,${(.7 * sp1).toFixed(2)})`; [-1, 1].forEach(sd => { for(let y = rim; y < wy; y++) c.fillRect(Math.round(wx + sd * 12 + (sd > 0 ? 0 : -2) + Math.sin(t * 9 + y) * .6 * sd), y, 2, 1); });
+        c.fillStyle = `rgba(100,160,235,${(.35 * sp1).toFixed(2)})`; c.fillRect(wx - 12, rim, 24, 10);
+        for(let k = 0; k < 6; k++){ const p = (t * 1.6 + k / 6) % 1; c.fillStyle = `rgba(210,235,255,${(.6 * sp1 * (1 - p)).toFixed(2)})`; c.fillRect(Math.round(wx - 10 + k * 4), Math.round(rim + p * 10), 1, 2); }
+        for(let k = 0; k < 8; k++){ const p = (t * 2 + k / 8) % 1, sd = k % 2 ? 1 : -1; c.fillStyle = `rgba(200,230,255,${(.7 * sp1 * (1 - p)).toFixed(2)})`; c.fillRect(Math.round(wx + sd * (13 + p * 8)), Math.round(wy - Math.sin(p * Math.PI) * 4), 1, 1); } }
+      const fall = tSm((a - 4.2) / .9); if(fall > 0 && fall < 1) for(let k = 0; k < 12; k++){ const ang = k / 12 * Math.PI * 2, r = 6 + fall * 14 + hash2(k, 50) * 6; c.fillStyle = `rgba(110,180,255,${(.6 * (1 - fall)).toFixed(2)})`; ART.disc(c, wx + Math.cos(ang) * r, rim - (1 - fall) * 10 * Math.sin(fall * Math.PI), 1.2, .8); } },
+    glows(S, t){ const o = S.tobj.well; if(!o) return []; const a = t - o.at, h = this.h(a); return h > 1 ? [[S.wellAt[0], S.wellAt[1] - 10 - h / 2, 32, '100,180,255', .35 * h / 26]] : []; }},
+  // Bug (Graveyard): spins a web in the crown of the nearest bare tree, spokes and then a spiral, which glistens in the
+  // moonlight a while; then a gust tears it loose and its threads blow away on the wind
+  gvWeb: {id: 'gvWeb', type: 'Bug',
+    start(S, m, t){ for(const [tx, ty, s, seed] of gvNearTrees(S, m)) for(const sd of [tx < m.x * 1.5 ? 1 : -1].flatMap(v => [v, -v])){ const st = {m, stage: 'go', tx, ty, s, seed}; if(goPx(m, tx + sd * 18, ty + 2, st)) return st; } return null; },
+    step(S, st, t){ const m = st.m;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'spin'; st.at = t; faceX(m, st.tx / 1.5); holdAct(m, animOf(m, ['Shoot', 'Charge', 'Idle'])); S.tobj.gweb = {tx: st.tx, ty: st.ty, s: st.s, seed: st.seed, at: t, m}; return true; }
+      if(!st.posed && t - st.at > 3.4){ st.posed = true; holdAct(m, animOf(m, ['Pose', 'Idle'])); }
+      return t - st.at < 5.2; },
+    every(S, t){ const o = S.tobj.gweb; if(o && t - o.at > 9.4) S.tobj.gweb = null; },   // (it blows away after it's done)
+    // the web's threads: [x0, y0, x1, y1, i, when it's spun]: spokes from the middle out to the branches, then the spiral
+    threads(o, t){ const B = gvBranches(o.tx, o.ty, o.s, t, o.seed), A = B.filter(b => b.d === 1 || b.d === 2).map(b => [b.x1, b.y1]), T0 = [B[0].x1, B[0].y1];
+      const cx = (A.reduce((v, p) => v + p[0], 0) + T0[0]) / (A.length + 1), cy = (A.reduce((v, p) => v + p[1], 0) + T0[1]) / (A.length + 1), S = [...A, T0].sort((p, q) => Math.atan2(p[1] - cy, p[0] - cx) - Math.atan2(q[1] - cy, q[0] - cx)), out = [];
+      S.forEach(([x, y], i) => out.push([cx, cy, x, y, i, .3 + i * .18]));
+      for(let r = 1, n = 0; r <= 5; r++){ const f = r / 5.6; S.forEach(([x, y], i) => { const [x2, y2] = S[(i + 1) % S.length]; out.push([cx + (x - cx) * f, cy + (y - cy) * f, cx + (x2 - cx) * f, cy + (y2 - cy) * f, 20 + n, 1.7 + n * .055]); n++; }); }
+      return {out, cx, cy}; },
+    items(S, t){ const o = S.tobj.gweb; if(!o) return []; const a = t - o.at, {out} = this.threads(o, t);
+      return [[o.ty + .2, c => { c.lineWidth = .7;
+        out.forEach(([x0, y0, x1, y1, i, at]) => { const g = tSm((a - at) / .35); if(g <= 0) return; const u = Math.max(0, Math.min(1, (a - 5.6 - hash2(i, 31) * .8) / 1.8)); if(u >= 1) return;
+          const dx = u * u * (70 + hash2(i, 32) * 50) + u * 10, dy = -u * (6 + hash2(i, 33) * 10) + Math.sin(u * 6 + i) * 3 * u, rot = (hash2(i, 34) - .5) * 3 * u, mx = (x0 + x1) / 2 + dx, my = (y0 + y1) / 2 + dy, hl = Math.hypot(x1 - x0, y1 - y0) / 2 * g * (1 - u * .4), an = Math.atan2(y1 - y0, x1 - x0) + rot;
+          const sx = u > 0 ? mx - Math.cos(an) * hl : x0, sy = u > 0 ? my - Math.sin(an) * hl : y0, ex = u > 0 ? mx + Math.cos(an) * hl : x0 + (x1 - x0) * g, ey = u > 0 ? my + Math.sin(an) * hl : y0 + (y1 - y0) * g, shine = .55 + .45 * Math.sin(t * 3 - i * .7);
+          c.strokeStyle = `rgba(${shine > .9 ? '255,255,255' : '220,226,240'},${(.8 * (1 - u)).toFixed(2)})`; c.beginPath(); c.moveTo(sx, sy); c.lineTo(ex, ey); c.stroke(); }); }]]; },
+    over(S, c, t){ const o = S.tobj.gweb; if(!o) return; const a = t - o.at, {cx, cy} = this.threads(o, t);
+      if(a < 3.3){ const h = headOf(o.m); c.strokeStyle = 'rgba(230,236,248,.6)'; c.lineWidth = .6; c.beginPath(); c.moveTo(h.x, h.y + 3); c.quadraticCurveTo((h.x + cx) / 2, Math.min(h.y, cy) - 8, cx, cy); c.stroke(); }   // the thread it spins from
+      if(a > 5.3 && a < 7.6) for(let i = 0; i < 7; i++){ const p = ((a - 5.3) * .8 + i / 7) % 1, y = cy - 20 + i * 7, x = o.tx - 60 + p * 150; c.fillStyle = `rgba(200,210,230,${(.35 * Math.sin(p * Math.PI)).toFixed(2)})`; c.fillRect(Math.round(x), Math.round(y), 10 + (i % 3) * 4, 1); } }},   // the gust
+  // Grass (Graveyard): stands by the weeping willow and sways with it; its fronds turn green, lengthen and swing out like a
+  // curtain, pushing the fog back from a wide clearing where fresh grass comes up; then the fronds settle and the fog rolls back in
+  gvSweep: {id: 'gvSweep', type: 'Grass',
+    start(S, m, t){ const [wx, wy] = S.willowAt; for(const [dx, dy] of [[22, 8], [-22, 8], [26, 14], [-26, 14]].sort((p, q) => Math.abs(wx + p[0] - m.x * 1.5) - Math.abs(wx + q[0] - m.x * 1.5))){ const st = {m, stage: 'go'}; if(goPx(m, wx + dx, wy + dy, st)) return st; } return null; },
+    step(S, st, t){ const m = st.m;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'sway'; st.at = t; faceX(m, S.willowAt[0] / 1.5); holdAct(m, animOf(m, ['Pose', 'Charge', 'Idle'])); S.tobj.sweep = {at: t}; return true; }
+      return t - st.at < 8.6; },
+    stop(S){ S.tobj.sweep = null; },
+    every(S, t){ const o = S.tobj.sweep; if(o && t - o.at > 9.2) S.tobj.sweep = null; },
+    sw: a => tSm((a - .5) / 1.5) * (1 - tSm((a - 6.2) / 1.8)), gr: a => tSm((a - 1.5) / 2) * (1 - tSm((a - 6.5) / 2)),
+    items(S, t){ const o = S.tobj.sweep; if(!o) return []; const [x, y] = S.willowAt, sw = this.sw(t - o.at); if(sw <= 0) return [];
+      const mix = (a, b, k) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',')})`;
+      return [[y + .1, c => { for(let k = -28; k <= 28; k += 2){ const len = Math.round((22 + ART.hash(k, 4) * 22) * (1 + .35 * sw)), top = y - 54 + Math.round(Math.sqrt(Math.max(0, 1 - (k / 30) ** 2)) * 6),
+          swing = Math.sign(k || 1) * sw * (10 + 6 * Math.sin(t * 1.6 + k * .15)) * (Math.abs(k) / 28 + .3); c.fillStyle = mix([38, 54, 60], k % 4 ? [70, 130, 66] : [54, 108, 56], sw);
+          for(let i = 0; i < len; i += 2){ const f = i / len; c.fillRect(Math.round(x + k + swing * f * f + Math.sin(t * 1.2 + k * .2) * 2 * f), top + i, 1, 2); }
+          if(sw > .6 && ART.hash(k, 9) > .6){ c.fillStyle = 'rgba(170,230,140,.8)'; c.fillRect(Math.round(x + k + swing), top + len - 1, 1, 1); } }
+        c.fillStyle = mix([26, 38, 44], [44, 84, 48], sw); ART.disc(c, x, y - 54, 30, 10); }]]; },
+    under(S, c, t){ const o = S.tobj.sweep; if(!o) return; const g = this.gr(t - o.at); if(g <= 0) return; const [cx, cy] = gvClearAt(S);   // fresh grass in the clearing
+      ptSoft(c, cx, cy, 72 * g, 18 * g, '80,140,70', .4 * g);
+      for(let i = 0; i < 70; i++){ const ang = hash2(i, 70) * Math.PI * 2, r = Math.sqrt(hash2(i, 71)) * 66 * g, gx = cx + Math.cos(ang) * r, gy = cy + Math.sin(ang) * r * .27, hh = 2 + Math.round(hash2(i, 72) * 2);
+        c.fillStyle = i % 3 ? 'rgba(96,160,72,.85)' : 'rgba(130,190,90,.85)'; c.fillRect(Math.round(gx + Math.sin(t * 1.5 + i) * .6), Math.round(gy) - hh, 1, hh); } },
+    glows(S, t){ const o = S.tobj.sweep; if(!o) return []; const g = this.gr(t - o.at), [cx, cy] = gvClearAt(S); return g > 0 ? [[cx, cy - 20, 80, '170,220,190', .22 * g]] : []; }},
   // Electric (Graveyard): touches the leftmost lantern post; a bolt leaps from post to post, left to right, each
   // lantern flaring as it's hit, then on to the ruined chapel on the hill: its windows flash and the view shakes
   gvConductor: {id: 'gvConductor', type: 'Electric',
@@ -8932,10 +9105,24 @@ const TACT = {
         cpGlow(c, B.x, B.y, 12, col, .45 * B.wrap); const r = 4.6 * B.wrap; c.strokeStyle = `rgba(${col},${(.85 * B.wrap).toFixed(2)})`; c.lineWidth = .9; c.beginPath(); c.arc(B.x, B.y, r, 0, Math.PI * 2); c.stroke();
         c.fillStyle = `rgba(${col},${(.18 * B.wrap).toFixed(2)})`; c.fill(); cpDot(c, B.x - r * .4, B.y - r * .45, '255,255,255', .9 * B.wrap, 1.2); } }}),
 };
+// ----- the Graveyard's trees, moon and fog (used by its type activities) -----
+// a bare tree's branches, worked out just as ART.bareTree draws them: {x0, y0, x1, y1, d (0 = the trunk, 3 = the twigs)}
+function gvBranches(x, y, s, t, seed){ const H = ART.hash, out = [];
+  const br = (x0, y0, a, l, d) => { const sw = Math.sin(t * .9 + seed + d) * d * .6, x1 = x0 + Math.cos(a) * l + sw, y1 = y0 + Math.sin(a) * l; out.push({x0, y0, x1, y1, d});
+    if(d < 3) [-.5, .45].forEach((da, i) => br(x1, y1, a + da + (H(seed, d * 3 + i) - .5) * .5, l * .66, d + 1)); };
+  br(x, y, -Math.PI / 2 + (H(seed, 9) - .5) * .3, 26 * s, 0); return out; }
+// the bare trees on screen, nearest first
+const gvNearTrees = (S, m) => S.trees.filter(([x]) => x > 20 - OX && x < 380 + OX).sort((a, b) => Math.hypot(a[0] - m.x * 1.5, a[1] - m.y * 1.5) - Math.hypot(b[0] - m.x * 1.5, b[1] - m.y * 1.5));
+// Fairy: how far the moon has climbed (px): up while it's called, back down after
+const gvMoonLift = (S, t) => { const o = S.tobj && S.tobj.moon; if(!o) return 0; const a = t - o.at; return 18 * tSm((a - .8) / 1.8) * (1 - tSm((a - 7.4) / 2)); };
+// Grass: the middle of the clearing the willow sweeps in the fog, and the clearing now ([x, y, radius]) or null
+const gvClearAt = S => [S.willowAt[0] + 6, 128];
+const gvClear = (S, t) => { const o = S.tobj && S.tobj.sweep; if(!o) return null; const a = t - o.at, k = tSm((a - 1) / 2.2) * (1 - tSm((a - 6.4) / 2.4)); return k > 0 ? [...gvClearAt(S), 92 * k, k] : null; };
 // ----- the Arena's braziers and boards, and the Graveyard's broken gravestones (used by their type activities) -----
 // the Arena's Fire and Dragon activities: breathe into each brazier in turn, so it flares up and burns higher for
-// 25 s. key: where that time is kept in S.tobj, by brazier ('blue': a Dragon type's, so the flame burns blue);
-// cols: the breath's and the burst's colours (a Fire type breathes real flame)
+// 25 s. key: where that time is kept in S.tobj, by brazier ('blue': a Dragon type's, so the flame burns blue, only
+// until a moment after the Dragon type is done and walks away: blueOff); cols: the breath's and the burst's colours
+// (a Fire type breathes real flame)
 function arKindle(id, type, key, cols){ return {id, type,
   start(S, m, t){ const st = {m, stage: 'go', i: 0, at: t}; return this.goTo(S, st) ? st : null; },
   goTo(S, st){ const [bx, by] = S.brazierAt[st.i]; for(const sx of [1, -1]) if(goPx(st.m, bx + sx * 16, by + 2, st)){ st.sx = -sx; return true; } return false; },
@@ -8949,13 +9136,17 @@ function arKindle(id, type, key, cols){ return {id, type,
     if(st.i === 0){ st.i = 1; st.stage = 'go'; st.lit = false; st.at = t; if(this.goTo(S, st)) return true;
       // the ring's in the way (there's always a bout on): round the front of it, along the ringside
       const [x1] = S.brazierAt[1]; st.via = [[m.x * 1.5, 168], [x1, 168]]; st.stage = 'via'; return goPx(m, ...st.via.shift(), st); }
-    S.cheerAt = t; return false; }}; }
+    S.cheerAt = t; return false; },
+  stop(S, st, t){ if(key === 'blue') S.tobj.blueOff = {0: t + 2.5, 1: t + 2.5}; }}; }
 // how brazier i burns: its height (.6 calm; up to 2 just after a Fire or Dragon type breathes into it, then 1 for
-// 25 s), how blue (a Dragon type's flame, 0 to 1, until a Fire type's turns it orange) and how far its flame is out
+// 25 s, or a Dragon type's until it's gone), how blue (a Dragon type's flame, 0 to 1, until the Dragon type has gone or
+// a Fire type's turns it orange) and how far its flame is out
 // (0 to 1, while a Ghost type's wisps are away from it)
 const arWhen = (T, key, i) => T[key] && T[key][i] != null ? T[key][i] : -99;
-const arHot = (S, i, t) => { const T = S.tobj || {}, l = Math.max(arWhen(T, 'lit', i), arWhen(T, 'blue', i)); return .6 + (t - l < 25 ? .4 + Math.max(0, 1 - (t - l) / 1.5) : 0); };
-const arBlue = (S, i, t) => { const T = S.tobj || {}, b = arWhen(T, 'blue', i), e = t - b; return arWhen(T, 'lit', i) > b || e < 0 || e > 25 ? 0 : Math.min(1, e / .4, (25 - e) / 1.5); };
+const arBlueEnd = (T, i) => { const b = arWhen(T, 'blue', i), o = arWhen(T, 'blueOff', i); return o > b ? o : b + 25; };
+const arHot = (S, i, t) => { const T = S.tobj || {}, l = arWhen(T, 'lit', i), b = arWhen(T, 'blue', i), up = l => .4 + Math.max(0, 1 - (t - l) / 1.5);
+  return .6 + Math.max(t - l < 25 ? up(l) : 0, t - b < 25 ? up(b) * Math.max(0, Math.min(1, (arBlueEnd(T, i) + 1.5 - t) / 1.5)) : 0); };
+const arBlue = (S, i, t) => { const T = S.tobj || {}, b = arWhen(T, 'blue', i), e = t - b, end = arBlueEnd(T, i) - b; return arWhen(T, 'lit', i) > b || e < 0 || e > end ? 0 : Math.min(1, e / .4, (end - e) / 1.5); };
 const arOut = (S, t) => { const W = S.tobj && S.tobj.wisps; if(!W) return 0; const e = t - W.at; return tSm(e / .6) * (1 - tSm((e - W.back + .3) / .6)); };
 // the boards on stand i are mended: they slide back together in a puff of sawdust
 function arMend(S, i, t){ const T = S.tobj; if(!T.boardBreak || T.boardBreak[i] == null) return; delete T.boardBreak[i]; T.boardOrder = (T.boardOrder || []).filter(j => j !== i); T.boardFix = {...(T.boardFix || {}), [i]: t};
@@ -9036,7 +9227,7 @@ function addTypeActs(S, types, scene = []){
   .forEach(([k, ids, sc = []]) => addTypeActs(SCENERY[k], ids.map(id => TACT[id]), sc.map(id => TACT[id])));
 // graveyard keeps its planScene activities (phase, snuff) and adds type activities alongside them
 (function(S){
-  const list = ['gvSeance', 'gvPyre', 'gvBloom', 'gvFrost', 'gvWell', 'gvConductor', 'gvMiasma', 'gvSpar'].map(id => TACT[id]);
+  const list = ['gvSeance', 'gvPyre', 'gvMoon', 'gvRime', 'gvWell', 'gvConductor', 'gvMiasma', 'gvSpar', 'gvWeb', 'gvSweep'].map(id => TACT[id]);
   S.activities.push(...list); S.tobj = {};
   const tick0 = S.tick, props0 = S.props, front0 = S.front, lights0 = S.lights, back0 = S.back, reset0 = S.reset;
   S.tick = function(t){ tick0.call(this, t); list.forEach(A => A.every && A.every(this, t)); };
