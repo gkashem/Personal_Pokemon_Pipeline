@@ -551,8 +551,6 @@ it shows a random team in a random scene; changing one keeps the other.
   into steam and melts in seconds, and it gets a sweat drop. A Grass type
   grows a sprout from a crack in the rock; it buds pink, then wilts,
   smoulders and burns away.
-- **Forest:** every 15 to 25 seconds a Bug type spins a web beside one of
-  the back trunks, spokes then spiral; it glistens for 20 seconds.
 - **Hills:** every 12 to 18 seconds a Flying type beats its wings and a gust
   rolls across: the long grass bends flat, petals whirl up and the windmill
   spins fast for a few seconds.
@@ -599,10 +597,11 @@ it shows a random team in a random scene; changing one keeps the other.
   way there from where it stands), the go passes to the next in line.
 - **Type activities take turns, in every scene.** One runs at a time, in
   shuffled rounds: every activity the team can do plays once before any plays
-  again, the same one never plays twice in a row, and there are 4 to 8
-  seconds between one ending and the next starting. The Pokémon that did the
+  again, the same one never plays twice in a row, and there are 1 to 3
+  seconds between one ending and the next starting, so one is almost always
+  happening. The Pokémon that did the
   last one sits the next go out while anyone else can do something: if the
-  rest of the round is only its to do, the scene waits up to 6 seconds for
+  rest of the round is only its to do, the scene waits up to 4 seconds for
   another Pokémon who is busy for a moment (hopping, chatting, napping), then
   lets someone else do one from the next round first, and only lets it go
   again if nobody else can. Every activity is a type activity (the Camp's
@@ -618,7 +617,11 @@ it shows a random team in a random scene; changing one keeps the other.
     which lie there for 5 seconds and then fade; a Dark type hops into the
     hollow stump with only its red eyes peeking out of the hollow while the
     others search, then leaps out beside one of them.
-    In the Forest a Bug type only spins webs and a Grass type only plants saplings.
+    A Bug type shoots a thread of silk up to the low branch of a back trunk,
+    hauls itself up and wraps itself in a cocoon that sways on the thread;
+    the cocoon twitches, wriggles hard, then splits with a flash and it drops
+    out onto the moss and shines while the two halves fall away (this
+    replaced the old web spinning). A Grass type only plants saplings.
     A Normal type climbs a trunk into the canopy, peeks out of
     a leaf clump and looks round, then drops down in a shower of leaves; a
     Psychic type floats up while leaves and pebbles circle it; a Fairy type
@@ -755,8 +758,9 @@ it shows a random team in a random scene; changing one keeps the other.
     view shakes, cracks shoot across the ice, any Ice type skating there spins,
     and the cracks frost over.
   - **Pond:** a Grass type raises a big leaf (its own type activity) and a
-    friend (any type but Grass) runs to shelter under it: the leaf widens over
-    them both and rain pours off its edge. An Electric type calls down lightning: the scene flashes and
+    friend (any type, the nearest with a clear way round the pond) runs to
+    shelter under it: the leaf widens over them both and rain pours off its
+    edge. With nobody free, and now and then anyway, it shelters alone. An Electric type calls down lightning: the scene flashes and
     shakes, the water lights up, the lamps flicker then burn brighter and
     everyone jumps. An Ice type freezes a puddle and slides across it (others
     spin on it); the rain round it turns to snow and frost is left on the
@@ -870,15 +874,19 @@ it shows a random team in a random scene; changing one keeps the other.
   Fire braziers and the Bug web path) are done about 3 times in 4 from the
   dais in the middle of the pit (one on the front rim walks round the rim
   and up a stairway to get there, then walks back off), otherwise from the
-  rim. On the dais every Pokémon faces forward, like the Dragon. Nobody
-  wanders onto the dais or the causeway, and anyone left standing there
-  walks off. For the Bug fireflies, a Bug type crosses half the time by
+  rim. A Flying type flies straight onto the dais instead of walking, and
+  flies off it afterwards. On the dais every Pokémon faces forward, like the
+  Dragon. Nobody wanders onto the dais or the causeway, and anyone left
+  standing there walks off, except that a Flying type flying across the sky
+  sometimes lands on the dais (when nobody is on it and no activity needs it),
+  stays a few seconds and flies off again. For the Bug fireflies, a Bug type crosses half the time by
   weaving a strand of web from the nearest rim to the dais. It crosses back
   the same way afterwards, and the web drops into the pit. A Flying type
-  calls a hurricane: a funnel spins up from the bottom of the pit into the
-  sky, carrying dust and pebbles. Every blue flame on the summit leans in
-  toward the pit and the clouds swirl round the funnel's top and the sea of
-  clouds below, then it blows itself out. An Electric type calls
+  calls up a wind that blows straight up out of the bottom of the pit:
+  streaks of air rush up, dust and grit lift out of it (pebbles fall back),
+  and it spreads into soft puffs at the top. Every blue flame on the summit
+  leans in toward the wind and the sea of clouds below is drawn in, then
+  it dies away. An Electric type calls
   the storm: the sky darkens, lightning strikes each spire beacon and then
   the orb on the dragon pillar, the last flash lights the pit far deeper
   than usual and the ground shakes. An Ice type breathes an

@@ -4169,9 +4169,8 @@ function fsGeo(){ const key = OX + ':' + K; if(FS_KEY === key) return FS_GEO; FS
   const ferns = spreadPts([[212, 126, 8], [44, 160, 10]], [[560, 468, 138, 9], [560, -62, 150, 10]]);
   const shrooms = [];   // (no red mushrooms any more)
   const rays = spreadPts([[124, 30, .15], [70, 12, .08], [180, 16, .1]], [[560, 330, 14, .08], [640, -40, 12, .07]]);
-  const webs = [[backs[0].x + backs[0].w / 2 + 19, 80, -1, backs[0].x], [backs[3].x - backs[3].w / 2 - 19, 80, 1, backs[3].x]];   // [x, y, side the trunk is on, trunk x]
   const blocks = [[(log.x0 + log.x1) / 2 + 3, log.y - 3, (log.x1 - log.x0) / 2 + 6, 6], [stump[0], stump[1], stump[2] + 5, 6], ...ferns.map(([x, y, s]) => [x, y, s * .9, 4]), ...shrooms.map(([x, y]) => [x, y, 5, 2.5])];
-  return FS_GEO = {backs, climbs, log, stump, hollow: [stump[0], stump[1] - 14.3], ferns, shrooms, rays, webs, blocks, gap: [sp(160), sp(250)]}; }
+  return FS_GEO = {backs, climbs, log, stump, hollow: [stump[0], stump[1] - 14.3], ferns, shrooms, rays, blocks, gap: [sp(160), sp(250)]}; }
 // a smooth trunk lit from the left, with bark grooves, a flared foot and moss creeping up from the ground
 function fsTrunk(c, x, y0, foot, w, col, moss = 0, fl = .5){
   const path = () => { c.beginPath(); c.moveTo(x - w * .42, y0); c.bezierCurveTo(x - w * .46, foot - w * 1.4, x - w * .5, foot - w * .5, x - w * (.5 + fl), foot); c.lineTo(x + w * (.5 + fl), foot); c.bezierCurveTo(x + w * .5, foot - w * .5, x + w * .46, foot - w * 1.4, x + w * .42, y0); c.closePath(); };
@@ -4266,7 +4265,7 @@ function forestFront(){ const key = OX + 'x' + OY; if(FS_FKEY === key) return FS
   G.climbs.forEach(C => fsClump(c, C.edge, room(C.edge, 12, 18), 18, FS.canopy, 9400 + C.i));
   fsFern(c, 24 - OX, 188, 32, [mixHex(FS.fern[0], '#000000', .3), FS.fern[0]], 80); fsFern(c, 378 + OX, 186, 30, [mixHex(FS.fern[0], '#000000', .3), FS.fern[0]], 81);
   return cv; }
-// the shafts of sun, the near canopy and the peek clumps (rustling when a climber moves in them), the Bug types' webs,
+// the shafts of sun, the near canopy and the peek clumps (rustling when a climber moves in them),
 // motes drifting in the light and leaves falling
 function forestOver(c, t, S){ const G = fsGeo(), T = S.tobj || {}, wet = fsWet(S, t);
   c.save(); c.globalCompositeOperation = 'lighter';
@@ -4276,12 +4275,6 @@ function forestOver(c, t, S){ const G = fsGeo(), T = S.tobj || {}, wet = fsWet(S
   c.restore();
   c.drawImage(forestFront(), -OX, -OY);
   G.climbs.forEach(C => { const R0 = T.rustle && T.rustle.i === C.i ? Math.max(0, 1 - (t - T.rustle.at) / .9) : 0; fsBlit(c, fsPeekSpr(), C.peek[0] + Math.sin(t * 40) * 1.4 * R0, C.peek[1] + 11 + Math.cos(t * 33) * .6 * R0); });
-  S.webs.forEach(w => { const [x, y, side] = G.webs[w.i], p = Math.min(1, (t - w.at) / 3), a = w.gone ? Math.max(0, 1 - (t - w.gone)) : 1, r = 19;
-    c.fillStyle = `rgba(240,248,255,${(.75 * a).toFixed(2)})`;
-    for(let i = 0, n = Math.floor(Math.min(1, p * 2) * 10); i < n; i++){ const ang = i / 10 * Math.PI * 2; for(let k = 0; k <= r; k++) c.fillRect(Math.round(x + Math.cos(ang) * k), Math.round(y + Math.sin(ang) * k), 1, 1); }
-    if(p > .5) for(let k = 0, n = (p - .5) * 2 * 180; k < n; k++){ const ang = k / 40 * Math.PI * 2, rr = 3 + k / 40 * 3.6; if(rr > r) break; c.fillRect(Math.round(x + Math.cos(ang) * rr), Math.round(y + Math.sin(ang) * rr), 1, 1); }
-    c.fillStyle = `rgba(240,248,255,${(.5 * a).toFixed(2)})`; for(let k = 0; k < 16; k++){ c.fillRect(Math.round(x + side * (r + k)), Math.round(y - 4 - k * .2), 1, 1); c.fillRect(Math.round(x - side * 4), Math.round(y - r - k), 1, 1); }
-    if(p >= 1) for(let i = 0; i < 3; i++) if(Math.sin(t * 3 + i * 2 + w.i) > .8){ c.fillStyle = '#ffffff'; c.fillRect(Math.round(x + Math.cos(i * 2.1) * 10), Math.round(y + Math.sin(i * 2.1) * 10), 1, 1); } });
   const w = CW + 20;
   for(let i = 0, n = Math.round(30 * CW / 400); i < n; i++){ const x = ((cvHash(i, 1) * w + t * (1 + cvHash(i, 2) * 3) + Math.sin(t * .5 + i) * 8) % w) - 10 - OX, y = 20 + cvHash(i, 3) * 150 + Math.sin(t * .7 + i * 2) * 6;
     const inRay = G.rays.some(([x0, rw]) => Math.abs(x - (x0 + .55 * y + rw * (.5 + .8 * y / 180))) < rw * (.5 + .5 * y / 180)), al = (inRay ? .75 : .12) * (.5 + .5 * Math.sin(t * 1.3 + i * 5));
@@ -5040,7 +5033,7 @@ const ART = (() => {
   // draws a fire in the current flame palette P, then goes back to blue
   const pkInPal = (P, f) => c => { pkPal = pkBase = P; f(c); pkPal = pkBase = PK_BLUE; };
   let pkOut = 0;   // Ghost: how far every flame has gone out (it's away as a wisp), set each frame
-  let pkHur = 0, pkLx = null;   // Flying: how hard the hurricane pulls the flames toward the pit, set each frame (pkLx: where a small flame stands)
+  let pkHur = 0, pkLx = null;   // Flying: how hard the updraft out of the pit pulls the flames in toward it, set each frame (pkLx: where a small flame stands)
   function pkFlame(c, x, yb, t, s){ const n = pkFlick(t, x), lean = (PK_WIND - 1) * 1.1 * (1 - s * .6) + Math.sin(t * 2.3 + x) * .8 + pkHur * Math.sign(200 - (pkLx ?? x)) * 10, H = (18 + n * 3.2) * (1 + 2 * s) * (1 - pkOut), wk = (1 + .45 * s) * (1 - pkOut * .6); if(H < 1) return;
     [[-3, .58, 1.7], [3, .52, 3.1], [0, 1, 0]].forEach(([dx, sc, ph]) => { const h = Math.round(H * sc * (1 + .16 * Math.sin(t * 12 + ph))), w0 = (sc === 1 ? 7 : 4) * wk;
       for(let i = 0; i < h; i++){ const p = i / h, ww = w0 * Math.pow(1 - p, .7) * (p < .15 ? .78 + p * 1.4 : 1), off = dx * wk * (1 - p * .4) + lean * p * p + Math.sin(t * 10 + ph + i * .5) * p * 1.7;
@@ -5263,19 +5256,25 @@ const ART = (() => {
     [-1, 1].forEach(sd => { c.beginPath(); for(let i = 0; i <= m; i++){ const [x, y] = pt(i / n, sd); i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); });
     c.strokeStyle = `rgba(210,216,232,${(.7 * al).toFixed(2)})`; c.beginPath(); for(let i = 0, k = 0; i + 3 <= m; i += 3, k++){ const [ax, ay] = pt(i / n, k % 2 ? 1 : -1), [bx, by] = pt((i + 3) / n, k % 2 ? -1 : 1); c.moveTo(ax, ay); c.lineTo(bx, by); } c.stroke();
     if(dk <= 0 && grow >= 1){ const sh = (t * .6) % 1, [x, y] = pt(sh, 0); R6(c, x - 1, y, 3, 1, 'rgba(255,255,255,.55)'); } }
-  // Flying: a hurricane spins up from the bottom of the pit into the sky (back: the far side of the funnel, under everyone;
-  // front: the near side, over everyone), carrying dust and pebbles, with the clouds swirling round its top
+  // Flying: a wind blows straight up out of the bottom of the pit (back: under everyone; front: over everyone): pale
+  // streaks of air rush up across the whole pit, dust and grit lift out of it (the pebbles fall back), and at the top the
+  // air spreads into soft puffs. The summit's flames lean in toward it (pkHur) and the sea of clouds is drawn in below
   const pkWindK = (Z, t) => { const W = pkFx(Z).wind; if(!W) return 0; const a = t - W.at; return pkE((a - .6) / 1) * (1 - pkE((a - 5.6) / 1.4)); };
   function pkWindDraw(c, t, Z, front){ const W = pkFx(Z).wind; if(!W) return; const a = t - W.at, grow = pkE(a / 1.2), al = 1 - pkE((a - 5.6) / 1.4); if(grow <= 0 || al <= 0) return;
-    const yb = 162, top = yb - grow * (yb + 30), widen = 1 + .3 * (1 - al), X = y => 200 + Math.sin(t * 1.7 + y * .045) * 5 * (yb - y) / 100, Rr = y => (14 + (yb - y) * .38) * widen;
-    for(let y = yb; y > top; y -= 12) softBlob(c, X(y), y, Rr(y), 4 + Rr(y) * .15, '150,150,190', (front ? .07 : .14) * al);
-    for(let y = yb; y > top; y -= 5){ const R = Rr(y), x0 = X(y), n = Math.round(8 + R / 4);
-      for(let j = 0; j < n; j++){ const g = t * (7 - y * .012) + j / n * Math.PI * 2 + y * .13, sn = Math.sin(g); if((sn > 0) !== front) continue;
-        const len = 3 + R * .12; R6(c, Math.round(x0 + Math.cos(g) * R - len / 2), Math.round(y + sn * R * .22), Math.round(len), 1, `rgba(${front ? (j % 3 ? '236,238,250' : '120,116,160') : '110,108,150'},${((front ? .65 : .55) * al * (.4 + .6 * Math.abs(sn))).toFixed(2)})`); } }
-    for(let i = 0, n = Math.round(50 * K); i < n; i++){ const p = (t * (.22 + hash(i, 81) * .2) + hash(81, i)) % 1, y = yb - p * (yb + 30); if(y < top) continue;
-      const R = Rr(y) * (.55 + .45 * hash(i, 82)), g = t * 6 + hash(i, 83) * 6.28 + p * 9, sn = Math.sin(g); if((sn > 0) !== front) continue; const x = X(y) + Math.cos(g) * R, yy = y + sn * R * .22, f = al * Math.min(1, (1 - p) * 3);
-      if(i % 3) R6(c, x, yy, 1, 1, `rgba(222,216,236,${(.85 * f).toFixed(2)})`); else R6(c, x, yy, 2, 2, `rgba(${front ? '110,100,140' : '80,72,110'},${f.toFixed(2)})`); }
-    if(front && grow > .7) for(let j = 0; j < 12; j++){ const g = t * 1.3 + j / 12 * Math.PI * 2, f = (grow - .7) / .3 * al; softBlob(c, 200 + Math.cos(g) * Rr(4) * 1.05, 6 + Math.sin(g) * 9, 30, 8, '188,184,214', .2 * f); } }
+    const RX = 96 * K, yb = 150, top = yb - grow * (yb + 20), lowAt = u => 136 + 17 * Math.sqrt(Math.max(0, 1 - (u * .92) ** 2));
+    // the column of moving air: a faint glow over the pit, wider as it rises
+    if(!front) for(let y = yb; y > top; y -= 10){ const w = RX * (.75 + (yb - y) * .003); softBlob(c, 200, y, w, 10, '170,170,210', .06 * al); }
+    // streaks of air rushing up
+    for(let i = 0, n = Math.round(90 * K); i < n; i++){ if((hash(i, 71) < .5) !== front) continue; const u = (hash(i, 72) - .5) * 1.7, y0 = lowAt(u) - 2, sp = .55 + hash(i, 73) * .5,
+        p = (t * sp + hash(73, i)) % 1, y = y0 - p * (y0 + 30); if(y < top) continue; const x = 200 + u * RX * (.92 + p * .12) + Math.sin(t * 2 + i) * 2, len = 6 + hash(i, 74) * 10,
+        f = al * Math.min(1, p * 5) * (1 - p) * (front ? .55 : .7);
+      R6(c, Math.round(x), Math.round(y), 1, Math.round(len), `rgba(${i % 4 ? '226,228,246' : '170,166,210'},${f.toFixed(2)})`); }
+    // dust and grit carried up; pebbles rise a little way and drop back in
+    for(let i = 0, n = Math.round(46 * K); i < n; i++){ if((hash(i, 81) < .5) !== front) continue; const u = (hash(i, 82) - .5) * 1.6, y0 = lowAt(u) - 3, peb = i % 5 === 0, per = peb ? 1.6 : 1.1 + hash(i, 83),
+        p = (t / per + hash(83, i)) % 1, x = 200 + u * RX + Math.sin(t * 3 + i) * 3, y = peb ? y0 - Math.sin(p * Math.PI) * (22 + hash(i, 84) * 20) : y0 - p * (y0 + 20), f = al * grow * Math.min(1, p * 4) * (peb ? 1 : 1 - p);
+      if(peb) R6(c, x, y, 2, 2, `rgba(${front ? '110,100,140' : '80,72,110'},${f.toFixed(2)})`); else R6(c, x, y, 1, 1, `rgba(222,216,236,${(.85 * f).toFixed(2)})`); }
+    // at the top it spreads out into soft puffs
+    if(front && grow > .7){ const f = (grow - .7) / .3 * al; for(let j = 0; j < 8; j++){ const p = (t * .25 + j / 8) % 1, side = j % 2 ? 1 : -1; softBlob(c, 200 + side * (20 + p * 90), 14 - p * 24, 24 + p * 14, 7, '188,184,214', .18 * f * (1 - p)); } } }
   // Fairy: lots of whitish-pink dust welling up from the bottom of the pit and drifting up out of it (over everyone): it
   // starts faint down in the dark and brightens as it rises
   function pkFairyDust(c, t, Z){ const F = pkFx(Z).fairy; if(!F) return; const a = t - F.at, k = pkE((a - .6) / .8) * (1 - pkE((a - 4.6) / 1.4)); if(k <= 0) return; const RX = 96 * K;
@@ -5559,8 +5558,11 @@ function pkWebGo(S, m){ const st = {m, stage: 'wgo', mid: true}, X = m.x * 1.5, 
   return null; }
 const pkOnDais = m => inE(m.x * 1.5, m.y * 1.5, 200, 138, 26, 9);
 // web: a Bug type's activity, which crosses to the dais by web half the time
+// a Flying type flies straight onto the dais instead, and flies off it afterwards
+function pkFlyGo(S, m, p){ if(!m.fly || Math.random() >= p) return null; const st = {m, stage: 'go', mid: true, flown: true, legs: []}; m.task = st; pkFlyTo(m, {x: S.crag[0] / 1.5, y: S.crag[1] / 1.5}); return st; }
+const pkFlyTo = (m, p) => setAct(m, {kind: 'fly', anim: 'Walk', from: {x: m.x, y: m.y}, to: p, peak: Math.min(m.y, p.y) - rand(14, 24), ms: Math.max(1600, Math.hypot(p.x - m.x, p.y - m.y) / 50 * 1000)});
 function pkMid(A, p = .75, web = false){ return {...A,
-  start(S, m, t){ return (web && Math.random() < .5 && Math.random() < p && pkWebGo(S, m)) || pkMidGo(S, m, p) || A.start.call(this, S, m, t); },
+  start(S, m, t){ return pkFlyGo(S, m, p) || (web && Math.random() < .5 && Math.random() < p && pkWebGo(S, m)) || pkMidGo(S, m, p) || A.start.call(this, S, m, t); },
   step(S, st, t){ const m = st.m, cross = (a, b, next) => { const u = tSm((t - st.at) / 2.2); m.x = tLerp(a[0], b[0], u) / 1.5; m.y = tLerp(a[1], b[1], u) / 1.5; return u >= 1 ? next() : true; };
     if(st.stage === 'home') return !parkedAt(m);
     // by web: to the rim, weave, cross onto the dais, walk to its middle; afterwards back to the web's end and across
@@ -5575,7 +5577,7 @@ function pkMid(A, p = .75, web = false){ return {...A,
     if(!st.mid) return false;
     if(A.stop) A.stop.call(this, S, st, t); st.stopped = true;
     if(st.webbed){ st.stage = 'wto'; return goPx(m, st.I[0], st.I[1], st); }
-    st.stage = 'home'; return goPx(m, S.via[0], S.via[1], st); },
+    st.stage = 'home'; if(st.flown){ pkFlyTo(m, scenePoint(m)); return true; } return goPx(m, S.via[0], S.via[1], st); },
   // cut short on the web: off it onto the nearer end, and the web drops
   stop(S, st, t){ if(!st.stopped && A.stop) A.stop.call(this, S, st, t);
     if(st.stage === 'wcross' || st.stage === 'wback'){ const u = (t - st.at) / 2.2, [x, y] = (u < .5) === (st.stage === 'wcross') ? st.R : st.I; st.m.x = x / 1.5; st.m.y = y / 1.5; }
@@ -5592,7 +5594,7 @@ function runActs(S, t){
   // the least-used one free to do it starts it; if it can't (no way there, say), the next least-used tries
   const launch = (A, free) => { const lo = Math.min(...free.map(m => score(m, A))), tries = free.filter(m => score(m, A) === lo).sort(() => Math.random() - .5);
     for(const m of tries){ const ns = A.start(S, m, t); if(ns){ S.acts[A.id] = ns; tookGo(m, key(A)); return ns; } } return null; };
-  // the ones running take their step; once a type activity is over the next one waits 4-8 s, and a scene
+  // the ones running take their step; once a type activity is over the next one waits 1-3 s, and a scene
   // activity that's over waits its own gap before it may run again
   [...types, ...scene].forEach(A => {
     if(!A.start) return;
@@ -5608,7 +5610,7 @@ function runActs(S, t){
     if(st.m.task === st || (st.m.task == null && st.m.act && st.m.act.ms === Infinity)) releaseTask(st.m);
     S.acts[A.id] = null;
     if(scene.includes(A)) S.next[A.id] = t + (gone ? 3 : rand(A.gap[0], A.gap[1]));
-    else { S.lastAct = A.id; S.nextGo = t + (gone ? 2 : rand(4, 8)); }
+    else { S.lastAct = A.id; S.nextGo = t + (gone ? 1 : rand(1, 3)); }
   });
   const hold = S.hold || (S.hold = {}), free = A => !(t < (hold[A.id] || 0)) && (!A.need || A.need(S)), enough = (A, list) => list.length >= (A.min || 1);
   // scene activities: each on its own clock, done by whoever has had the fewest goes
@@ -5618,7 +5620,7 @@ function runActs(S, t){
 // type activities, one at a time in shuffled rounds (S.deck: the ids still to play this round)
 function playTurn(S, t, types, pool, launch, hold, free, enough){
   if(types.some(A => S.acts[A.id])) return;
-  if(S.nextGo == null) S.nextGo = t + rand(3, 6);
+  if(S.nextGo == null) S.nextGo = t + rand(1, 3);
   if(t < S.nextGo) return;
   const byId = id => types.find(A => A.id === id), can = A => A && A.start && enough(A, SCENE.mons.filter(m => m.ready && actWho(A, m)));   // the team has its type
   let deck = (S.deck || []).filter(id => can(byId(id)));
@@ -5635,9 +5637,9 @@ function playTurn(S, t, types, pool, launch, hold, free, enough){
   for(const rest of [true, false]){
     if(!rest){
       // nobody else is free for what's left of this round. If one who could do it is only busy for a moment (hopping,
-      // chatting, napping), wait for them, up to 6 s
+      // chatting, napping), wait for them, up to 4 s
       const soon = deck.some(id => { const A = byId(id); return A && SCENE.mons.some(m => m !== S.lastMon && m.ready && actWho(A, m)); });
-      if(soon && S.lastMon){ if(S.waitAt == null) S.waitAt = t; if(t - S.waitAt < 6){ S.nextGo = t + .5; return; } }
+      if(soon && S.lastMon){ if(S.waitAt == null) S.waitAt = t; if(t - S.waitAt < 4){ S.nextGo = t + .5; return; } }
       // otherwise someone else does one from the next round first, if they can
       for(const A of types){ if(deck.includes(A.id) || A.id === S.lastAct || !can(A) || !free(A)) continue;
         const p = pool(A).filter(m => m !== S.lastMon); if(!enough(A, p)) continue; const st = launch(A, p); if(st) return went(st); hold[A.id] = t + 2; }
@@ -6179,15 +6181,15 @@ const ACT = {
       if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'dust'; st.at = t; faceX(m, 200 / 1.5); holdAct(m, animOf(m, ['Pose', 'Charge', 'Idle'])); S.pk.fairy = {at: t, m}; return true; }
       return t - st.at < 6.4; },
     stop(S){ S.pk.fairy = null; }},
-  // Flying (Peak): a hurricane spins up from the bottom of the pit into the sky, carrying dust and pebbles; every blue
-  // flame on the summit leans in toward the pit and the clouds swirl round its top. Then it blows itself out
+  // Flying (Peak): a wind blows straight up out of the bottom of the pit, carrying dust and grit; every blue flame on
+  // the summit leans in toward it and the sea of clouds below is drawn in. Then it dies away
   pkGale: {id: 'pkGale', type: 'Flying',
     start(S, m, t){ return pkRimGo(S, m); },
     step(S, st, t){ const m = st.m;
       if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'blow'; st.at = t; faceX(m, 200 / 1.5); holdAct(m, animOf(m, ['Shoot', 'Charge', 'Pose'])); S.pk.wind = {at: t, m}; pkShake(1, 400); return true; }
       if(!st.rest && t - st.at > 5.4){ st.rest = true; holdAct(m, animOf(m, ['Pose', 'Idle'])); }
       return t - st.at < 7; },
-    stop(S, st, t){ const W = S.pk.wind; if(W && t - W.at < 5.6) W.at = t - 5.6; }},   // cut short: it blows itself out now
+    stop(S, st, t){ const W = S.pk.wind; if(W && t - W.at < 5.6) W.at = t - 5.6; }},   // cut short: it dies away now
   // Bug (Peak): stands on the dais in the middle of the pit (at the rim if it can't get there) and calls; lots of glowing
   // fireflies swarm up from the bottom of the pit, blinking, and fade away as they rise out of it (pkFlies draws them)
   pkGlow: {id: 'pkGlow', type: 'Bug',
@@ -7030,19 +7032,11 @@ Object.assign(ACT, {
 const SCENERY = {
   // Forest: a mossy clearing in deep green old-growth by day (see the forest kit). Shafts of sun slant through a gap
   // in the canopy onto the moss; a fallen log, a hollow stump and ferns stand about.
-  // Silk webs: every 15-25 s a Bug type spins a web beside one of the outer back trunks (spokes, then a spiral);
-  // it glistens for 20 s, then breaks away.
   forest: {
     key: 'forest', sky: '#d9efc4', top: 122 / 1.5, bot: 176 / 1.5, sleep: .15,
     get geo(){ return fsGeo(); },
     ok(x, y){ const X = x * 1.5, Y = y * 1.5; if(Y < 122 || Y > 176 || X < 30 - OX || X > 370 + OX) return false; return !this.geo.blocks.some(([bx, by, rx, ry]) => inE(X, Y, bx, by, rx, ry)); },
     spot(){ return {x: rand(32 - OX, 368 + OX) / 1.5, y: rand(122, 176) / 1.5}; },
-    webs: [],   // the webs Bug types have spun (fsWeb): they glisten for 20 s, then fade
-    reset(){ this.webs = []; },
-    tick(t){
-      this.webs = this.webs.filter(w => !(w.gone && t - w.gone > 1));
-      this.webs.forEach(w => { if(w.done && t - w.done > 20 && !w.gone) w.gone = t; });
-    },
     back(c, t){ px(() => { c.drawImage(wideBg(this), -OX, -OY); forestAnim(c, t, fsWet(this, t)); }); },
     // the log, the stump and the ferns (one shakes when a Poison type bumps it), in depth order
     props(t){ const G = this.geo, P = this.tobj && this.tobj.puff;
@@ -7859,11 +7853,18 @@ const SCENERY = {
     // the dais and the causeway out to it are only for activities: nobody wanders there, and anyone left standing there walks off
     offDais(X, Y){ return !inE(X, Y, 200, 138, 28, 10) && !(Math.abs(X - 200) < 9 && Y > 110 && Y < 136); },
     spot(){ for(let i = 0; i < 20; i++){ const X = rand(8 - OX, 392 + OX), Y = rand(108, 168); if(this.offDais(X, Y)) return {x: X / 1.5, y: Y / 1.5}; } return {x: 60 / 1.5, y: 150 / 1.5}; },
-    every(t){ SCENE.mons.forEach(q => { if(!q.ready || q.task || q.z || !q.act || ['walk', 'hop'].includes(q.act.kind) || this.offDais(q.x * 1.5, q.y * 1.5)) return; sendTo(q, {x: this.via[0] / 1.5, y: this.via[1] / 1.5}, null); }); },
+    // a Flying type now and then lands on the dais when it flies across the sky, if nobody is there and no activity is on it
+    daisBusy(){ return SCENE.mons.some(q => pkOnDais(q) || (q.act && q.act.kind === 'fly' && q.act.to.perch)) || Object.values(this.acts || {}).some(st => st && st.mid); },
+    flySpot(m){ return Math.random() < .35 && !this.daisBusy() ? {x: (200 + rand(-6, 6)) / 1.5, y: 138 / 1.5, perch: true} : null; },
+    every(t){ const mid = Object.values(this.acts || {}).some(st => st && st.mid);
+      SCENE.mons.forEach(q => { if(!q.ready || q.task || !q.act || this.offDais(q.x * 1.5, q.y * 1.5)) { if(q.daisAt && !q.task) q.daisAt = null; return; }
+        // a Flying type that landed there stays a few seconds, then flies off (at once if an activity needs the dais)
+        if(q.fly){ if(q.act.kind === 'fly') return; q.daisAt ??= t + rand(3, 6); if(mid || q.act.kind === 'walk' || t > q.daisAt){ q.daisAt = null; pkFlyTo(q, scenePoint(q)); } return; }
+        if(q.z || ['walk', 'hop'].includes(q.act.kind)) return; sendTo(q, {x: this.via[0] / 1.5, y: this.via[1] / 1.5}, null); }); },
     clear(){ this.roar = -99; this.pk = {}; },
-    anim(c, t){ const push = Math.max(0, 1 - (t - this.roar) / 2), cx = this.crag[0], w = 400 + 2 * OX, hw = ART.pkWindK(this, t);   // the sea of clouds below the edge, pushed back by a roar, swirled by a hurricane
+    anim(c, t){ const push = Math.max(0, 1 - (t - this.roar) / 2), cx = this.crag[0], w = 400 + 2 * OX, hw = ART.pkWindK(this, t);   // the sea of clouds below the edge, pushed back by a roar, drawn in by the Flying type's updraft
       c.fillStyle = 'rgba(240,236,255,.92)'; c.fillRect(-OX, 175, w, 5);
-      for(let i = 0, n = Math.ceil((w + 80) / 40); i < n; i++){ const x0 = ((i * 40 + t * 4) % (w + 80)) - 40 - OX, x = x0 + (x0 < cx ? -1 : 1) * push * 30 + hw * Math.sin(t * 2.6 + i * 1.3) * 16 * Math.exp(-(((x0 - cx) / 160) ** 2)); c.fillStyle = 'rgba(240,236,255,.92)'; ART.disc(c, x, 176, 26, 6); c.fillStyle = '#ffffff'; ART.disc(c, x - 6, 173, 12, 3); }
+      for(let i = 0, n = Math.ceil((w + 80) / 40); i < n; i++){ const x0 = ((i * 40 + t * 4) % (w + 80)) - 40 - OX, x = x0 + (x0 < cx ? -1 : 1) * push * 30 + (x0 < cx ? 1 : -1) * hw * 18 * Math.exp(-(((x0 - cx) / 160) ** 2)); c.fillStyle = 'rgba(240,236,255,.92)'; ART.disc(c, x, 176, 26, 6); c.fillStyle = '#ffffff'; ART.disc(c, x - 6, 173, 12, 3); }
       ART.pkAnim(c, t, this.roar, OX, this); },
     items(t){ return ART.pkItems(t, this.roar, this); },   // a roar makes the braziers' blue flames burst up
     lights(t){ return ART.pkLights(t, this.roar, this); },
@@ -8946,20 +8947,26 @@ const TACT = {
         c.save(); c.translate(p.x, p.y); c.rotate(p.rot); c.fillStyle = AR_STICKS[i]; c.fillRect(-.8, -p.len / 2, 1.6, p.len); c.restore(); } },
     glows(S, t){ const L = S.tobj.lift; if(!L || !SCENE.mons.includes(L.m)) return []; const k = Math.max(0, Math.min(1, (5.6 - (t - L.at)) / .4));
       return k > 0 ? [[L.m.x * 1.5, L.m.y * 1.5 - 8, 22 + 3 * Math.sin(t * 6), '255,120,200', .55 * k]] : []; }},
-  // Grass (Pond): raises a big leaf over its head and a friend (any type but Grass) runs to shelter under it; the leaf
-  // widens over them both and the rain pours off its far edge, then it lowers it again
+  // Grass (Pond): raises a big leaf over its head and a friend (any type) runs to shelter under it; the leaf widens over
+  // them both and the rain pours off its far edge, then it lowers it again. With nobody free (and now and then anyway)
+  // it shelters alone: the leaf widens over itself
   umbrella: {id: 'umbrella', type: 'Grass',
-    need: () => SCENE.mons.some(f => !f.grass && taskFree(f)),
-    start(S, m, t){ const fs = SCENE.mons.filter(f => f !== m && !f.grass && taskFree(f)); if(!fs.length) return null; const f = pickOne(fs), w = {umbrella: true}, st = {m, f, w, stage: 'go'};
-      for(const sx of [1, -1]) if(goPx(f, m.x * 1.5 + sx * 16, m.y * 1.5 + 1, w)){ m.task = st; faceX(m, m.x + sx); holdAct(m, animOf(m, ['Pose', 'Charge', 'Idle'])); S.tobj.leaf = {g: m, s: sx, at: t, wide: 0, end: 0}; return st; }
-      return null; },
-    step(S, st, t){ const f = st.f, L = S.tobj.leaf; if(!L || !SCENE.mons.includes(f) || f.task !== st.w) return false;
+    start(S, m, t){ const fs = SCENE.mons.filter(f => f !== m && taskFree(f));
+      const alone = () => { const sx = Math.random() < .5 ? 1 : -1, st = {m, f: null, stage: 'alone', at: t + .4}; m.task = st; faceX(m, m.x + sx); holdAct(m, animOf(m, ['Pose', 'Charge', 'Idle'])); S.tobj.leaf = {g: m, s: sx, at: t, wide: t + .4, end: 0}; return st; };
+      if(!fs.length || Math.random() < .25) return alone();
+      // the nearest friend with a clear way there (the pond is often in the way) runs over
+      for(const f of fs.sort((p, q) => Math.hypot(p.x - m.x, p.y - m.y) - Math.hypot(q.x - m.x, q.y - m.y))){ const w = {umbrella: true}, st = {m, f, w, stage: 'go'};
+        for(const sx of [1, -1].sort(() => Math.random() - .5)) if(goPx(f, m.x * 1.5 + sx * 16, m.y * 1.5 + 1, w)){ m.task = st; faceX(m, m.x + sx); holdAct(m, animOf(m, ['Pose', 'Charge', 'Idle'])); S.tobj.leaf = {g: m, s: sx, at: t, wide: 0, end: 0}; return st; } }
+      return alone(); },
+    step(S, st, t){ const f = st.f, L = S.tobj.leaf; if(!L) return false;
+      if(st.stage === 'alone') return t - st.at < 4.5;
+      if(!SCENE.mons.includes(f) || f.task !== st.w) return false;
       if(st.stage === 'go'){ if(!parkedAt(f)) return t - L.at < 12; st.stage = 'shelter'; st.at = t; L.wide = t; faceX(f, st.m.x); holdAct(f, animOf(f, ['Sit', 'Idle'])); return true; }
       return t - st.at < 3.5; },
-    stop(S, st, t){ const L = S.tobj.leaf; if(L) L.end = t; if(st.f.task === st.w) releaseTask(st.f); },
+    stop(S, st, t){ const L = S.tobj.leaf; if(L) L.end = t; if(st.f && st.f.task === st.w) releaseTask(st.f); },
     every(S, t){ const L = S.tobj.leaf; if(L && L.end && t - L.end > .4) S.tobj.leaf = null; },
     over(S, c, t){ const L = S.tobj.leaf; if(!L || !L.g.ready || inWater(L.g)) return; const g = L.g, up = Math.min(1, (t - L.at) / .3) * (L.end ? Math.max(0, 1 - (t - L.end) / .4) : 1); if(up <= 0) return;
-      const wide = L.wide ? Math.min(1, (t - L.wide) / .4) : 0, h = headOf(g), w = Math.round((13 + 6 * wide) * up), x = Math.round(h.x + L.s * 6 * wide), y = Math.round(h.y) - 8;
+      const wide = L.wide ? Math.max(0, Math.min(1, (t - L.wide) / .4)) : 0, h = headOf(g), w = Math.round((13 + 6 * wide) * up), x = Math.round(h.x + L.s * 6 * wide), y = Math.round(h.y) - 8;
       c.fillStyle = '#2f7a3a'; ART.disc(c, x, y, w, 3); c.fillStyle = '#4fa548'; ART.disc(c, x, y - 1, w - 1, 2); c.fillStyle = '#3f8a3a'; c.fillRect(x - w + 2, y - 1, 2 * w - 4, 1); c.fillStyle = '#5a3a20'; c.fillRect(Math.round(h.x) + 1, y, 1, 7);
       if(MOTION_ON && Math.random() < .5) addFx({col: 'rgba(220,235,245,.9)', x: x + rand(-w + 2, w - 2), y: y - 3, vx: rand(-20, 20), vy: rand(-25, -10), g: 120, life: .3});
       if(wide > .5){ const ex = x - L.s * w; c.fillStyle = 'rgba(200,225,245,.85)'; for(let yy = y + 1; yy < g.y * 1.5; yy++) if((yy + Math.floor(t * 30)) % 3) c.fillRect(ex, yy, 1, 1); } }},
@@ -9637,14 +9644,57 @@ const TACT = {
       if(crackN > 0 && fade > 0){ c.strokeStyle = `rgba(60,65,80,${(.8 * fade).toFixed(3)})`; c.lineWidth = .8;
         for(let k = 0; k < Math.min(crackN, 3); k++){ c.beginPath(); c.moveTo(o.sx + (hash2(k, 80) - .5) * 8, o.sy - 6 + hash2(k, 81) * 6);
           for(let s = 0; s < 3; s++) c.lineTo(o.sx + (hash2(k, s + 82) - .5) * 12, o.sy - 8 + hash2(s, k + 83) * 10); c.stroke(); } } }},
-  // Bug (Forest): spins a web beside one of the back trunks, spokes then spiral; it glistens for 20 s (the scene ages it)
-  fsWeb: {id: 'fsWeb', type: 'Bug',
-    start(S, m, t){ const G = S.geo, spots = G.webs.map((s, i) => i).filter(i => G.webs[i][0] > 10 - OX && G.webs[i][0] < 390 + OX && !S.webs.some(w => w.i === i && !w.gone));
-      if(!spots.length) return null; const i = pickOne(spots), [wx, , side] = G.webs[i], st = {m, i, t0: t}; return goPx(m, wx - side * 6, 127, st) ? st : null; },
+  // Bug (Forest): shoots a thread of silk up to the low branch of a back trunk, hauls itself up and wraps itself in a
+  // cocoon that sways on the thread. The cocoon twitches, wriggles hard, then splits with a flash; it drops out onto
+  // the moss and shines, while the two halves fall away and the thread fades. (T: seconds since it reached the spot + .8)
+  fsCocoon: {id: 'fsCocoon', type: 'Bug', need: S => !S.tobj.coc,
+    start(S, m, t){ for(const C of S.geo.climbs.filter(C => C.x > 30 - OX && C.x < 370 + OX).sort(() => Math.random() - .5)){
+        const T0 = S.geo.backs.find(b => b.x === C.x), ax = C.x + C.side * (T0.w / 2 + 14);
+        for(const d of [0, 6, -6]){ const st = {m, stage: 'go', ax: ax + d, ay: 46, t0: t}; if(S.ok((ax + d) / 1.5, 130 / 1.5, m) && goPx(m, ax + d, 130, st)) return st; } }
+      return null; },
+    sway: T => T < 3.6 ? 0 : (.12 * Math.sin((T - 3.6) * 2.1) * tSm((T - 3.6) / .6)) + (T > 4.9 && T < 5.2 ? Math.sin(T * 60) * .05 : 0) + (T > 5.6 && T < 6.2 ? Math.sin(T * 45) * .09 : 0),
+    feet(o, T){ const top = o.top; if(T < 1.4) return o.Y; if(T < 2.8) return tLerp(o.Y, top, tSm((T - 1.4) / 1.4)) + Math.sin(T * 9) * (T < 2.6 ? 1 : 0); if(T < 6.2) return top;
+      if(T < 6.65){ const e = (T - 6.2) / .45; return tLerp(top, o.Y, e * e); } return o.Y; },
     step(S, st, t){ const m = st.m;
-      if(!st.web){ if(!parkedAt(m)) return t - st.t0 < 20; faceX(m, S.geo.webs[st.i][0] / 1.5); holdAct(m, animOf(m, ['Shoot', 'Charge', 'Idle'])); st.web = {i: st.i, at: t}; S.webs.push(st.web); return true; }
-      if(t - st.web.at <= 3) return true; st.web.done = t; return false; },
-    stop(S, st, t){ if(st.web && !st.web.done) st.web.gone = t; }},   // cut short: the half-spun web fades
+      if(st.stage === 'go'){ if(!parkedAt(m)) return t - st.t0 < 20; st.stage = 'up'; const h = tallOf(m);
+        S.tobj.coc = {m, ax: st.ax, ay: st.ay, Y: m.y * 1.5, h, top: Math.min(m.y * 1.5 - 20, st.ay + 12 + h), at: t - .8, x: m.x * 1.5}; holdAct(m, animOf(m, ['Shoot', 'Attack', 'Charge']));
+        SCENE.mons.forEach(q => { if(q !== m && isIdleHere(q)) faceX(q, m.x); }); return true; }
+      const o = S.tobj.coc, T = t - o.at;
+      m.z = (o.Y - this.feet(o, T)) / 1.5; m.alpha = T < 3.25 ? 1 : T < 3.55 ? 1 - (T - 3.25) / .3 : T < 6.2 ? 0 : 1;
+      const k = T < 1.3 ? 0 : T < 6.75 ? 1 : T < 7.5 ? 2 : 3;
+      if(k !== st.k){ st.k = k; if(k === 1) holdAct(m, 'Idle'); if(k === 2){ holdAct(m, animOf(m, ['Hop', 'Idle'])); hopAll(m, o.x, o.Y, 110); for(let q = 0; q < 12; q++) addFx({col: 'rgba(170,150,110,.7)', x: o.x + rand(-7, 7), y: o.Y - 1, vx: rand(-26, 26), vy: rand(-14, -2), g: 30, size: 2, life: .7}); }
+        if(k === 3) holdAct(m, animOf(m, ['Pose', 'Charge', 'Idle'])); }
+      return T < 8.7; },
+    stop(S, st){ const m = st.m; m.z = 0; m.alpha = 1; const o = S.tobj.coc; if(o && o.m === m && !o.end) o.end = SCENE.clock / 1000; },
+    every(S, t){ const o = S.tobj.coc; if(o && (t - o.at > 10.5 || (o.end && t - o.end > .5))) S.tobj.coc = null; },
+    over(S, c, t){ const o = S.tobj.coc; if(!o || o.end) return; const T = t - o.at, h = o.h, X = o.x, ANC = [o.ax, o.ay], top = this.feet(o, T) - h + 3;
+      const rgba = (rgb, a) => `rgba(${rgb},${Math.max(0, Math.min(1, a)).toFixed(2)})`;
+      // the thread (a dark edge so it shows against the bright gap in the canopy)
+      const sh = Math.min(tSm((T - .85) / .2), 1 - tSm((T - 6.3) / 1.2)); if(sh > 0){ const grow = Math.min(1, (T - .85) / .25), a = this.sway(T), L = top - ANC[1];
+        const ex = ANC[0] + Math.sin(a) * L, ey = ANC[1] + Math.cos(a) * L, x0 = T < 1.1 ? X : ex, y0 = T < 1.1 ? o.Y - h + 3 : ey;
+        [[1, '70,90,60', .45], [0, '250,252,255', .95]].forEach(([d, col, k]) => { c.strokeStyle = rgba(col, k * sh); c.lineWidth = 1; c.beginPath(); c.moveTo(x0 + d, y0); c.lineTo(tLerp(x0, ANC[0], grow) + d, tLerp(y0, ANC[1], grow)); c.stroke(); });
+        if(T > 1.05 && T < 1.3) qaStar(c, ANC[0], ANC[1], 2, rgba('255,255,255', 1 - (T - 1.05) / .25)); }
+      // wrapping itself up, then the cocoon swaying on the thread
+      const cy = o.top - h * .48, L = cy - ANC[1], a = this.sway(T);
+      if(T > 2.7 && T < 3.7){ const p = tSm((T - 2.7) / .9); c.strokeStyle = rgba('240,248,235', .9); c.lineWidth = 1;
+        for(let k = 0; k < 14 * p; k++){ const yy = o.top - 2 - k * h / 13, ww = h * .36 * Math.sin(Math.min(1, (k + 1) / 13) * Math.PI * .9 + .25); c.beginPath(); c.moveTo(X - ww, yy + 2); c.lineTo(X + ww, yy - 2); c.stroke(); } }
+      const vis = T < 3.1 ? 0 : T < 3.6 ? tSm((T - 3.1) / .5) : T < 6.2 ? 1 : 0;
+      if(vis > 0){ c.save(); c.translate(ANC[0], ANC[1]); c.rotate(-a); c.globalAlpha = vis; const w = h * .42, hh = h * .56;
+        const g = c.createLinearGradient(-w, 0, w, 0); g.addColorStop(0, '#f6faea'); g.addColorStop(.5, '#d8e4c0'); g.addColorStop(1, '#9cae80'); c.fillStyle = g;
+        c.beginPath(); c.moveTo(0, L - hh - 3); c.bezierCurveTo(w * 1.2, L - hh * .6, w * 1.1, L + hh * .8, 0, L + hh + 2); c.bezierCurveTo(-w * 1.1, L + hh * .8, -w * 1.2, L - hh * .6, 0, L - hh - 3); c.fill();
+        c.strokeStyle = 'rgba(110,125,90,.85)'; c.lineWidth = 1; c.stroke();
+        c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = .7; for(let k = -3; k <= 3; k++){ c.beginPath(); c.moveTo(-w * .8, L + k * hh / 3.5 + 2); c.lineTo(w * .8, L + k * hh / 3.5 - 2); c.stroke(); }
+        if(T > 5.95){ const k = (T - 5.95) / .25; c.strokeStyle = rgba('255,250,200', k); c.beginPath(); c.moveTo(0, L - hh * .7); for(let j = 1; j <= 5; j++) c.lineTo(j % 2 ? 2 : -2, L - hh * .7 + j * hh * .3); c.stroke(); }
+        c.restore(); }
+      // it splits open: the halves fall away, silk shreds and sparkles burst out
+      const e = T - 6.2; if(e > 0){ [-1, 1].forEach(s => { if(e > 1.8) return; const y = cy + 80 * e * e, x = X + s * (4 + 16 * e); if(y > o.Y - 2 && e > .5) return;
+          c.save(); c.translate(x, Math.min(y, o.Y - 3)); c.rotate(s * e * 4); c.fillStyle = rgba('220,230,200', 1 - tSm((e - 1.2) / .6)); c.beginPath(); c.ellipse(0, 0, h * .2, h * .3, 0, s > 0 ? -Math.PI / 2 : Math.PI / 2, s > 0 ? Math.PI / 2 : Math.PI * 1.5); c.fill(); c.restore(); });
+        if(e < .9) for(let i = 0; i < 18; i++){ const ang = hash2(i, 44) * Math.PI * 2, v = 46 * (.35 + .65 * hash2(i, 94)); c.fillStyle = rgba(['255,255,240', '230,240,220', '255,245,180'][i % 3], 1 - e / .9); c.fillRect(Math.round(X + Math.cos(ang) * v * e), Math.round(cy + Math.sin(ang) * v * e + 40 * e * e), 1, 1); }
+        if(e < .35) qaStar(c, X, cy, Math.round(3 + e * 20), rgba('255,255,230', 1 - e / .35)); }
+      // shining after
+      if(T > 7.5 && T < 8.6){ const k = (T - 7.5) / 1.1, Y = o.Y; [[-8, -.7], [7, -.4], [0, -1.05]].forEach(([dx, v], i) => { if(Math.sin(t * 9 + i * 2) > 0) qaStar(c, X + dx, Y + v * h, 2, rgba('255,255,240', 1 - k)); }); } },
+    glows(S, t){ const o = S.tobj.coc; if(!o || o.end) return []; const T = t - o.at, e = T - 6.2;
+      return e > 0 && e < .6 ? [[o.ax, o.top - 14, 44, '255,250,210', .8 * (1 - e / .6)]] : T > 3.6 && T < 6.2 ? [[o.ax, o.top - 14, 18, '240,250,220', .2]] : []; }},
   // Flying (Hills): beats its wings and sends a gust rolling across the hills (the scene moves it): the long grass
   // bends flat as it passes, petals whirl up and the windmill spins fast for 5 s
   hlGust: {id: 'hlGust', type: 'Flying', need: S => !S.gust,
@@ -9974,7 +10024,7 @@ function addTypeActs(S, types, scene = []){
   S.lights = function(t){ return [...(lights ? lights.call(this, t) : []), ...list.flatMap(A => A.glows ? A.glows(this, t) : [])]; };
 }
 // [scene, its type activities, its scene activities]
-[['forest', ['fsWeb', 'sapling', 'kicks', 'seek', 'fsPeek', 'fsLeaf', 'fsRing', 'fsSpore', 'fsWisps', 'fsShower']],
+[['forest', ['fsCocoon', 'sapling', 'kicks', 'seek', 'fsPeek', 'fsLeaf', 'fsRing', 'fsSpore', 'fsWisps', 'fsShower']],
  ['beach', ['doodle', 'sculpt', 'bcPart', 'bcWave', 'bcCastle', 'bcNuts', 'bcPool', 'bcDetect', 'bcSun', 'bcGlass', 'bcPrank']],
  ['sunset', ['hlGust', 'kite', 'fenceSpark', 'halo', 'burrow', 'holdSun', 'shadows']],
  ['night', ['cpWood', 'swarm', 'cpBreath', 'cpStory', 'cpDouse', 'cpBloom', 'cpFrost', 'cpChop', 'cpStomp', 'cpSpiral', 'cpLights', 'cpLanterns'], ['cpStar']],
@@ -10050,8 +10100,8 @@ function nextAct(m){
   // Flying types sometimes take off and fly across the sky to land far off
   if(m.fly && r < .2){
     for(let i = 0; i < 30; i++){
-      const p = scenePoint(m);
-      if(Math.abs(p.x - m.x) < 90) continue;
+      const p = (S.flySpot && S.flySpot(m)) || scenePoint(m);
+      if(Math.abs(p.x - m.x) < 90 && !p.perch) continue;
       return setAct(m, {kind: 'fly', anim: 'Walk', from: {x: m.x, y: m.y}, to: p, peak: (m.y + p.y) / 2 - rand(14, 30),
         ms: Math.max(3000, Math.abs(p.x - m.x) / 40 * 1000)});
     }
