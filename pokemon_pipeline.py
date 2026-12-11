@@ -523,7 +523,7 @@ def build_html(data, owner, sprites):
 #                           Preference and Moves sheets for the visitor to change
 # pipeline.js, upload.js and xlsx.mini.min.js (SheetJS 0.20.3, Apache-2.0,
 # sheetjs.com) are hand-written / copied files, not written here;
-# fill_teams.gif (the "Fill it in" picture) is drawn by make_fill_gif.py.
+# fill_teams.gif (the "Fill it in" picture) is a kept image, not drawn here.
 
 MAKE_FILE = HERE / "make.html"
 LOOKUP_FILE = HERE / "lookup.js"
