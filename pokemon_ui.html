@@ -4207,7 +4207,7 @@ function forestOver(c, t, S){ const G = fsGeo(), T = S.tobj || {}, wet = fsWet(S
 // how wet it is (0 to 1) during a Water type's canopy shower
 const fsWet = (S, t) => { const R0 = S.tobj && S.tobj.rain; return R0 ? Math.max(0, Math.min(1, (t - R0.at) / .5, (R0.until + .5 - t) / .8)) : 0; };
 // helpers for the Forest's type activities: the back trunks on screen (shuffled), a burst of leaves from a clump,
-// a lifted leaf's place in the Leaf dance, a toadstool's place in a fairy ring, and a wisp's place on its trip
+// a lifted leaf's place in the Leaf dance and a wisp's place on its trip
 const fsTrunksInView = () => fsGeo().backs.filter(T => T.x > 24 - OX && T.x < 376 + OX).sort(() => Math.random() - .5);
 const fsLeafFx = ([x, y], n) => { for(let k = 0; k < n; k++) addFx({col: pickOne(FS.leaves), x: x + rand(-10, 10), y: y + rand(4, 14), vx: rand(-22, 22), vy: rand(6, 26), g: 12, size: 2, life: rand(1.6, 2.6)}); };
 function fsOrbit(O, it, t){ const e = t - O.at - it.d; if(e < 0) return [it.x0, it.y0, 0];
@@ -4215,7 +4215,65 @@ function fsOrbit(O, it, t){ const e = t - O.at - it.d; if(e < 0) return [it.x0, 
   if(e < 1.4){ const k = tSm(e / 1.4); return [tLerp(it.x0, ob[0], k), tLerp(it.y0, ob[1], k) - Math.sin(k * Math.PI) * 6, k]; }
   if(e < 4.6) return [...ob, 1];
   const k = tSm((e - 4.6) / 1.6); return [tLerp(ob[0], it.x1, k) + Math.sin(e * 5 + it.ang) * 3 * (1 - k), tLerp(ob[1], it.y1, k), 1 - k]; }
-const fsRingPt = (o, i) => { const a = (i + .5) / 8 * Math.PI * 2; return [o.x + Math.cos(a) * 20, o.y + Math.sin(a) * 7]; };
+// a swing's pivot under a climber's low branch (Fairy and Grass swings), the same place the Bug cocoon hangs from
+const fsPivot = C => { const T0 = fsGeo().backs.find(b => b.x === C.x); return [C.x + C.side * (T0.w / 2 + 14), 46]; };
+// a petal or leaf: (x, y) its middle, ang its angle, r its half length
+const fsPetal = (c, x, y, ang, col, r = 1.8, al = 1) => { if(al <= 0) return; c.save(); c.translate(x, y); c.rotate(ang); c.globalAlpha = Math.min(1, al); c.fillStyle = col; c.beginPath(); c.ellipse(0, 0, r, r * .5, 0, 0, 7); c.fill(); c.restore(); };
+const FS_PAST = ['255,190,225', '190,235,255', '255,240,170', '220,200,255', '200,255,220'];
+// a swing (T: seconds since it reached the spot): it swings from 2.4 s, widest about 4-6 s, and settles by 7.5 s
+const FS_SW = 2.4, fsSwingAng = T => .45 * tSm((T - 2.4) / 1.4) * (1 - tSm((T - 6.2) / 1.3)) * Math.sin((T - 2.4) * FS_SW);
+const fsSwingSeat = (w, T) => { const a = fsSwingAng(T); return [w.px + Math.sin(a) * w.L, w.py + Math.cos(a) * w.L]; };
+// Fairy and Grass (Forest): a swing grows down from a low branch (o.rope draws a rope from a to b, g how far it has
+// grown, v how far it has gone; o.seat the seat). It goes up onto the seat and swings to and fro, scattering o.bits
+// at each end of the swing, then hops off, and the swing goes
+function fsSwingAct(o){ return {id: o.id, type: o.type, need: S => !S.tobj.swing && !S.tobj.coc,
+  start(S, m, t){ const C = S.geo.climbs[o.side]; if(!C || !cvIn(C.x)) return null; const [px] = fsPivot(C);
+    for(const d of [0, 5, -5, 10, -10]){ const st = {m, stage: 'go', t0: t}; if(S.ok((px + d) / 1.5, 142 / 1.5, m) && goPx(m, px + d, 142, st)) return st; } return null; },
+  step(S, st, t){ const m = st.m;
+    if(st.stage === 'go'){ if(!parkedAt(m)) return t - st.t0 < 20; st.stage = 'on'; const [px, py] = fsPivot(S.geo.climbs[o.side]), Y = m.y * 1.5;
+      S.tobj.swing = {m, id: o.id, px, py, L: Math.min(Y - 16, Math.max(py + tallOf(m) + 10, 112)) - py, Y, x0: m.x * 1.5, at: t, bits: [], peaks: 0};
+      holdAct(m, animOf(m, ['Charge', 'Pose', 'Idle'])); SCENE.mons.forEach(q => { if(q !== m && isIdleHere(q)) faceX(q, m.x); }); return true; }
+    const w = S.tobj.swing; if(!w || w.m !== m) return false; const T = t - w.at, [sx, sy] = fsSwingSeat(w, T), k = T < 1.7 ? 0 : T < 2.4 ? 1 : T < 7.6 ? 2 : T < 8.3 ? 3 : 4;
+    if(k !== st.k){ st.k = k; if(k === 1 || k === 3) holdAct(m, animOf(m, ['Hop', 'Idle'])); if(k === 2) holdAct(m, 'Idle'); if(k === 3){ st.hx = sx; st.hy = sy; }
+      if(k === 4){ holdAct(m, animOf(m, ['Pose', 'Charge', 'Idle'])); hopAll(m, w.x0, w.Y, 110); w.off = t; } }
+    if(k === 1){ const e = tSm((T - 1.7) / .7); m.x = tLerp(w.x0, sx, e) / 1.5; m.z = ((w.Y - sy) * e + Math.sin(e * Math.PI) * 6) / 1.5; }
+    else if(k === 2){ m.x = sx / 1.5; m.z = (w.Y - sy) / 1.5; const ph = (T - 2.4) * FS_SW; if(T > 3) faceX(m, m.x + Math.cos(ph));
+      const n = Math.floor((ph - Math.PI / 2) / Math.PI) + 1; if(n > w.peaks){ w.peaks = n; if(Math.abs(fsSwingAng(T)) > .12) for(let i = 0; i < 7; i++){ const y = sy + rand(-3, 2);
+        w.bits.push({x: sx + rand(-7, 7), y, vx: rand(-12, 12), at: t, col: pickOne(o.bits), ph: rand(0, 6.3), land: Math.max(y + 4, w.Y + rand(-10, 18))}); } } }
+    else if(k === 3){ const e = Math.min(1, (T - 7.6) / .7); m.x = tLerp(st.hx, w.x0, e) / 1.5; m.z = Math.max(0, (w.Y - st.hy) * (1 - e) + Math.sin(e * Math.PI) * 10) / 1.5; }
+    else { m.x = w.x0 / 1.5; m.z = 0; }
+    return T < 9.1; },
+  stop(S, st, t){ const m = st.m, w = S.tobj.swing; if(w && w.m === m){ if(!w.off) w.off = t; if(m.z) m.x = w.x0 / 1.5; } m.z = 0; },
+  every(S, t){ const w = S.tobj.swing; if(w && w.id === o.id && w.off && t - w.off > 4) S.tobj.swing = null; },
+  // the ropes and seat sit just behind it (they're drawn with the things at its depth)
+  items(S, t){ const w = S.tobj.swing; if(!w || w.id !== o.id) return []; return [[w.Y - .5, c => {
+    const T = t - w.at, g = tSm(T / 1.4), v = w.off ? tSm((t - w.off) / 1.2) : 0, [sx, sy] = fsSwingSeat(w, T), s = tSm((T - 1.1) / .4);
+    [-6, 6].forEach(d => o.rope(c, [w.px + d * .5, w.py], [sx + d, sy + 1], g, v, t, d)); if(s > 0) o.seat(c, sx, sy + 1, s, v); }]]; },
+  // the petals or leaves it scatters flutter down and lie on the moss a while
+  over(S, c, t){ const w = S.tobj.swing; if(!w || w.id !== o.id) return; w.bits.forEach(b => { const e = t - b.at, d = b.land - b.y, te = (-12 + Math.sqrt(144 + 20 * d)) / 10, ee = Math.min(e, te), down = e >= te;
+    fsPetal(c, b.x + b.vx * ee + Math.sin(ee * 3 + b.ph) * 4, b.y + 12 * ee + 5 * ee * ee, down ? b.ph : e * 4 + b.ph, b.col, o.bitR, 1 - tSm((e - te - 1.2) / .8)); }); },
+  glows(S, t){ const w = S.tobj.swing; if(!w || w.id !== o.id || !o.glow) return []; const T = t - w.at, g = tSm(T / 1.4) * (w.off ? 1 - tSm((t - w.off) / 1.2) : 1), [sx, sy] = fsSwingSeat(w, T);
+    return g > 0 ? [[sx, sy - 10, 26, o.glow, .22 * g], [(w.px + sx) / 2, (w.py + sy) / 2, 30, o.glow, .1 * g]] : []; }}; }
+// the Bug's web bridge: where it's tied to a climber's branch (on the bare branch just short of the leaf clump), the deck's height at u (0 at the start, 1 at
+// the far end; it sags under the walker at ub), and where the walker is at T, with 1 while it climbs and 2 while it climbs down
+const fsTip = C => [C.x + C.side * 28, 47];
+const fsDeckY = (o, u, ub) => tLerp(o.a[1], o.b[1], u) + o.sag * Math.sin(Math.PI * u) + (ub == null ? 0 : 3 * Math.exp(-(((u - ub) / .12) ** 2)) * Math.sin(Math.PI * ub));
+function fsBridgePos(o, T){ const A = o.A, B = o.B, a = o.a, b = o.b, Y = o.Y;
+  if(T < 2.4){ const u = T / 2.4; return [tLerp(o.x0, A.edge, tSm(Math.min(1, u * 3))), tLerp(Y, 50, tSm(u)), 1]; }
+  if(T < 3.4){ const e = tSm(T - 2.4); return [tLerp(A.edge, a[0], e), tLerp(50, a[1], e), 0]; }
+  if(T < 4) return [a[0], a[1], 0];
+  if(T < 6.6){ const u = (T - 4) / 2.6; return [tLerp(a[0], b[0], u), fsDeckY(o, u, u), 0]; }
+  if(T < 7.4){ const e = tSm((T - 6.6) / .8); return [tLerp(b[0], B.edge, e), tLerp(b[1], 50, e), 0]; }
+  if(T < 9.4){ const u = (T - 7.4) / 2; return [tLerp(B.edge, B.stand[0], tSm(Math.max(0, u * 3 - 2))), tLerp(50, Y, tSm(u)), 2]; }
+  return [B.stand[0], Y, 0]; }
+// the deck's points: woven, then (from W = 0, the gust) billowing; at W 1.5 the end upwind tears free and it streams
+// from the other end like a flag; at W 3.5 that end lets go too and it blows away
+function fsBridgePts(o, t, n){ const T = t - o.at, W = o.down ? t - o.down - .8 : -1, ub = T > 4 && T < 6.6 ? (T - 4) / 2.6 : null, len = Math.abs(o.b[0] - o.a[0]), au = (o.b[0] - o.a[0]) * o.wd > 0 ? 1 : 0, D = au ? o.b : o.a;
+  return Array.from({length: n + 1}, (_, i) => { const u = i / n, Wb = Math.min(W, 1.5); let x = tLerp(o.a[0], o.b[0], u), y = fsDeckY(o, u, ub);
+    if(W > 0){ const s = Math.sin(Math.PI * u) * tSm(W / .4); x += o.wd * s * 3 * Math.sin(Wb * 7); y -= s * (3 + 3 * Math.sin(Wb * 9 + u * 3)); }
+    if(W > 1.5){ const v = Math.abs(u - au), f = tSm((W - 1.5) / .5); x = tLerp(x, D[0] + o.wd * v * len * .92, f); y = tLerp(y, D[1] + v * 6 + Math.sin(v * 6 - W * 9) * 5 * v, f); }
+    if(W > 3.5){ const r = W - 3.5; x += o.wd * (30 * r + 10 * r * r); y -= 14 * r + 6 * r * r; }
+    return [x, y]; }); }
 function fsWispPos(S, W0, i, t){ const e = t - W0.at - i * .3; if(e < 0) return null; const [hx, hy] = S.geo.hollow, g = headOf(W0.g), tk = W0.others[i % Math.max(1, W0.others.length)];
   const orb = () => { const a = e * 1.8 + i * Math.PI * 2 / 5; return [g.x + Math.cos(a) * 16, g.y + 4 + Math.sin(a) * 6 + Math.sin(e * 3 + i) * 2]; };
   const tour = () => { if(!tk || !tk.ready) return orb(); const h = headOf(tk), a = e * 3 + i; return [h.x + Math.cos(a) * 9, h.y - 4 + Math.sin(a) * 3.5]; };
@@ -8101,26 +8159,102 @@ const TACT = {
         if(it.peb) ptEll(c, x, y, 1.8, 1.4, '#8d8a80'); else { c.save(); c.translate(x, y); c.rotate(Math.sin(oe * 4 + it.ang) * 1.2); ptEll(c, 0, 0, 3, 1.3, it.col); c.restore(); } });
       c.globalAlpha = 1; },
     glows(S){ const st = S.acts.fsLeaf; return st && st.stage === 'lift' ? [[st.m.x * 1.5, st.m.y * 1.5 - 14, 30, '255,130,200', .35]] : []; }},
-  // Fairy (Forest): dances round in a circle; a ring of pale toadstools pushes up out of the moss as it goes, each
-  // one lighting up, then the whole ring glows in a burst of sparkles and the toadstools sink away a few seconds later
-  fsRing: {id: 'fsRing', type: 'Fairy',
-    start(S, m, t){ if(S.tobj.fring) return null; for(let k = 0; k < 10; k++){ const c0 = spotFor(S, m, 0); if(!c0) continue;
-      const pts = Array.from({length: 9}, (_, i) => ({x: c0.x + Math.cos(i / 8 * Math.PI * 2) * 28, y: c0.y + Math.sin(i / 8 * Math.PI * 2) * 10}));
-      if(!pts.every(p => S.ok(p.x / 1.5, p.y / 1.5, m))) continue; const st = {m, pts, i: 0, o: {x: c0.x, y: c0.y, lit: [], bloom: 0}}; if(goPx(m, pts[0].x, pts[0].y, st)) return st; } return null; },
-    step(S, st, t){ const m = st.m, o = st.o;
-      if(st.bloom) return t - o.bloom < 2.4;
-      if(!parkedAt(m)) return true;
-      if(!st.i) S.tobj.fring = o;
-      if(st.i < 8){ o.lit[st.i] = t; const [x, y] = fsRingPt(o, st.i); for(let k = 0; k < 5; k++) addFx({col: pickOne(['#ffd6ee', '#c8f4ff', '#fff2b0']), x: x + rand(-3, 3), y: y - rand(4, 10), vx: rand(-12, 12), vy: rand(-26, -8), life: .8}); }
-      if(++st.i <= 8) return goPx(m, st.pts[st.i].x, st.pts[st.i].y, st);
-      st.bloom = true; o.bloom = t; faceX(m, o.x / 1.5); holdAct(m, animOf(m, ['Pose', 'Hop', 'Idle'])); hopAll(m, o.x, o.y, 120);
-      for(let k = 0; k < 26; k++) addFx({col: pickOne(['#ffd6ee', '#c8f4ff', '#fff2b0', '#ffffff']), x: o.x + rand(-22, 22), y: o.y + rand(-7, 7) - 4, vx: rand(-10, 10), vy: rand(-30, -10), life: rand(.9, 1.5)}); return true; },
-    every(S, t){ const o = S.tobj.fring; if(o && ((o.bloom && t - o.bloom > 10) || (!o.bloom && !S.acts.fsRing))) S.tobj.fring = null; },
-    items(S, t){ const o = S.tobj.fring; if(!o) return []; const sink = o.bloom ? Math.max(0, Math.min(1, 1 - (t - o.bloom - 8) / 1.5)) : 1;
-      return o.lit.map((at, i) => { const [x, y] = fsRingPt(o, i), e = t - at, pop = (e < .35 ? tSm(e / .35) * 1.15 : 1 + .15 * Math.max(0, 1 - (e - .35) / .3)) * sink;
-        return [y, c => { if(pop > .05) fsShroom(c, x, y, 2.6, i % 2 ? '#f6c6dc' : '#fbf1f4', pop, false); }]; }); },
-    glows(S, t){ const o = S.tobj.fring; if(!o) return []; const sink = o.bloom ? Math.max(0, Math.min(1, 1 - (t - o.bloom - 8) / 1.5)) : 1, bl = o.bloom ? Math.max(0, 1 - (t - o.bloom) / 3) : 0;
-      return o.lit.map((at, i) => { const [x, y] = fsRingPt(o, i); return [x, y - 4, 10 + 3 * bl, ['255,170,225', '160,235,255', '255,232,150'][i % 3], (.16 + .14 * bl) * Math.min(1, (t - at) / .3) * sink]; }); }},
+  // Fairy (Forest): a dandelion clock pushes up out of the moss beside it; it blows on it, the seeds drift away on
+  // the air, and one by one each seed turns into a tiny pastel star that twinkles up into the canopy. Friends hop
+  fsWish: {id: 'fsWish', type: 'Fairy', need: S => !S.tobj.wish,
+    start(S, m, t){ const pref = m.x * 1.5 < 200 ? 1 : -1;
+      for(const d of [pref, -pref]){ const p = spotFor(S, m, d * 14, (x, y) => y > 128); if(!p) continue; const st = {m, stage: 'go', d, t0: t}; if(goPx(m, p.x, p.y, st)) return st; } return null; },
+    step(S, st, t){ const m = st.m;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return t - st.t0 < 20; st.stage = 'blow'; const X = m.x * 1.5, Y = m.y * 1.5;
+        const o = S.tobj.wish = {m, x: X + st.d * 14, y: Y + 1, d: st.d, at: t, seeds: Array.from({length: 24}, (_, i) => ({an: i / 24 * Math.PI * 2 + rand(0, .3), tl: 1.9 + rand(0, 1.1), col: pickOne(FS_PAST), ph: rand(0, 6.3), sp: rand(.8, 1.3)}))};
+        o.seeds.forEach(s => { s.ts = s.tl + rand(1.3, 3.5); }); faceX(m, o.x / 1.5); holdAct(m, 'Idle'); SCENE.mons.forEach(q => { if(q !== m && isIdleHere(q)) faceX(q, m.x); }); return true; }
+      const o = S.tobj.wish; if(!o || o.m !== m) return false; const T = t - o.at, k = T < 1.6 ? 0 : T < 3 ? 1 : T < 6.3 ? 2 : 3;
+      if(k !== st.k){ st.k = k; if(k === 1) holdAct(m, animOf(m, ['Charge', 'Shoot', 'Idle'])); if(k === 2) holdAct(m, 'Idle'); if(k === 3){ holdAct(m, animOf(m, ['Pose', 'Hop', 'Idle'])); hopAll(m, o.x, o.y, 140); } }
+      return T < 7.2; },
+    stop(S, st, t){ const o = S.tobj.wish; if(o && o.m === st.m && t - o.at < 7) o.cut = t; },
+    every(S, t){ const o = S.tobj.wish; if(o && (t - o.at > 10.5 || (o.cut && t - o.cut > 1))) S.tobj.wish = null; },
+    head: (o, T) => [o.x, o.y - 15 * tSm((T - .4) / .7)],
+    seed(o, s, T){ const [hx, hy] = this.head(o, T), x0 = hx + Math.cos(s.an) * 4.4, y0 = hy + Math.sin(s.an) * 4.4; if(T < s.tl) return [x0, y0, 0];
+      const e = Math.min(T, s.ts) - s.tl, x = x0 + o.d * 22 * e * s.sp + 5 * Math.sin(e * 1.7 + s.ph), y = y0 - 9 * e * s.sp - 1.6 * e * e + 3 * Math.sin(e * 2.3 + s.ph);
+      if(T < s.ts) return [x, y, 1]; const f = T - s.ts; return [x + 4 * Math.sin(f * 1.5 + s.ph), y - 10 * f - 3 * f * f, 2]; },
+    fade: (o, t) => (1 - tSm((t - o.at - 8.6) / 1.2)) * (o.cut ? 1 - tSm((t - o.cut) / .8) : 1),
+    // the dandelion: a stem with two leaves and its seed head (bare once blown), wilting at the end
+    items(S, t){ const o = S.tobj.wish; if(!o) return []; return [[o.y, c => { const T = t - o.at, g = tSm((T - .4) / .7); if(g <= 0) return; const [hx, hy] = this.head(o, T), wilt = tSm((T - 8.2) / 1.2);
+      c.globalAlpha = this.fade(o, t); c.strokeStyle = '#7fae55'; c.lineWidth = 1; c.beginPath(); c.moveTo(o.x, o.y); c.quadraticCurveTo(o.x + 1, (o.y + hy) / 2, hx + wilt * 3 * o.d, hy + wilt * 4); c.stroke();
+      [-1, 1].forEach(d => { c.fillStyle = '#5c9a3e'; c.beginPath(); c.ellipse(o.x + d * 3, o.y - 1.5, 3.4 * g, 1, d * .5, 0, 7); c.fill(); });
+      const p = tSm((T - .9) / .5) * (1 - tSm((T - 1.9) / 1.2)); if(p > 0){ c.fillStyle = `rgba(255,255,255,${(.25 * p).toFixed(2)})`; c.beginPath(); c.arc(hx, hy, 5 * p, 0, 7); c.fill(); }
+      c.fillStyle = '#c8c0a0'; c.fillRect(Math.round(hx + wilt * 3 * o.d - .5), Math.round(hy + wilt * 4 - .5), 2, 2); c.globalAlpha = 1; }]]; },
+    // the seeds on the head, drifting away, then the stars; and the puff of breath
+    over(S, c, t){ const o = S.tobj.wish; if(!o) return; const T = t - o.at, F = this.fade(o, t); if(T < .9 || F <= 0) return; const p = tSm((T - .9) / .5), rgba = (rgb, a) => `rgba(${rgb},${Math.max(0, Math.min(1, a)).toFixed(2)})`;
+      o.seeds.forEach(s => { const [x, y, k] = this.seed(o, s, T);
+        if(k === 0){ const [hx, hy] = this.head(o, T); c.strokeStyle = rgba('255,255,255', .8 * p * F); c.lineWidth = .6; c.beginPath(); c.moveTo(hx, hy); c.lineTo(x, y); c.stroke(); c.fillStyle = rgba('255,255,255', p * F); c.fillRect(Math.round(x), Math.round(y), 1, 1); return; }
+        if(k === 1){ const w = Math.sin(t * 3 + s.ph) * .5; c.fillStyle = rgba('200,190,160', .9 * F); c.fillRect(Math.round(x), Math.round(y + 1), 1, 1); c.fillStyle = rgba('255,255,255', .9 * F);
+          [-1, 0, 1].forEach(d => c.fillRect(Math.round(x + d * 1.2 + w), Math.round(y - 1 - (d ? 0 : .6)), 1, 1)); const e = s.ts - T; if(e < .35) qaStar(c, x, y, 2, rgba(s.col, (1 - e / .35) * F)); return; }
+        const a = Math.min(1, (T - s.ts) / .2) * F * (y > -4 ? 1 : 0), tw = Math.sin(t * 9 + s.ph * 3) > .2; if(a <= 0) return;
+        qaStar(c, x, y, tw ? 2 : 1, rgba(s.col, a)); c.fillStyle = rgba('255,255,255', a); c.fillRect(Math.round(x), Math.round(y), 1, 1); });
+      const b = Math.min(tSm((T - 1.6) / .3), 1 - tSm((T - 2.6) / .4)); if(b > 0){ const m = o.m, mx = m.x * 1.5, my = (m.y - (m.z || 0)) * 1.5 - tallOf(m) * .5, [hx, hy] = this.head(o, T);
+        for(let k = 0; k < 6; k++){ const u = ((T - 1.6) * 1.8 + k / 6) % 1; c.fillStyle = rgba('235,245,255', .7 * b * (1 - u)); c.fillRect(Math.round(tLerp(mx + o.d * 6, hx - o.d * 5, u)), Math.round(tLerp(my, hy, u) + Math.sin(u * 9 + k) * 2), 1, 1); } } },
+    glows(S, t){ const o = S.tobj.wish; if(!o) return []; const T = t - o.at, F = this.fade(o, t); return o.seeds.filter(s => T > s.ts).map(s => { const [x, y] = this.seed(o, s, T); return [x, y, 8, s.col, .22 * F]; }); }},
+  // Fairy (Forest): two strands of pinkish-white fairy dust drift down from the low branch on the left with a seat
+  // of pink petals; it flies up, sits and swings through the sun shaft, scattering pink petals at each end of the
+  // swing, then hops off and the strands fall away as twinkling dust
+  fsSwing: fsSwingAct({id: 'fsSwing', type: 'Fairy', side: 0, bits: ['#ffb3d6', '#ff9cc8', '#ffd6e9', '#ff86bd'], bitR: 1.8, glow: '255,200,230',
+    rope(c, a, b, g, v, t, d){ const n = Math.max(4, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2.2));
+      if(v < 1) [[3, '255,200,230', .25], [1, '225,110,170', .55]].forEach(([lw, col, k]) => { c.strokeStyle = `rgba(${col},${(k * (1 - v)).toFixed(2)})`; c.lineWidth = lw; c.beginPath(); c.moveTo(...a); c.lineTo(tLerp(a[0], b[0], g), tLerp(a[1], b[1], g)); c.stroke(); });
+      for(let i = 0; i <= n; i++){ const u = i / n; if(u > g) break; const fall = v * v * 40 * (.4 + hash2(i, 7 + d)), tw = .55 + .45 * Math.sin(t * 7 + i * 1.9 + d), al = tw * (1 - v * .9) * (v > .9 ? (1 - v) * 10 : 1);
+        const x = tLerp(a[0], b[0], u) + Math.sin(t * 3 + i) * .8, y = tLerp(a[1], b[1], u) + fall; c.fillStyle = `rgba(${['255,255,255', '255,175,215', '255,228,242'][i % 3]},${Math.max(0, al).toFixed(2)})`; c.fillRect(Math.round(x), Math.round(y), 1, 1);
+        if(hash2(i + d, Math.floor(t * 6)) > .96) qaStar(c, x, y, 1, `rgba(255,255,255,${(.9 * (1 - v)).toFixed(2)})`); } },
+    seat(c, x, y, s, v){ const a = s * (1 - v); [[-5.5, '#ffb3d6', -.3], [5.5, '#ffb3d6', .3], [-2.8, '#ffd6e9', .2], [2.8, '#ffd6e9', -.2], [0, '#ff9cc8', 0]].forEach(([dx, col, an]) => fsPetal(c, x + dx * s, y + v * v * 20, an, col, 3.4, a)); }}),
+  // Grass (Forest): two leafy vines grow down from the low branch on the right with a seat of leaves; it hops up,
+  // sits and swings to and fro, shaking leaves loose at each end of the swing, then hops off and the vines draw back up
+  fsVines: fsSwingAct({id: 'fsVines', type: 'Grass', side: 1, bits: FS.leaves, bitR: 1.9,
+    rope(c, a, b, g, v, t, d){ const g2 = g * (1 - v); if(g2 <= .02) return; const e = [tLerp(a[0], b[0], g2), tLerp(a[1], b[1], g2)], len = Math.hypot(e[0] - a[0], e[1] - a[1]);
+      c.strokeStyle = '#3f7a2a'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(...a); c.lineTo(...e); c.stroke();
+      for(let k = 1, n = Math.floor(len / 6); k <= n; k++){ const u = k * 6 / len, sd = (k % 2 ? 1 : -1); fsPetal(c, tLerp(a[0], e[0], u) + sd * 2.2, tLerp(a[1], e[1], u), sd * .7 + Math.sin(t * 2 + k) * .15, k % 3 ? FS.leaves[0] : FS.leaves[3], 2.3); } },
+    seat(c, x, y, s, v){ const a = s * (1 - tSm(v * 2)); if(a <= 0) return; c.globalAlpha = a; c.fillStyle = '#5a4430'; c.fillRect(Math.round(x - 7), Math.round(y - 1), 14, 2); c.globalAlpha = 1;
+      [-5, -1.5, 2, 5.5].forEach((dx, i) => fsPetal(c, x + dx, y - .5, i % 2 ? .3 : -.3, FS.leaves[i % 2 ? 1 : 0], 2.8, a)); }}),
+  // Bug (Forest): climbs one of the two back trunks with a low branch and walks out to its leafy end, shoots a thread
+  // over to the other branch's end and walks across on it, weaving a web bridge behind it, then walks along the other
+  // branch and climbs down that trunk. A gust billows the bridge, tears one end free and flaps it like a streamer,
+  // then the other end lets go and it blows away
+  fsBridge: {id: 'fsBridge', type: 'Bug', need: S => !S.tobj.bridge,
+    start(S, m, t){ const [L, R] = S.geo.climbs; if(!L || !R || !cvIn(L.x) || !cvIn(R.x)) return null;
+      for(const [A, B] of (Math.random() < .5 ? [[L, R], [R, L]] : [[R, L], [L, R]])){ const st = {m, stage: 'go', A, B, t0: t}; if(goPx(m, ...A.stand, st)) return st; } return null; },
+    step(S, st, t){ const m = st.m, A = st.A, B = st.B;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return t - st.t0 < 20; st.stage = 'on'; const a = fsTip(A), b = fsTip(B);
+        S.tobj.bridge = {m, A, B, a, b, sag: Math.min(14, 8 * Math.abs(b[0] - a[0]) / 80), at: t, Y: m.y * 1.5, x0: m.x * 1.5, wd: Math.random() < .5 ? 1 : -1};
+        SCENE.mons.forEach(q => { if(q !== m && isIdleHere(q)) faceX(q, m.x); }); return true; }
+      const o = S.tobj.bridge; if(!o || o.m !== m) return false; const T = t - o.at, [x, y, cl] = fsBridgePos(o, T);
+      m.x = x / 1.5; m.z = (o.Y - y) / 1.5; if(cl === 1) m.dir = 4; else if(cl === 2) m.dir = 0; else if(T < 9.4) faceX(m, (T < 6.6 ? o.b[0] : B.x) / 1.5);
+      if(cl && Math.random() < .05) addFx({col: pickOne(FS.leaves), x, y: y - 8, vx: rand(-8, 8), vy: rand(8, 16), size: 2, life: 1.4});
+      const k = T < 3.4 ? 0 : T < 4 ? 1 : T < 9.4 ? 2 : 3;
+      if(k !== st.k){ st.k = k; if(k === 0 || k === 2) holdAct(m, animOf(m, ['Walk', 'Idle'])); if(k === 1) holdAct(m, animOf(m, ['Shoot', 'Charge', 'Idle']));
+        if(k === 3){ m.dir = 0; holdAct(m, animOf(m, ['Pose', 'Charge', 'Idle'])); o.down = t; hopAll(m, x, o.Y, 110); } }
+      if(!st.rA && T > 2.3){ st.rA = true; S.tobj.rustle = {i: A.i, at: t}; fsLeafFx(A.peek, 4); }
+      if(!st.rB && T > 7.2){ st.rB = true; S.tobj.rustle = {i: B.i, at: t}; fsLeafFx(B.peek, 4); }
+      return T < 10.2; },
+    stop(S, st, t){ const m = st.m, o = S.tobj.bridge; if(m.z){ m.z = 0; m.x = (o && o.m === m && t - o.at > 6.6 ? st.B.stand[0] : st.A.stand[0]) / 1.5; } m.alpha = 1;
+      if(o && o.m === m && !o.down){ if(t - o.at < 3.5) S.tobj.bridge = null; else o.down = t - .8; } },
+    // the gust: leaves fly from both branch ends, then the clump at the end that tears free shakes
+    every(S, t){ const o = S.tobj.bridge; if(!o || !o.down) return; const W = t - o.down - .8;
+      if(W > 0 && !o.g1){ o.g1 = true; S.tobj.rustle = {i: o.A.i, at: t}; [o.a, o.b].forEach(([x, y]) => { for(let k = 0; k < 6; k++) addFx({col: pickOne(FS.leaves), x: x + rand(-8, 8), y: y + rand(-4, 6), vx: o.wd * rand(30, 70), vy: rand(-10, 15), g: 10, size: 2, life: rand(1.2, 2)}); }); }
+      if(W > 1.5 && !o.g2){ o.g2 = true; const freeA = (o.b[0] - o.a[0]) * o.wd > 0; S.tobj.rustle = {i: (freeA ? o.A : o.B).i, at: t}; }
+      if(W > 6) S.tobj.bridge = null; },
+    // the silk, in front of the leaves (a dark edge so it shows against the bright gap in the canopy): the first
+    // thread, then the deck, the rail above it, a faint sheet and the zigzag lacing between them as far as it's woven
+    silk(S, c, t){ const o = S.tobj.bridge; if(!o) return; const T = t - o.at, th = tSm((T - 3.5) / .4); if(th <= 0) return;
+      const W = o.down ? t - o.down - .8 : -1, al = W > 3.5 ? 1 - tSm((W - 4.2) / 1.3) : 1; if(al <= 0) return;
+      const silk = (pts, k = 1, lw = 1) => [[1, '50,70,45', .45], [0, '250,252,255', 1]].forEach(([d, col, a]) => { c.strokeStyle = `rgba(${col},${(a * k * al).toFixed(2)})`; c.lineWidth = lw; c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y + d) : c.moveTo(x, y + d)); c.stroke(); });
+      if(T < 4){ silk([o.a, [tLerp(o.a[0], o.b[0], th), tLerp(o.a[1], o.b[1], th)]]); return; }
+      const n = 24, P = fsBridgePts(o, t, n), wv = o.down ? 1 : Math.min(1, (T - 4) / 2.6), mm = Math.floor(wv * n); silk(P); if(mm < 1) return;
+      const R = P.slice(0, mm + 1).map(([x, y]) => [x, y - 5]); c.fillStyle = `rgba(255,255,255,${(.18 * al).toFixed(2)})`; c.beginPath(); R.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y));
+      for(let i = mm; i >= 0; i--) c.lineTo(...P[i]); c.fill(); silk(R); silk(R.map((p, i) => i % 2 ? p : P[i]), .75, .7); },
+    // glints where it weaves, and streaks of wind while the gust blows
+    over(S, c, t){ const o = S.tobj.bridge; if(!o) return; const T = t - o.at; this.silk(S, c, t);
+      if(T > 4 && T < 6.6 && Math.sin(t * 11) > .3){ const u = (T - 4) / 2.6; qaStar(c, tLerp(o.a[0], o.b[0], u) - (o.b[0] > o.a[0] ? 3 : -3), fsDeckY(o, u, u) - 2, 1, 'rgba(255,255,255,.9)'); }
+      if(!o.down) return; const W = t - o.down - .8, k = tSm(W / .3) * (1 - tSm((W - 4) / 1)); if(W < 0 || k <= 0) return; const span = CW + 40;
+      for(let i = 0; i < 10; i++){ const y = 20 + hash2(i, 31) * 100, x = (W * 260 * (.8 + hash2(i, 33) * .4) + hash2(i, 32) * span) % span - 20, X = (o.wd > 0 ? x : CW - x) - OX;
+        c.fillStyle = `rgba(255,255,255,${(.3 * k).toFixed(2)})`; c.fillRect(Math.round(X), Math.round(y), 14, 1); } }},
   // Poison (Forest): bumps one of the ferns; it shakes and puffs out a purple cloud of spores, and the Pokémon
   // close by shiver, then sneeze and scurry back
   fsSpore: {id: 'fsSpore', type: 'Poison',
@@ -9947,7 +10081,7 @@ function addTypeActs(S, types, scene = []){
   S.lights = function(t){ return [...(lights ? lights.call(this, t) : []), ...list.flatMap(A => A.glows ? A.glows(this, t) : [])]; };
 }
 // [scene, its type activities, its scene activities]
-[['forest', ['fsCocoon', 'sapling', 'kicks', 'seek', 'fsPeek', 'fsLeaf', 'fsRing', 'fsSpore', 'fsWisps', 'fsShower']],
+[['forest', ['fsCocoon', 'fsBridge', 'sapling', 'fsVines', 'kicks', 'seek', 'fsPeek', 'fsLeaf', 'fsWish', 'fsSwing', 'fsSpore', 'fsWisps', 'fsShower']],
  ['beach', ['doodle', 'sculpt', 'bcPart', 'bcWave', 'bcCastle', 'bcNuts', 'bcPool', 'bcDetect', 'bcSun', 'bcGlass', 'bcPrank']],
  ['sunset', ['hlGust', 'kite', 'fenceSpark', 'halo', 'burrow', 'holdSun', 'shadows']],
  ['night', ['cpWood', 'swarm', 'cpBreath', 'cpStory', 'cpDouse', 'cpBloom', 'cpFrost', 'cpChop', 'cpStomp', 'cpSpiral', 'cpLights', 'cpLanterns'], ['cpStar']],

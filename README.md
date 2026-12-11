@@ -611,7 +611,10 @@ it shows a random team in a random scene; changing one keeps the other.
   activities` block of the template's script (`TACT`), wired in by
   `addTypeActs`.
   - **Forest:** a Grass type plants a sapling that grows into a small tree
-    (two at most); a Fighting type kicks one of the big trunks: the tree
+    (two at most), or grows a swing of leafy vines down from the low branch on
+    the right: it hops up onto the leafy seat and swings to and fro, shaking
+    leaves loose at each end of the swing, then hops off and the vines draw
+    back up. A Fighting type kicks one of the big trunks: the tree
     shakes hard (most at the top), leaves and a berry rain down, and a dead
     branch breaks off high up, falls and snaps in three pieces on the ground,
     which lie there for 5 seconds and then fade; a Dark type hops into the
@@ -620,18 +623,26 @@ it shows a random team in a random scene; changing one keeps the other.
     A Bug type shoots a thread of silk up to the low branch of a back trunk,
     hauls itself up and wraps itself in a cocoon that sways on the thread;
     the cocoon twitches, wriggles hard, then splits with a flash and it drops
-    out onto the moss and shines while the two halves fall away (this
-    replaced the old web spinning). A Grass type only plants saplings.
-    A Normal type climbs a trunk into the canopy, peeks out of
+    out onto the moss and shines while the two halves fall away. Or it climbs
+    one of the two trunks with a low branch, walks out along the branch,
+    shoots a thread across to the other branch and walks over on it, weaving a
+    web bridge behind it, then climbs down the other trunk; a gust billows the
+    bridge, tears one end free, flaps it like a streamer, and then blows it
+    away. A Normal type climbs a trunk into the canopy, peeks out of
     a leaf clump and looks round, then drops down in a shower of leaves; a
-    Psychic type floats up while leaves and pebbles circle it; a Fairy type
-    dances a ring of glowing toadstools up out of the moss, which sink away a
-    few seconds later; a Poison type bumps a fern, which shakes out a purple
-    puff of spores that makes the others sneeze and back off; a Ghost type calls
-    blue wisps out of the hollow stump to circle it and visit the others; a
-    Water type sprays the canopy so drops patter down and everyone hops (the
-    Water type hops a little longer than the rest). There are no red
-    mushrooms in the Forest.
+    Psychic type floats up while leaves and pebbles circle it. A Fairy type
+    blows on a dandelion clock that grows up out of the moss beside it: the
+    seeds drift away and each one turns into a tiny pastel star that twinkles
+    up into the canopy. Or two strands of pinkish-white fairy dust drift down
+    from the low branch on the left with a seat of pink petals: it flies up,
+    swings through the sun shaft scattering pink petals at each end of the
+    swing, then hops off and the strands fall away as twinkling dust (these
+    two replaced the old toadstool ring). A Poison type bumps a fern, which
+    shakes out a purple puff of spores that makes the others sneeze and back
+    off; a Ghost type calls blue wisps out of the hollow stump to circle it and
+    visit the others; a Water type sprays the canopy so drops patter down and
+    everyone hops (the Water type hops a little longer than the rest). There
+    are no red mushrooms in the Forest.
   - **Beach:** a Normal type draws a heart, star or spiral in the sand; an
     Ice type carves an ice sculpture that melts away. A Psychic type glows
     pink and the tide pulls back, leaving wet sand with glinting shells; two
