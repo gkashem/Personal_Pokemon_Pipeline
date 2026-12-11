@@ -4940,9 +4940,16 @@ const ART = (() => {
     pkPeb.forEach(p => { const e = t - p.at; if(e < 0) return; const u = e / p.life, y = p.y + 30 * u * u, x = p.x + (200 - p.x) * .05 * u, r = p.r * (1 - u * .75), a = 1 - u;
       if(e < .3) softBlob(c, p.x, p.y - 1, 4, 2, '200,190,230', .4 * (1 - e / .3)); c.fillStyle = `rgba(${Math.round(150 * a)},${Math.round(140 * a)},${Math.round(180 * a)},${Math.min(1, a * 1.4).toFixed(2)})`; c.beginPath(); c.ellipse(x, y, r, r, 0, 0, Math.PI * 2); c.fill(); });
     pkVines(c, t, Z, true); pkGloomPit(c, t, Z); pkRainPit(c, t, Z); pkOozePit(c, t, Z); pkFrostWall(c, t, Z); pkPitIn(c, t, Z); pkWebPit(c, t, Z); c.restore(); pkPitOut(c, t, Z); c.drawImage(pkIsle(), 0, 0); pkGloomRim(c, t, Z); pkVines(c, t, Z, false); pkOozeFumes(c, t, Z); pkWebOn(c, t, Z); pkFrostDust(c, t, Z);
+    pkFlies(c, t, Z, v);
     // faint blue sparks drift up out of the dark (a rush of them after a roar)
     for(let i = 0, n = Math.round(16 * K + 30 * s); i < n; i++){ const p = (t * (.07 + hash(i, 71) * .06 + s * .2) + hash(71, i)) % 1, x = 200 + (hash(i, 72) - .5) * v.rx * 1.6 + Math.sin(t * 1.5 + i) * 4, y = v.y - p * 96;
       R6(c, x, y, 1, 1, `rgba(150,175,255,${(Math.sin(p * Math.PI) * .75).toFixed(2)})`); } }
+  // Bug: glowing fireflies swarm up from the bottom of the pit, blinking, and fade as they rise out of it (v: the pit's void)
+  function pkFlies(c, t, Z, v){ const F = pkFx(Z).flies; if(!F) return; const a = t - F.at; if(a < 0 || a > 9) return;
+    for(let i = 0, n = Math.round(46 * K); i < n; i++){ const e = a - .5 - hash(i, 81) * 4, life = 2.4 + hash(i, 82) * 1.6; if(e < 0 || e > life) continue;
+      const p = e / life, x = 200 + (hash(i, 83) - .5) * v.rx * 1.7 + Math.sin(t * 2.2 + i * 1.7) * (3 + 6 * p), y = v.y + 6 - p * (100 + hash(i, 84) * 50) + Math.sin(t * 3 + i) * 1.5;
+      const al = Math.min(1, e / .5) * Math.pow(1 - p, .8) * (.45 + .55 * Math.max(0, Math.sin(t * 5 + i * 2.3))), col = i % 3 ? '200,255,110' : '255,240,120';
+      glow(c, x, y, 6, col, .7 * al); R6(c, x, y, 1, 1, `rgba(240,255,190,${al.toFixed(2)})`); } }
   function pvDaisSmooth(c){ c.fillStyle = 'rgba(0,0,0,.22)'; disc(c, 202, 141, 22, 5); const T = ['#a8a0c4', '#9a90b4', '#8a80a4', '#7a7094', '#6a6086'], SD = ['#5e5474', '#4a4262', '#3a3450'];
     for(let y = 132; y <= 145; y++) for(let x = 178; x <= 222; x++){ const kt = ((x - 200) / 19) ** 2 + ((y - 137.5) / 4) ** 2, ks = ((x - 200) / 20) ** 2 + ((y - 139.6) / 4.6) ** 2;
       if(kt <= 1) R6(c, x, y, 1, 1, kt > .8 && y < 137.5 ? T[0] : pvRamp(T, 1.8 + ((x - 200) / 19) * 1.2 + ((y - 137.5) / 4) * .7, x, y));
@@ -5101,7 +5108,7 @@ const ART = (() => {
   // pk.moved), and where arm j is a seconds into a rally (z = height, up = how upright). It flies from where it is now
   // (fx, fy; up0 = 1 if it's already standing) and lands upright in the ring
   const pkArmOut = (Z, kind, i) => { const F = pkFx(Z), is = r => r.kind === kind && r.i === i; return !!((F.rally && F.rally.arms.some(is)) || (F.moved && F.moved.some(is))); };
-  function pkArm(R, j, a){ const r = R.arms[j], d = j * .06, sa = j / R.arms.length * Math.PI * 2 + .3, sx = R.cx + Math.cos(sa) * 36, sy = R.cy + Math.sin(sa) * 11;
+  function pkArm(R, j, a){ const r = R.arms[j], d = j * .06, sa = j / R.arms.length * Math.PI * 2 + .3, sx = R.cx + Math.cos(sa) * (R.rx || 36), sy = R.cy + Math.sin(sa) * (R.ry || 11);
     let x = r.fx, y = r.fy, z = 0, up = r.up0;
     if(a > .4 + d && a < 1 + d){ const e = pkE((a - .4 - d) / .6); z = 14 * e; up = Math.max(r.up0, e); }
     else if(a >= 1 + d && a < 1.8 + d){ const e = pkE((a - 1 - d) / .8); x = r.fx + (sx - r.fx) * e; y = r.fy + (sy - r.fy) * e; z = 14 + Math.sin(e * Math.PI) * 6; up = 1; }
@@ -5137,16 +5144,9 @@ const ART = (() => {
   function pkPool(c, level, body, a){ const L = pkLevel(level); if(a <= 0) return L; c.fillStyle = `rgba(${body},${a.toFixed(2)})`; c.beginPath(); c.ellipse(200, L.y, L.rx, L.ry, 0, 0, Math.PI * 2); c.fill(); return L; }
   // a spot on a pool's surface (u, v from -1 to 1)
   const pkOnPool = (L, u, v) => [200 + u * L.rx * .92, L.y + v * L.ry * .8 * Math.sqrt(Math.max(0, 1 - u * u))];
-  // in the pit: a thick, pitch-black miasma oozing up from the very bottom and filling it, heavy and slow like oil, with a
-  // violet sheen along its far edge, rolls on its surface and slow glossy bubbles
-  function pkGloomPit(c, t, Z){ const [rise] = pkGloomK(Z, t); if(rise <= 0) return; const L = pkPool(c, .97 * rise, '3,2,6', .97 * Math.min(1, rise * 5));
-    c.globalCompositeOperation = 'lighter'; glow(c, 200, L.y - L.ry * .7, L.rx * .8, '130,60,210', .55 * rise); c.globalCompositeOperation = 'source-over';
-    c.strokeStyle = `rgba(160,130,220,${(.5 * rise).toFixed(2)})`; c.lineWidth = 1; c.beginPath(); c.ellipse(200, L.y, L.rx * .96, L.ry * .9, 0, Math.PI * 1.12, Math.PI * 1.88); c.stroke();
-    for(let i = 0, n = Math.round(14 * K); i < n; i++){ const u = ((hash(i, 42) - .5) * 2 + Math.sin(t * .25 + i) * .08), v = (hash(42, i) - .5) * 1.6, [x, y] = pkOnPool(L, Math.max(-1, Math.min(1, u)), v), w = (6 + hash(i, 41) * 8) * L.rx / (96 * K), a = rise * (.6 + .4 * Math.sin(t * .8 + i * 1.3));
-      softBlob(c, x, y, w, 2.2, '6,4,12', .9 * a); c.strokeStyle = `rgba(175,150,225,${(.45 * a).toFixed(2)})`; c.lineWidth = .8; c.beginPath(); c.ellipse(x - 1, y, w * .5, 1.6, 0, Math.PI * 1.18, Math.PI * 1.62); c.stroke(); }
-    for(let i = 0; i < 5; i++){ const per = 1.6 + hash(i, 49) * .8, q = (t + i * .53) / per, p = q % 1, [bx, by] = pkOnPool(L, (hash(i, Math.floor(q)) - .5) * 1.6, (hash(Math.floor(q), i) - .5) * 1.2), br = 1 + p * 2.4;   // slow glossy bubbles
-      if(p < .85){ c.fillStyle = `rgba(8,5,14,${(.95 * rise).toFixed(2)})`; disc(c, bx, by - br * .5, br, br * .8); R6(c, bx - br * .4, by - br * 1.05, 1, 1, `rgba(190,175,220,${(.6 * rise).toFixed(2)})`); }
-      else { c.fillStyle = `rgba(120,105,160,${(.5 * rise).toFixed(2)})`; ring(c, bx, by, br + (p - .85) * 16, (br + (p - .85) * 16) * .3, 12); } } }
+  // in the pit: a thick miasma oozing up from the very bottom and filling it, flat pitch black (no sheen, no highlights,
+  // no bubbles): it swallows the light
+  function pkGloomPit(c, t, Z){ const [rise] = pkGloomK(Z, t); if(rise <= 0) return; pkPool(c, .97 * rise, '0,0,0', Math.min(1, rise * 5)); }
   // Water: rain falls into the pit and fills it from the bottom, rippling where the drops land; then it drains away down the pit
   const pkRainK = (Z, t) => { const R = pkFx(Z).rain; if(!R) return null; const a = t - R.at; return {a, rain: pkE((a - .4) / .6) * (1 - pkE((a - 4.4) / .8)), level: .9 * pkE((a - 1.2) / 3.4) * (1 - pkE((a - 6.2) / 2.4)), fade: 1 - pkE((a - 8.2) / .6)}; };
   function pkRainPit(c, t, Z){ const Q = pkRainK(Z, t); if(!Q || Q.fade <= 0 || Q.a < 1.2) return; const L = pkPool(c, Q.level, '40,92,170', .88 * Q.fade);
@@ -5184,14 +5184,13 @@ const ART = (() => {
       if(q){ R6(c, x, y, 1, 1, `rgba(170,210,255,${(.5 * al).toFixed(2)})`); continue; } glow(c, x, y, 10, '150,200,255', .7 * al); c.fillStyle = `rgba(235,245,255,${al.toFixed(2)})`; disc(c, x, y, 1.6, 2); R6(c, x, y - 3, 1, 2, `rgba(235,245,255,${(.7 * al).toFixed(2)})`); } }); }
   // on the ground round the pit (under everyone): the miasma brims at the rim and slumps over it in short, heavy tongues that sag back
   function pkGloomRim(c, t, Z){ const [rise, out] = pkGloomK(Z, t); if(rise <= 0) return;
-    c.save(); c.strokeStyle = `rgba(3,2,6,${(.9 * rise).toFixed(2)})`; c.lineWidth = 1 + 2.2 * rise; c.beginPath(); c.ellipse(200, 136, 96 * K + .5, 20.5, 0, 0, Math.PI * 2); c.stroke(); c.restore();
+    c.save(); c.strokeStyle = `rgba(0,0,0,${rise.toFixed(2)})`; c.lineWidth = 1 + 2.2 * rise; c.beginPath(); c.ellipse(200, 136, 96 * K + .5, 20.5, 0, 0, Math.PI * 2); c.stroke(); c.restore();
     if(out <= 0) return;
     for(let i = 0, n = Math.round(26 * K); i < n; i++){ const g = i / n * Math.PI * 2 + hash(i, 43) * .15, [rx, ry] = pkRim(g); if(Math.sin(g) < 0 && Math.abs(rx - 200) < 14) continue;
       const len = out * (3 + hash(43, i) * 8 + Math.sin(t * .5 + i) * .8), cg = Math.cos(g), sg = Math.sin(g), w = 5 + hash(i, 44) * 5;
       for(let k = 0; k <= 3; k++){ const u = k / 3, x = rx + cg * len * u, y = ry + sg * len * u * .38 + (sg > 0 ? u * 1.2 : 0), ww = w * (1 - u * .45);
-        softBlob(c, x, y, ww * 1.3, 2.6 - u * .6, '4,2,8', .95 * rise); }
-      const tx = rx + cg * len, ty = ry + sg * len * .38 + (sg > 0 ? 1.2 : 0); c.fillStyle = `rgba(4,2,8,${(.95 * out).toFixed(2)})`; disc(c, tx, ty, w * .45, 1.6);   // its round, heavy tip
-      R6(c, tx - w * .25, ty - 1.5, Math.max(1, w * .4), 1, `rgba(160,145,200,${(.35 * out).toFixed(2)})`); } }
+        softBlob(c, x, y, ww * 1.3, 2.6 - u * .6, '0,0,0', rise); }
+      const tx = rx + cg * len, ty = ry + sg * len * .38 + (sg > 0 ? 1.2 : 0); c.fillStyle = `rgba(0,0,0,${out.toFixed(2)})`; disc(c, tx, ty, w * .45, 1.6); } }   // its round, heavy tip
   // in the pit, over its mist: the Psychic type's pink rings sinking down the wall, and pink motes rising out of the dark
   function pkPitIn(c, t, Z){ const P = pkFx(Z).depths; if(!P) return; const a = t - P.at, RX = 96 * K, D = PIT.D;
     const fill = Math.min(1, Math.max(0, a - .4) / .6) * Math.max(0, Math.min(1, (4.8 - a) / .8)), v0 = pitVoid();
@@ -5274,7 +5273,7 @@ const ART = (() => {
   function pkActLights(t, Z){ const fx = pkFx(Z), out = [];
     if(fx.storm){ const T = fx.storm, a = t - T.at; if(a > .3 && t < T.hits[T.hits.length - 1][0]){ const [ax, ay] = pkHead(T.m); out.push([ax, ay, 26, '255,220,60', .3]); } }
     if(fx.frost){ const F = fx.frost, a = t - F.at; if(a > 0 && a < 2){ const o = mouthOf(F.m, F.sx); out.push([o.x, o.y, 22, '200,240,255', .3]); } }
-    if(fx.gloom){ const a = t - fx.gloom.at, k = Math.min(1, a / .4) * Math.max(0, Math.min(1, (7 - a) / .6)); if(k > 0){ const [ax, ay] = pkHead(fx.gloom.m); out.push([ax, ay, 14, '255,40,70', .4 * k]); } }
+    if(fx.flies){ const a = t - fx.flies.at, k = Math.min(1, Math.max(0, a - .5) / 1.5) * Math.max(0, Math.min(1, (7.5 - a) / 1.5)); if(k > 0) out.push([200, 140, 70 * K, '190,255,120', .3 * k]); }
     if(fx.depths){ const a = t - fx.depths.at, k = Math.min(1, Math.max(0, a - .4) / .5) * Math.max(0, Math.min(1, (5 - a) / .8)); if(k > 0) out.push([200, 146, 60 * K, '255,120,180', .3 * k]); }
     { const k = pkPinkK(Z, t); if(k > 0) out.push([200, 130, 80 * K, '255,200,230', .3 * k]); }
     if(fx.vines){ const a = t - fx.vines.at; if(a > .2 && a < 4.4){ const [ax, ay] = pkHead(fx.vines.m); out.push([ax, ay, 16, '150,240,120', .35]); } }
@@ -5303,11 +5302,10 @@ const ART = (() => {
     if(fx.edge){ const E = fx.edge, e = t - E.at - .45; if(e > 0 && e < .6){ const x = E.m.x * 1.5, y = E.m.y * 1.5, k = 1 - e / .6; c.fillStyle = `rgba(200,192,226,${(.7 * k).toFixed(2)})`; ring(c, x, y, 4 + e * 40, 1.5 + e * 12, 28); softBlob(c, x, y, 16, 4, '160,152,188', .5 * k); } }
     if(fx.depths){ const P = fx.depths, a = t - P.at, [ax, ay] = pkHead(P.m); if(a > 0 && a < 4.5){ const k = Math.min(1, a / .3) * Math.min(1, (4.5 - a) / .3); softBlob(c, ax, ay, 14, 12, '249,85,135', .35 * k); glow(c, ax, ay, 6, '255,200,225', .6 * k); }
       const e = a - .2; if(e > 0 && e < .6){ c.fillStyle = `rgba(255,190,220,${(.8 * (1 - e / .6)).toFixed(2)})`; ring(c, ax, ay, 4 + e * 30, 3 + e * 20, 28); } }
-    if(fx.gloom){ const G = fx.gloom, a = t - G.at, [rise] = pkGloomK(Z, t), [ax, ay] = pkHead(G.m), k = Math.min(1, a / .4) * Math.max(0, Math.min(1, (7 - a) / .6));
+    if(fx.gloom){ const [rise] = pkGloomK(Z, t);
       if(rise > 0){ c.fillStyle = `rgba(8,4,18,${(.14 * rise).toFixed(3)})`; c.fillRect(-700, -300, 1800, 700);
         for(let i = 0, n = Math.round(8 * K); i < n; i++){ const p = (t * (.12 + hash(i, 45) * .06) + hash(45, i)) % 1, x = 200 + (hash(i, 46) - .5) * 150 * K + Math.sin(t + i * 2) * 4, y = 130 - p * 18, al = rise * Math.sin(p * Math.PI);
-          softBlob(c, x, y, 7 + p * 8, 2.5 + p * 3, '6,3,12', .5 * al); } }
-      if(k > 0){ softBlob(c, ax, ay, 12, 10, '30,6,40', .4 * k); [-2, 2].forEach(dx => { glow(c, ax + dx, ay, 4, '255,40,70', .8 * k); R6(c, ax + dx, ay, 1, 1, `rgba(255,190,200,${k.toFixed(2)})`); }); } }
+          softBlob(c, x, y, 7 + p * 8, 2.5 + p * 3, '0,0,0', .5 * al); } } }
     if(fx.kindle){ const R = fx.kindle, e = t - R.at - .9; if(e > 0 && e < .3){ const u = e / .3, x0 = R.a[0], y0 = R.a[1] - 22, x1 = R.b[0], y1 = R.b[1] - 22, at = v => [x0 + (x1 - x0) * v, y0 + (y1 - y0) * v - Math.sin(v * Math.PI) * R.arc], [x, y] = at(u);
       for(let k = 1; k < 5; k++){ const [xx, yy] = at(Math.max(0, u - k * .06)); R6(c, xx, yy, 1, 1, `rgba(255,200,120,${(.8 - k * .15).toFixed(2)})`); }
       softBlob(c, x, y, 4, 4, '255,170,60', .9); glow(c, x, y, 14, '255,140,50', .6); } } }
@@ -5513,6 +5511,31 @@ function pkRimGo(S, m){ const st = {m, stage: 'go'}, spots = [];
     if(!(far && Math.abs(x - 200) < 22) && S.okPx(x, y)) spots.push([x, y]); }
   for(const [x, y] of spots.sort((a, b) => Math.hypot(a[0] - m.x * 1.5, a[1] - m.y * 1.5) - Math.hypot(b[0] - m.x * 1.5, b[1] - m.y * 1.5))) if(goPx(m, x, y, st)) return st;
   return null; }
+// a Peak activity done in the middle of the pit, on the island dais (where the Dragon roars): p of the time (3 in 4) it
+// walks over the causeway onto the dais (via the back rim; one coming up a stairway goes to S.ways first) and does its
+// activity there, otherwise it goes to its own spot on the rim. pkMid(A) wraps an activity so: it follows the legs of the
+// walk out, then afterwards walks back off the dais to the back rim (calling A's stop as it sets off)
+function pkMidGo(S, m, p = .75){ if(Math.random() >= p) return null;
+  const tail = [S.via, S.crag], go = legs => { const st = {m, stage: 'go', mid: true, legs: legs.slice(1).map(q => [q[0], q[1]])}; return goPx(m, legs[0][0], legs[0][1], st) ? st : null; };
+  let st = go(tail); if(st) return st;
+  const up = w => [w, [w[0], S.via[1]]];   // from a stairway top, up onto the clear back path first (braziers stand beside it)
+  for(const w of S.ways) if((st = go([...up(w), ...tail]))) return st;
+  // one on the front of the rim can't see either: it walks round the rim (in steps short enough to stay clear of the
+  // pit) to the nearer side and up that stairway
+  const RX = 96 * K + 14, RY = 29, X = m.x * 1.5, Y = m.y * 1.5, a0 = Math.atan2((Y - 136) / RY, (X - 200) / RX);
+  for(const w of [...S.ways].sort((u, v) => Math.abs(u[0] - X) - Math.abs(v[0] - X))){ const a1 = w[0] < 200 ? Math.PI : 0, n = Math.max(1, Math.ceil(Math.abs(a1 - a0) / (Math.PI / 6))), pts = [];
+    for(let i = 1; i <= n; i++){ const g = a0 + (a1 - a0) * i / n; pts.push([200 + Math.cos(g) * RX, 136 + Math.sin(g) * RY]); }
+    if(pts.every(([x, y]) => S.okPx(x, y)) && (st = go([...pts, ...up(w), ...tail]))) return st; }
+  return null; }
+function pkMid(A, p = .75){ return {...A,
+  start(S, m, t){ return pkMidGo(S, m, p) || A.start.call(this, S, m, t); },
+  step(S, st, t){ const m = st.m;
+    if(st.stage === 'home') return !parkedAt(m);
+    if(st.legs && st.legs.length && st.stage === 'go'){ if(!parkedAt(m)) return true; return goPx(m, ...st.legs.shift(), st); }
+    if(A.step.call(this, S, st, t) !== false) return true;
+    if(!st.mid) return false;
+    if(A.stop) A.stop.call(this, S, st, t); st.stopped = true; st.stage = 'home'; return goPx(m, S.via[0], S.via[1], st); },
+  stop(S, st, t){ if(!st.stopped && A.stop) A.stop.call(this, S, st, t); }}; }
 const pkShake = (amp, ms) => { if(MOTION_ON && sceneCanvas.animate) sceneCanvas.animate([{transform: `translate(${amp}px,${amp / 2}px)`}, {transform: `translate(${-amp}px,${-amp / 2}px)`}, {transform: `translate(${amp / 2}px,0)`}, {transform: 'none'}], {duration: ms}); };
 const actWho = (A, m) => A.who ? A.who(m) : hasType(m, A.type);
 function runActs(S, t){
@@ -5637,7 +5660,7 @@ const CV_RAINBOW = ['255,90,90', '255,170,70', '255,240,110', '110,255,140', '90
 const ACT = {
   // Dragon (Cave): taps at a crystal; chips fly, it flares and the others flare after it in a ripple,
   // dust falls from the roof, and two glowing shards drop to the floor
-  caveMine: {id: 'caveMine', who: m => hasType(m, 'Dragon') || hasType(m, 'Steel'),
+  caveMine: {id: 'caveMine', who: m => hasType(m, 'Dragon') || hasType(m, 'Steel') || hasType(m, 'Normal'),
     start(S, m, t){ for(const i of S.crystals.map((c, i) => i).sort(() => Math.random() - .5)){ const [cx, cy] = S.crystals[i], sx = Math.random() < .5 ? 1 : -1, st = {m, i, sx, stage: 'go'}; if(goPx(m, cx + sx * 18, cy + 1, st)) return st; } return null; },
     step(S, st, t){ const m = st.m, [cx, cy] = S.crystals[st.i];
       if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'tap'; st.at = t; st.beat = -1; faceX(m, cx / 1.5); holdAct(m, animOf(m, ['Strike', 'Attack'])); return true; }
@@ -5982,9 +6005,10 @@ const ACT = {
     stop(S){ S.snuff = null; }},
   // Dragon: climbs onto the summit and roars; shockwaves ring out and everyone jumps
   roar: {id: 'roar', type: 'Dragon',
-    start(S, m, t){ const st = {m, stage: 'via'}; if(goPx(m, S.via[0], S.via[1], st)) return st; for(const [x, y] of S.ways) if(goPx(m, x, y, st)){ st.stage = 'way'; return st; } return null; },
+    start(S, m, t){ const st = pkMidGo(S, m, 1); if(st) st.stage = 'legs'; return st; },   // the same way onto the dais as the others' centre trips
     step(S, st, t){ const m = st.m;
       if(st.stage === 'roar'){ if(t - st.at > 1.6){ st.stage = 'back'; return goPx(m, S.via[0], S.via[1], st); } return true; }
+      if(st.stage === 'legs'){ if(!parkedAt(m)) return true; const nx = st.legs.shift(); if(!st.legs.length) st.stage = 'crag'; return goPx(m, nx[0], nx[1], st); }
       if(!parkedAt(m)) return true;
       if(st.stage === 'way'){ st.stage = 'via'; return goPx(m, S.via[0], S.via[1], st); }
       if(st.stage === 'via'){ st.stage = 'crag'; return goPx(m, S.crag[0], S.crag[1], st); }
@@ -5994,10 +6018,12 @@ const ACT = {
   // Electric (Peak): calls the storm; the sky darkens, lightning strikes each spire beacon and then the dragon pillar's orb,
   // and the last flash lights the pit far deeper than you can normally see. The ground shakes and everyone jumps
   pkStorm: {id: 'pkStorm', type: 'Electric',
-    start(S, m, t){ const hits = ART.pkFires().beacons.map(([x, y], i) => [x, y, i]).filter(([x]) => x > 6 - OX && x < 394 + OX).slice(0, 4).map(([x, y, i], k) => [t + 1.6 + k * .35, x, y - 4, false, i]);
-      hits.push([t + 1.75 + hits.length * .35, 204, 48, true, -1]); ART.pkLit(); const st = {m, end: hits[hits.length - 1][0] + 2.6}; m.task = st; faceX(m, 200 / 1.5); holdAct(m, animOf(m, ['Charge', 'Shoot', 'Attack']));
-      S.pk.storm = {at: t, m, hits}; return st; },
-    step(S, st, t){ const T = S.pk.storm; if(!T) return false; if(!st.shook && t >= T.hits[T.hits.length - 1][0]){ st.shook = true; pkShake(3, 500); } return t < st.end; },
+    start(S, m, t){ const st = {m}; m.task = st; this.begin(S, st, t); return st; },
+    begin(S, st, t){ const m = st.m, hits = ART.pkFires().beacons.map(([x, y], i) => [x, y, i]).filter(([x]) => x > 6 - OX && x < 394 + OX).slice(0, 4).map(([x, y, i], k) => [t + 1.6 + k * .35, x, y - 4, false, i]);
+      hits.push([t + 1.75 + hits.length * .35, 204, 48, true, -1]); ART.pkLit(); st.stage = 'storm'; st.end = hits[hits.length - 1][0] + 2.6; faceX(m, 200 / 1.5); holdAct(m, animOf(m, ['Charge', 'Shoot', 'Attack']));
+      S.pk.storm = {at: t, m, hits}; },
+    step(S, st, t){ if(st.stage === 'go'){ if(parkedAt(st.m)) this.begin(S, st, t); return true; }   // (on the dais: pkMid walked it there)
+      const T = S.pk.storm; if(!T) return false; if(!st.shook && t >= T.hits[T.hits.length - 1][0]){ st.shook = true; pkShake(3, 500); } return t < st.end; },
     stop(S){ S.pk.storm = null; }},
   // Ice (Peak): walks to the near rim and breathes an icy wind over the pit; frost creeps all the way round the rim and
   // down the walls, then shatters into ice dust
@@ -6012,8 +6038,9 @@ const ACT = {
       return t - st.at < 7; },
     stop(S){ S.pk.frost = null; }},
   // Steel (Peak): the spears and shields lying round the battlefield lift into the air, fly to it and land upright
-  // in a ring round it with a clang. They stay standing there until another Steel type moves them again (or the scene
-  // changes); after 30 s they clatter back to where they lay
+  // in a ring round it with a clang. On the dais in the middle of the pit (3 times in 4) the ring is small and they
+  // clatter back to where they lay 3 s after it's done; elsewhere they stay standing until another Steel type moves them
+  // again (or the scene changes), and after 30 s they clatter back
   pkRally: {id: 'pkRally', type: 'Steel',
     start(S, m, t){ const st = {m, stage: 'go'}, room = (x, y) => [0, 1, 2, 3, 4, 5].every(j => { const g = j / 6 * Math.PI * 2 + .3; return S.okPx(x + Math.cos(g) * 36, y + Math.sin(g) * 11); });
       for(let k = 0; k < 16; k++){ const x = rand(30 - OX, 370 + OX), y = rand(122, 160); if(S.okPx(x, y) && room(x, y) && goPx(m, x, y, st)) return st; }
@@ -6023,12 +6050,13 @@ const ACT = {
           moved = S.pk.moved || [], near = (L, kind) => L.map(([x, y, l, s], i) => { const o = moved.find(q => q.kind === kind && q.i === i); if(o && t - o.at > ART.PK_ARMS_LAST) return null;   // one clattering home is left be
             const fx = o ? o.x : x, fy = o ? o.y : y; return {kind, i, hx: x, hy: y, fx, fy, up0: o ? 1 : 0, lean: l || 0, short: !!s, d: Math.hypot(fx - cx, fy - cy)}; }).filter(r => r && r.fx > -OX && r.fx < 400 + OX).sort((p, q) => p.d - q.d),
           spr = near(ART.pkSpears(), 'spear'), shd = near(ART.pkShields(), 'shield'), arms = [...spr.slice(0, 6 - Math.min(3, shd.length)), ...shd.slice(0, 3)];
-        if(arms.length < 3) return false; st.stage = 'rally'; st.at = t; holdAct(m, animOf(m, ['Charge', 'Pose', 'Shoot'])); S.pk.rally = {at: t, m, cx, cy, arms: arms.sort(() => Math.random() - .5)};
+        if(arms.length < 3) return false; st.stage = 'rally'; st.at = t; holdAct(m, animOf(m, ['Charge', 'Pose', 'Shoot'])); S.pk.rally = {at: t, m, cx, cy, mid: !!st.mid, rx: st.mid ? 20 : 36, ry: st.mid ? 5 : 11, arms: arms.sort(() => Math.random() - .5)};
         S.pk.moved = moved.filter(o => !arms.some(r => r.kind === o.kind && r.i === o.i)); return true; }
       if(!st.clang && t - st.at > 2){ st.clang = true; pkShake(1.5, 200); }
       return t - st.at < 2.8; },
-    // the arms stay where they landed (cut short, they're set down in the ring all the same)
-    stop(S, st, t){ const R = S.pk.rally; if(R) S.pk.moved = [...(S.pk.moved || []), ...R.arms.map((r, j) => { const s = ART.pkArm(R, j, 99); return {kind: r.kind, i: r.i, hx: r.hx, hy: r.hy, lean: r.lean, short: r.short, x: s.sx, y: s.sy, at: t}; })]; S.pk.rally = null; }},
+    // the arms stay where they landed (cut short, they're set down in the ring all the same); rallied to the dais in the
+    // middle of the pit, they clatter back to where they lay 3 s later
+    stop(S, st, t){ const R = S.pk.rally; if(R) S.pk.moved = [...(S.pk.moved || []), ...R.arms.map((r, j) => { const s = ART.pkArm(R, j, 99); return {kind: r.kind, i: r.i, hx: r.hx, hy: r.hy, lean: r.lean, short: r.short, x: s.sx, y: s.sy, at: R.mid ? t + 3 - ART.PK_ARMS_LAST : t}; })]; S.pk.rally = null; }},
   // Rock (Peak): stamps on the far rim and jagged stones burst up all round the back of the pit; then they crack
   // and crumble, and the pieces fall away into the dark
   pkEdge: {id: 'pkEdge', type: 'Rock',
@@ -6054,8 +6082,8 @@ const ACT = {
       if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'glow'; st.at = t; faceX(m, 200 / 1.5); holdAct(m, animOf(m, ['Charge', 'Shoot', 'Pose'])); S.pk.depths = {at: t, m}; return true; }
       return t - st.at < 5.2; },
     stop(S){ S.pk.depths = null; }},
-  // Dark (Peak): stands at the rim (the nearest part it can reach), its eyes glow red, and a pitch-black miasma oozes up from the
-  // bottom of the pit and fills it, slumps just over the rim and dims the light; then it sinks back into the dark
+  // Dark (Peak): stands on the dais in the middle of the pit (or now and then at the rim), and a flat pitch-black miasma oozes
+  // up from the bottom of the pit and fills it, slumps just over the rim and dims the light; then it sinks back into the dark
   pkGloom: {id: 'pkGloom', type: 'Dark',
     start(S, m, t){ return pkRimGo(S, m); },
     step(S, st, t){ const m = st.m;
@@ -6108,6 +6136,14 @@ const ACT = {
       if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'dust'; st.at = t; faceX(m, 200 / 1.5); holdAct(m, animOf(m, ['Pose', 'Charge', 'Idle'])); S.pk.fairy = {at: t, m}; return true; }
       return t - st.at < 6.4; },
     stop(S){ S.pk.fairy = null; }},
+  // Bug (Peak): stands on the dais in the middle of the pit (at the rim if it can't get there) and calls; lots of glowing
+  // fireflies swarm up from the bottom of the pit, blinking, and fade away as they rise out of it (pkFlies draws them)
+  pkGlow: {id: 'pkGlow', type: 'Bug',
+    start(S, m, t){ return pkRimGo(S, m); },
+    step(S, st, t){ const m = st.m;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'call'; st.at = t; faceX(m, 200 / 1.5); holdAct(m, animOf(m, ['Charge', 'Pose', 'Idle'])); S.pk.flies = {at: t, m}; return true; }
+      if(!st.rest && t - st.at > 4.2){ st.rest = true; holdAct(m, animOf(m, ['Pose', 'Idle'])); }
+      return t - st.at < 6; }},   // (the last fireflies rise and fade after it's done)
   // Bug (Peak): weaves a path of web across the pit beside the causeway from whichever rim it stands on, walks over it
   // to the other rim and stays there; then the web drops into the pit and is gone
   pkWeb: {id: 'pkWeb', type: 'Bug',
@@ -6313,29 +6349,28 @@ const ACT = {
         for(let j = 0; j < 26; j++){ const p = (t * 2.6 + ART.hash(j, 1)) % 1, a = -Math.PI * (.08 + .84 * ART.hash(j, 2)), d = 6 + p * (20 + ART.hash(2, j) * 16), x = sx + Math.cos(a) * d, y = sy - 1 + Math.sin(a) * d * .8 + p * p * 22;
           c.fillStyle = j % 4 === 0 ? `rgba(200,196,184,${(1 - p).toFixed(2)})` : `rgba(255,${j % 2 ? 250 : 220},${j % 2 ? 200 : 90},${(1 - p).toFixed(2)})`; c.fillRect(Math.round(x), Math.round(y), j % 4 === 0 ? 2 : 1, j % 4 === 0 ? 2 : 1); } }
       const e = T - 5.0; if(e > 0 && e < .3) ART.glow(c, sx, sy, 30, '255,255,220', 1 - e / .3); }},
-  // Grass: the scaffolding creaks in the wind; vines climb the poles and wrap the planks, flowers open, and it stops creaking;
-  // the vines stay a while, then the flowers close and the vines shrink back down the poles
+  // Grass: the scaffolding creaks in the wind; vines climb the poles and wrap the planks (no flowers), and it stops creaking.
+  // The Pokémon is free to go once they've grown; the vines stay 20 s, then shrink back down the poles (the Quarry's every
+  // drops the state once they're gone)
   qaBrace: {id: 'qaBrace', type: 'Grass',
     start(S, m, t){ return qaStart(m, 180, 120, t); },
     step(S, st, t){ const m = st.m;
       if(st.stage === 'go') return qaArrive(S, 'qaBrace', st, t, 174, ['Charge', 'Shoot', 'Pose']);
       const T = t - st.T0; if(qaOnce(st, 'hop', T > 5.3)){ holdAct(m, animOf(m, ['Pose', 'Idle'])); hopAll(m, 174, 118, 90); }
-      return T < 14.2; },
-    stop(S){ delete S.qa.qaBrace; },
+      return T < 6.4; },
+    stop(S){ if(S.qa.qaBrace) S.qa.qaBrace.left = true; },
     creak: T => T > 1.2 && T < 2.5,
-    FL: [[161, 96], [189, 88], [161, 74], [189, 70], [168, 79], [182, 93], [176, 79], [164, 93]],
     under(S, c, t, V, T){ const QR = ART.QR, qc = ART.qc;
       if(this.creak(T)){ const o = Math.round(Math.sin(t * 34)); [78, 92].forEach((y, k) => { QR(c, 156 + o * (k ? -1 : 1), y, 38, 2, '#a87848'); QR(c, 156 + o * (k ? -1 : 1), y + 2, 38, 1, '#5a3820'); }); }
-      const g = tSm((T - 2.0) / 3.0) * (1 - tSm((T - 11.6) / 2.4)), a = 1 - tSm((T - 13.4) / .7); if(g <= 0 || a <= 0) return; c.globalAlpha = a;
+      const g = tSm((T - 2.0) / 3.0) * (1 - tSm((T - 25) / 2.4)), a = 1 - tSm((T - 26.8) / .7); if(g <= 0 || a <= 0) return; c.globalAlpha = a;
       [160, 188].forEach((px0, k) => { const top = 104 - 40 * qaCl(g * 1.4); for(let y = 104; y > top; y--){ const x = px0 + .5 + Math.sin(y * .45 + k) * 1.6; c.fillStyle = qc('#3e7a2e'); c.fillRect(Math.round(x), y, 1, 1);
           if(y % 4 === k * 2){ c.fillStyle = qc(y % 8 ? '#5ea040' : '#7ac74c'); c.fillRect(Math.round(x) + (y % 8 ? 1 : -2), y, 2, 1); } } });
       [78, 92].forEach((py, k) => { const u = qaCl((g - .45) / .5); if(u <= 0) return; for(let x = 161; x < 161 + 30 * u; x++){ const y = py + .5 + Math.sin(x * .6 + k * 2) * 1.6; c.fillStyle = qc('#3e7a2e'); c.fillRect(x, Math.round(y), 1, 1);
           if(x % 5 === 0){ c.fillStyle = qc('#6aae48'); c.fillRect(x, Math.round(y) - 1, 2, 1); } } });
-      this.FL.forEach(([x, y], j) => { const f = tSm((T - 4.6 - j * .12) / .4) * (1 - tSm((T - 10.8 - j * .08) / .5)); if(f <= 0) return; const s = Math.round(f * 1.2); c.fillStyle = ['#ffd84a', '#ff9ec4', '#ffffff'][j % 3]; c.fillRect(x - s, y, 2 * s + 1, 1); c.fillRect(x, y - s, 1, 2 * s + 1); c.fillStyle = '#f0a020'; c.fillRect(x, y, 1, 1); });
       c.globalAlpha = 1; },
     over(S, c, t, V, T){ const o = qaFrom(V.m);
       if(this.creak(T)) for(let j = 0; j < 3; j++){ const p = (t * 1.5 + j / 3) % 1; c.fillStyle = `rgba(210,180,140,${(1 - p).toFixed(2)})`; c.fillRect(160 + j * 12, Math.round(81 + p * 20), 1, 1); }
-      if(T > 1.8 && T < 5.2) for(let j = 0; j < 12; j++){ const p = (t * .8 + j / 12) % 1, x = tLerp(o.x, j % 2 ? 160 : 188, p) + Math.sin(t * 4 + j) * 2, y = tLerp(o.y, 70 + (j % 3) * 10, p); c.fillStyle = `rgba(${j % 2 ? '170,240,120' : '255,235,140'},${Math.sin(p * Math.PI).toFixed(2)})`; c.fillRect(Math.round(x), Math.round(y), 1, 1); } }},
+      if(T > 1.8 && T < 5.2) for(let j = 0; j < 12; j++){ const p = (t * .8 + j / 12) % 1, x = tLerp(o.x, j % 2 ? 160 : 188, p) + Math.sin(t * 4 + j) * 2, y = tLerp(o.y, 70 + (j % 3) * 10, p); c.fillStyle = `rgba(${j % 2 ? '170,240,120' : '210,250,160'},${Math.sin(p * Math.PI).toFixed(2)})`; c.fillRect(Math.round(x), Math.round(y), 1, 1); } }},
   // Ice: freezes a crack in the rock face; the ice spreads, then a slab breaks off and crashes down in dust and frost
   qaWedge: {id: 'qaWedge', type: 'Ice',
     start(S, m, t){ return qaStart(m, 94, 136, t); },
@@ -6819,8 +6854,8 @@ Object.assign(ACT, {
     glows(S, T, t, m){ const cast = swEnv(T, 1.3, 1.6, 3, 3.3); return cast > 0 ? [[m.x * 1.5, m.y * 1.5 - 10, 16, '180,230,255', .45 * cast]] : []; },
     over(S, c, T, t){ const X = sp(214), grow = tSm(swSeg(T, 1.4, 3.2)), tip = this.span(S, T)[2]; if(grow > 0 && grow < 1) for(let i = 0; i < 8; i++){ const p = (t * 1.5 + i / 8) % 1; c.fillStyle = `rgba(230,250,255,${(1 - p).toFixed(2)})`; c.fillRect(Math.round(X - 8 + hash2(i, 5) * 16), Math.round(tip - p * 10), 1, 1); } }}),
   // Bug: weaves a path of web across the back channel from whichever bank it stands on, walks it over to the other bank
-  // and stays there; then the web comes apart and its strands scatter away on the water
-  swWeb: swAct({id: 'swWeb', type: 'Bug', go: [276, 121], rgo: [276, 82], at: 1.2, face: 276, len: 10.6, anims: ['Shoot', 'Charge', 'Idle'], bridge: [276, 80, 123, 9],
+  // and is free to wander off at once; behind it the web comes apart and its strands scatter away on the water
+  swWeb: swAct({id: 'swWeb', type: 'Bug', go: [276, 121], rgo: [276, 82], at: 1.2, face: 276, len: 10.6, free: 5, anims: ['Shoot', 'Charge', 'Idle'], bridge: [276, 80, 123, 9],
     path: [[1.2, 276, 121], [3.4, 276, 121], [4.8, 276, 82]], rpath: [[1.2, 276, 82], [3.4, 276, 82], [4.8, 276, 121]], Y0: 120, Y1: 86,
     // the web so far: [top, bottom, growing tip]
     span(S, T){ const g = tSm(swSeg(T, 1.4, 3.2)); return swRev(S) ? [this.Y1, tLerp(this.Y1, this.Y0, g), tLerp(this.Y1, this.Y0, g)] : [tLerp(this.Y0, this.Y1, g), this.Y0, tLerp(this.Y0, this.Y1, g)]; },
@@ -7690,7 +7725,8 @@ const SCENERY = {
       this.wisps = H.map(([hx, hy], i) => { const w = this.wisps[i] || {x: hx, y: hy}; let tx = hx + Math.sin(t * .4 + i * 2) * 30, ty = hy + Math.sin(t * .6 + i) * 8;
         if(this.lure && t - this.lure.at < 4){ const a = i / H.length * Math.PI * 2 + t; tx = this.lure.x + Math.cos(a) * 22; ty = this.lure.y - 14 + Math.sin(a) * 6; }
         if(this.scare && t - this.scare.at < 4){ const dx = w.x - this.scare.x, dy = w.y - this.scare.y, d = Math.hypot(dx, dy) || 1; if(d < 110){ tx = this.scare.x + dx / d * 130; ty = w.y + dy / d * 20; } }
-        const k = Math.min(1, dt * 1.2); return {x: w.x + (tx - w.x) * k, y: Math.max(80, Math.min(170, w.y + (ty - w.y) * k))}; }); },
+        const ov = gvWebWisp(this, i, t); if(ov){ tx = ov.x; ty = ov.y; }   // running along a Bug type's web
+        const k = Math.min(1, dt * (ov && ov.k > .3 ? 9 : 1.2)); return {x: w.x + (tx - w.x) * k, y: Math.max(80, Math.min(170, w.y + (ty - w.y) * k))}; }); },
     anim(c, t){ ART.moon.graveyard(c, gvMoonLift(this, t)); ART.graveFog(c, t, OX, true, gvClear(this, t));
       if(this.snuff){ const [lx, ly] = this.lanterns[this.snuff.i], r = 64 * Math.min(1, (t - this.snuff.at) / .8), g = c.createRadialGradient(lx, ly - 6, 0, lx, ly - 6, r); g.addColorStop(0, 'rgba(4,2,8,.8)'); g.addColorStop(1, 'rgba(4,2,8,0)'); c.fillStyle = g; c.fillRect(lx - r, ly - 6 - r, 2 * r, 2 * r); } },
     items(t){ return [...this.stones.map(([x, y, k], i) => [y, c => gvStone(c, this, x, y, k, i, t)]), ...this.lanterns.map(([x, y], i) => [y, c => ART.graveLantern(c, x, y, i, this)]),
@@ -7703,7 +7739,8 @@ const SCENERY = {
       if(this.snuff){ const [lx, ly] = this.lanterns[this.snuff.i], r = 50 * Math.min(1, (t - this.snuff.at) / .8), g = c.createRadialGradient(lx, ly - 6, 0, lx, ly - 6, r); g.addColorStop(0, 'rgba(4,2,8,.45)'); g.addColorStop(1, 'rgba(4,2,8,0)'); c.fillStyle = g; c.fillRect(lx - r, ly - 6 - r, 2 * r, 2 * r); }   // the fog round it turns black
       this.swirls.forEach(o => { const e = t - o.at; if(e < 0) return; c.fillStyle = `rgba(200,210,225,${(.6 * Math.max(0, 1 - e / 2.5)).toFixed(2)})`; for(let k = 0; k < 3; k++){ const r = 8 + e * 16 + k * 6; ART.ring(c, o.x, o.y - 4, r, r * .3, 28); } });
       const T = this.trail; if(T && t - T.at < 1.2){ const e = t - T.at; for(let k = 0; k <= 8; k++){ const p = k / 8, a = Math.max(0, .5 - e * .42) * (1 - Math.abs(p - e / 1.2)); if(a > 0) wisp(c, T.from[0] + (T.to[0] - T.from[0]) * p, T.from[1] + (T.to[1] - T.from[1]) * p - 14, '170,150,255', a); } }
-      this.wisps.forEach((w, i) => wisp(c, w.x, w.y, '150,210,255', .55 + .25 * Math.sin(t * 3 + i * 1.7)));
+      this.wisps.forEach((w, i) => { const ov = gvWebWisp(this, i, t), g = ov ? ov.k : 0; wisp(c, w.x, w.y, mixRgb('150,210,255', '180,255,140', g), .55 + .25 * Math.sin(t * 3 + i * 1.7) + .2 * g);
+        if(g > .3) for(let q = 1; q < 4; q++) softBlob(c, w.x + Math.sin(t * 9 + q + i) * .6, w.y - 2 - q * 2, 3 - q * .6, 3 - q * .5, '170,255,140', .4 * g); });   // a light green flame on the web
       SCENE.mons.filter(m => m.ready && m.ghost).forEach((m, j) => { for(let i = 0; i < 3; i++){ const a = t * 1.4 + i * 2.1 + j, h = headOf(m); c.globalAlpha = m.alpha ?? 1; wisp(c, h.x + Math.cos(a) * 14, h.y + 6 + Math.sin(a * 1.6) * 6, '120,170,255', .5); c.globalAlpha = 1; } });
       const N = this.snuff; if(N){ const k = Math.min(1, (t - N.at) / .8), h = headOf(N.m), X = N.m.x * 1.5, Y = N.m.y * 1.5 - 10, r = 60 * k + 1, g = c.createRadialGradient(X, Y, 0, X, Y, r);   // a soft pool of darkness
         g.addColorStop(0, `rgba(4,2,10,${(.85 * k).toFixed(2)})`); g.addColorStop(.6, `rgba(4,2,10,${(.7 * k).toFixed(2)})`); g.addColorStop(1, 'rgba(4,2,10,0)'); c.save(); c.translate(X, Y); c.scale(1, .55); c.translate(-X, -Y); c.fillStyle = g; c.fillRect(X - r, Y - r, 2 * r, 2 * r); c.restore();
@@ -7716,7 +7753,9 @@ const SCENERY = {
   // climbs onto the dais and roars, and every fire bursts up.
   peak: planScene({key: 'peak', sky: '#1e2a5a', yMin: 108, yMax: 168, sleep: .08,
     crag: [200, 138], via: [200, 108], get ways(){ return [[sp(60), 112], [sp(340), 112]]; }, get blocks(){ return ART.pkBlocks(); }, walk(x, y){ return ART.islandWalk([200, 136, 96 * K, 20], [200, 138, 22, 6], [194, 106, 206, 136])(x, y); },
-    activities: [ACT.roar, ACT.pkStorm, ACT.pkFrost, ACT.pkRally, ACT.pkEdge, ACT.pkDepths, ACT.pkKindle, ACT.pkGloom, ACT.pkVines, ACT.pkFairy, ACT.pkWeb, ACT.pkRain, ACT.pkOoze, ACT.pkHaunt], roar: -99, pk: {},
+    // most happen on the dais in the middle of the pit, 3 times in 4 (pkMid; the Bug's fireflies always if it can get there);
+    // the Fire type's braziers and the Bug type's web crossing stay where they are
+    activities: [ACT.roar, ...[ACT.pkStorm, ACT.pkFrost, ACT.pkRally, ACT.pkEdge, ACT.pkDepths, ACT.pkGloom, ACT.pkVines, ACT.pkFairy, ACT.pkRain, ACT.pkOoze, ACT.pkHaunt].map(A => pkMid(A)), pkMid(ACT.pkGlow, 1), ACT.pkKindle, ACT.pkWeb], roar: -99, pk: {},
     okPx(x, y){ return (x < sp(0) || x > sp(20)) && this.walk(x, y) && !this.blocks.some(([bx, by, rx, ry]) => inE(x, y, bx, by, rx, ry)); },
     clear(){ this.roar = -99; this.pk = {}; },
     anim(c, t){ const push = Math.max(0, 1 - (t - this.roar) / 2), cx = this.crag[0], w = 400 + 2 * OX;   // the sea of clouds below the edge, pushed back by a roar
@@ -7802,6 +7841,7 @@ const SCENERY = {
     clear(){ this.ridges = []; this.Q = qkState(); this.qa = {}; },
     puff(x, y, t, s, col){ this.Q.puffs = [...this.Q.puffs.filter(o => t - o.at < 3), {x, y, at: t, s, col}].slice(-8); },   // a cloud of dust (a tunnel, a rockslide, a thud)
     every(t){ this.ridges = this.ridges.filter(o => t - o.at < 8);
+      const VB = this.qa.qaBrace; if(VB && VB.left && t - VB.T0 > 27.6) delete this.qa.qaBrace;   // the Grass type's vines have shrunk away
       this.Q.mv.forEach((v, i) => { if(!v) return; const [hx, hy, r] = this.boulders[i];
         if(!v.back){ if(t - v.at > 40 && !SCENE.mons.some(q => q.ready && inE(q.x * 1.5, q.y * 1.5, hx, hy, r + 8, 7))) v.back = t; } else if(t - v.back > .8) this.Q.mv[i] = null; }); },
     anim(c, t){ const M = this.M = qaMods(this, t);
@@ -7892,6 +7932,19 @@ const bcSun = () => [330 + SX, 24];
 function bcRoom(S, x, y, rx, ry, top = 0, skip = null){ const pts = [[x, y]]; for(let j = 0; j < 12; j++){ const a = j / 12 * 6.283; pts.push([x + Math.cos(a) * rx, y + Math.sin(a) * ry], [x + Math.cos(a) * rx * .5, y + Math.sin(a) * ry * .5]); }
   return pts.every(([px0, py0]) => py0 < top || S.ok(px0 / 1.5, py0 / 1.5, {})) && !SCENE.mons.some(q => q !== skip && q.ready && Math.abs(q.x * 1.5 - x) < rx + 8 && Math.abs(q.y * 1.5 - y) < ry + 6); }
 const bcTowel = () => [298.5 + SX, 160];
+// ----- helpers for the Volcano's newer type activities (vcPillar and on, after its Ground and Water ones) -----
+// fades in from a0 over f0 s and out from a1 over f1 s
+const vcTri = (a, a0, f0, a1, f1) => tSm((a - a0) / f0) * (1 - tSm((a - a1) / f1));
+// the crater's mouth (canvas px)
+const vcCrater = () => [(70 - SXU) * 1.5, 27];
+// true the first time cond holds (a one-off moment in an activity's step)
+const vcOnce = (st, k, cond) => { st.once = st.once || {}; if(!cond || st.once[k]) return false; return (st.once[k] = true); };
+// holds the latest pose in list ([[from a, anims]]) that a has reached
+const vcPose = (m, st, a, list) => { const i = list.reduce((b, [s], j) => a >= s ? j : b, 0); if(i !== st.pi){ st.pi = i; holdAct(m, animOf(m, list[i][1])); } };
+// a jagged bolt from (ax, ay) to (bx, by) as points, the same each time for a seed; and drawn with a soft glow
+function vcBoltPts(ax, ay, bx, by, seed, n = 8, j = 6){ const P = [[ax, ay]]; for(let i = 1; i < n; i++){ const f = i / n; P.push([ax + (bx - ax) * f + (hash2(seed, i) - .5) * j * 2, ay + (by - ay) * f + (hash2(seed, i + 9) - .5) * j]); } P.push([bx, by]); return P; }
+function vcBolt(c, P, al, core = '255,255,255', outer = '190,160,255'){ c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+  [[4, outer, .35], [2, outer, .8], [1, core, 1]].forEach(([w, col, k]) => { c.strokeStyle = `rgba(${col},${(al * k).toFixed(2)})`; c.lineWidth = w; c.beginPath(); P.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); }); c.restore(); }
 const TACT = {
   // Grass (Forest): plants a seed; a sprout pushes up and grows into a small tree (two at most)
   sapling: {id: 'sapling', type: 'Grass',
@@ -8407,13 +8460,12 @@ const TACT = {
         st.stage = 'roar'; st.at = t; S.tobj.roar = t; cpShake(2, 300); holdAct(m, animOf(m, ['Pose', 'Idle'])); hopAll(m, fx, fy, 70);
         for(let k = 0; k < 30; k++) addFx({col: k % 3 ? '#ffc860' : '#ff7a30', x: fx + rand(-4, 4), y: fy - 12, vx: rand(-40, 40), vy: rand(-130, -50), g: 60, life: rand(1, 1.6), size: k % 4 ? 1 : 2}); return true; }
       return t - st.at < 3; }},
-  // Steel (Camp): looks up and glows, and calls down a shooting star that streaks over the trees; everyone turns to
-  // watch it, then they all hop one after another, each with a sparkle
-  cpStar: {id: 'cpStar', type: 'Steel',
-    start(S, m, t){ const st = {m, at: t}; m.task = st; holdAct(m, animOf(m, ['Charge', 'Shoot', 'Pose', 'Idle'])); const x0 = rand(30 - OX, 220), dx = rand(160, 220); S.tobj.star = {x0, y0: rand(6, 12), dx, dy: rand(14, 20), at: t + .3};
+  // Camp scene activity (anyone, every 18-26 s): a shooting star streaks over the trees; everyone turns to watch it,
+  // then they all hop one after another, each with a sparkle
+  cpStar: {id: 'cpStar', who: () => true, gap: [18, 26],
+    start(S, m, t){ const st = {m, at: t}; m.task = st; holdAct(m, 'Idle'); const x0 = rand(30 - OX, 220), dx = rand(160, 220); S.tobj.star = {x0, y0: rand(6, 12), dx, dy: rand(14, 20), at: t + .3};
       SCENE.mons.forEach(q => { if(q === m || isIdleHere(q)) faceX(q, (x0 + dx * .6) / 1.5); }); return st; },
     step(S, st, t){ const e = t - st.at;
-      if(e < .5 && Math.random() < .5){ const h = headOf(st.m); addFx({col: '#e8f0ff', x: h.x + rand(-6, 6), y: h.y - rand(0, 8), vy: rand(-30, -10), life: .4}); }
       if(e > 1.6 && !st.cheer){ st.cheer = true; SCENE.mons.filter(q => q.ready && !q.z && (q === st.m || isIdleHere(q))).forEach((q, i) => setTimeout(() => { if(!q.ready) return; if(q === st.m || isIdleHere(q)) setAct(q, {kind: 'hop', anim: 'Hop', ms: 900}); const h = headOf(q);
         for(let k = 0; k < 4; k++) addFx({col: k % 2 ? '#fff0b0' : '#ffffff', x: h.x + rand(-4, 4), y: h.y - 6, vx: rand(-14, 14), vy: rand(-24, -8), life: .8}); }, i * 140)); }
       return e < 3.2; },
@@ -8500,6 +8552,212 @@ const TACT = {
       c.fillStyle = heat > .5 ? LAVA_COLS[0] : '#1e1416'; c.beginPath(); c.ellipse(o.x, o.y, 13, 4.5, 0, 0, 7); c.fill(); c.strokeStyle = heat > .3 ? LAVA_COLS[2] : LAVA_COLS[1]; c.lineWidth = .9;
       for(let i = 0; i < 5; i++){ const a = i * 1.3 + o.at; c.beginPath(); c.moveTo(o.x + Math.cos(a) * 3, o.y + Math.sin(a)); c.lineTo(o.x + Math.cos(a) * 11, o.y + Math.sin(a) * 3.6); c.stroke(); } c.globalAlpha = 1; }); },
     over(S, c, t){ (S.tobj.cooled || []).forEach(o => { const e = t - o.at; if(e > 3.5) return; for(let i = 0; i < 5; i++){ const p = (e * .6 + i / 5) % 1; softBlob(c, o.x + (i - 2) * 4 + p * 4, o.y - 3 - p * 26, 4 + p * 9, 3 + p * 7, '236,232,240', .5 * Math.sin(p * Math.PI) * Math.min(1, (3.5 - e) / 1.5)); } }); }},
+  // ----- more Volcano type activities (from the Volcano type mockups). Each walks its Pokémon to a spot (or starts where
+  // it stands) and keeps its state in S.tobj; a = seconds since it began. Some play on after the Pokémon is let go -----
+  // Rock (Volcano): stomps; a glowing crack runs out and a red-hot basalt pillar bursts up out of the ground, then at once
+  // blows apart into chunks that tumble down round the hole, cool to black and fade after about 15 s
+  vcPillar: {id: 'vcPillar', type: 'Rock',
+    start(S, m, t){ const p = spotFor(S, m, 34, (x, y) => [34, 18, 50].every(dx => S.ok((x + dx) / 1.5, (y + 2) / 1.5, {}))); if(!p) return null; const st = {m, stage: 'go', p}; return goPx(m, p.x, p.y, st) ? st : null; },
+    step(S, st, t){ const m = st.m;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'do'; st.at = t; faceX(m, (st.p.x + 34) / 1.5); const X = m.x * 1.5 + 34, Y = m.y * 1.5 + 2;
+        const chunks = Array.from({length: 13}, () => { const dx0 = rand(-4, 4), h0 = rand(4, 34), vx = rand(-75, 75), vy = rand(-85, -30), land = Y + rand(-9, 11), T = (-vy + Math.sqrt(vy * vy + 320 * Math.max(0, land - Y + h0))) / 160; return {dx0, h0, vx, vy, land, T, r: rand(1.4, 3.2)}; });
+        S.tobj.pillar = {x: X, y: Y, sx: m.x * 1.5 + 8, at: t, chunks}; return true; }
+      const a = t - st.at; vcPose(m, st, a, [[0, ['Attack', 'Strike', 'Pose']], [1.6, ['Pose', 'Idle']]]);
+      if(vcOnce(st, 'stomp', a > .25)) pkShake(1, 160);
+      if(vcOnce(st, 'burst', a > 1.3)){ pkShake(2.2, 380); const P = S.tobj.pillar; if(P){ for(let k = 0; k < 18; k++) addFx({col: k % 3 ? LAVA_COLS[2] : LAVA_COLS[3], x: P.x + rand(-5, 5), y: P.y - rand(6, 34), vx: rand(-60, 60), vy: rand(-90, -20), g: 120, life: rand(.5, .9), size: 1}); hopAll(m, P.x, P.y, 60); } }
+      return a < 2.4; },
+    every(S, t){ const P = S.tobj.pillar; if(P && t - P.at > 16.5) S.tobj.pillar = null; },
+    h: a => 36 * tSm((a - .5) / .6),
+    cool: (o, a) => tSm((a - 1.3 - o.T - .4) / 6),
+    at(P, o, e){ return [P.x + o.dx0 + o.vx * e, P.y - o.h0 + o.vy * e + 80 * e * e]; },
+    items(S, t){ const P = S.tobj.pillar; if(!P) return []; const a = t - P.at, h = this.h(a); if(h < .5 || a > 1.3) return [];
+      return [[P.y, c => { const w = 12, x0 = Math.round(P.x - w / 2), top = Math.round(P.y - h);
+        c.fillStyle = '#5a2818'; c.fillRect(x0, top, w, P.y - top); c.fillStyle = '#8c3c1e'; c.fillRect(x0, top, 2, P.y - top); c.fillStyle = '#1e100c'; c.fillRect(x0 + w - 1, top, 1, P.y - top);
+        c.fillStyle = LAVA_COLS[2]; c.fillRect(x0, top - 2, w, 2);
+        for(let k = top + 5; k < P.y - 1; k += 6){ c.fillStyle = 'rgba(255,170,60,.9)'; c.fillRect(x0 + 1, k, w - 2, 1); c.fillRect(x0 + 3 + (k % 3), k - 2, 1, 2); }   // glowing seams
+        if(a > 1.05){ c.strokeStyle = `rgba(255,230,150,${Math.min(1, (a - 1.05) / .25).toFixed(2)})`; c.lineWidth = 1; c.beginPath(); for(let k = 0; k < 4; k++){ const yy = top + 4 + k * 8; c.moveTo(x0, yy + (k % 2) * 2); c.lineTo(x0 + w, yy + 2 - (k % 2) * 2); } c.stroke(); } }]]; },   // cracking
+    under(S, c, t){ const P = S.tobj.pillar; if(!P) return; const a = t - P.at, cr = vcTri(a, .2, .3, 2.5, 1.5), fade = 1 - tSm((a - 14.5) / 1.8);
+      if(cr > 0){ const len = tSm((a - .2) / .35), L = vcBoltPts(P.sx, P.y, P.x - 5, P.y, 3, 7, 3); c.strokeStyle = `rgba(255,140,50,${(.9 * cr).toFixed(2)})`; c.lineWidth = 1; c.beginPath(); L.forEach(([x, y], i) => { if(i / (L.length - 1) <= len) i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke(); ptSoft(c, (P.sx + P.x) / 2, P.y, 22, 4, '255,120,40', .3 * cr); }
+      if(a > .5){ const hot = 1 - tSm((a - 1.5) / 5); c.fillStyle = `rgba(14,8,8,${(.75 * fade).toFixed(2)})`; ART.disc(c, P.x, P.y, 9, 2.4); if(hot > 0) softBlob(c, P.x, P.y, 8, 2.2, '255,120,40', .8 * hot * fade); }
+      // the chunks where they've landed, cooling from red-hot to black
+      P.chunks.forEach(o => { if(a < 1.3 + o.T) return; const [x, y] = this.at(P, o, o.T), k = this.cool(o, a); c.fillStyle = `rgba(${Math.round(tLerp(228, 34, k))},${Math.round(tLerp(69, 24, k))},${Math.round(tLerp(27, 22, k))},${fade.toFixed(2)})`;
+        ART.disc(c, x, y - o.r * .5, o.r, o.r * .7); if(k < .8){ c.fillStyle = `rgba(255,220,98,${((1 - k) * fade).toFixed(2)})`; c.fillRect(Math.round(x - o.r * .4), Math.round(y - o.r * .8), 1, 1); } else { c.fillStyle = `rgba(74,52,44,${fade.toFixed(2)})`; c.fillRect(Math.round(x - o.r * .5), Math.round(y - o.r), 2, 1); } }); },
+    over(S, c, t){ const P = S.tobj.pillar; if(!P) return; const a = t - P.at, e = a - 1.3;
+      if(e > 0 && e < .35){ softBlob(c, P.x, P.y - 18, 26, 24, '255,180,90', .8 * (1 - e / .35)); softBlob(c, P.x, P.y - 18, 10, 10, '255,250,220', 1 - e / .35); }   // the burst
+      if(e > 0) P.chunks.forEach(o => { if(e > o.T) return; const [x, y] = this.at(P, o, e); for(let q = 1; q < 3; q++){ const [tx, ty] = this.at(P, o, Math.max(0, e - q * .04)); c.fillStyle = `rgba(255,120,40,${(.5 - q * .15).toFixed(2)})`; c.fillRect(Math.round(tx), Math.round(ty), 2, 2); }
+        c.fillStyle = LAVA_COLS[1]; ART.disc(c, x, y, o.r, o.r * .8); c.fillStyle = LAVA_COLS[3]; c.fillRect(Math.round(x - o.r * .3), Math.round(y - o.r * .4), 1, 1); });
+      const d = vcTri(a, .5, .3, 1.8, 1.4); if(d > 0) for(let k = 0; k < 4; k++) ptSoft(c, P.x - 12 + k * 8, P.y - 3 - k % 2 * 3, 12, 5, '120,100,90', .35 * d); },
+    glows(S, t){ const P = S.tobj.pillar; if(!P) return []; const a = t - P.at, h = this.h(a), L = [];
+      if(a < 1.6 && h > 1) L.push([P.x, P.y - h / 2, 40, '255,120,40', .5]); if(a > 1.3 && a < 1.8) L.push([P.x, P.y - 18, 80, '255,170,80', .7 * (1 - (a - 1.3) / .5)]);
+      P.chunks.forEach(o => { if(a < 1.3) return; const k = a < 1.3 + o.T ? 0 : this.cool(o, a); if(k < .9){ const [x, y] = this.at(P, o, Math.min(a - 1.3, o.T)); L.push([x, y, 12, '255,120,40', .45 * (1 - k)]); } }); return L; }},
+  // Steel (Volcano): dips into the edge of a lava pool and glows orange, then white-hot; turns and hammers a rock five
+  // times, throwing showers of sparks, then slowly cools back to grey
+  vcForge: {id: 'vcForge', type: 'Steel', STR: [3.0, 3.6, 4.2, 4.8, 5.4],
+    start(S, m, t){ for(let k = 0; k < 16; k++){ const [px, py, rx, ry] = S.pools[Math.floor(Math.random() * S.pools.length)], g = rand(0, Math.PI * 2), x = (px + Math.cos(g) * (rx + 7)) * 1.5, y = (py + Math.sin(g) * (ry + 5)) * 1.5,
+        qx = (px + Math.cos(g) * rx * .85) * 1.5, qy = (py + Math.sin(g) * ry * .85) * 1.5, sd = Math.sign(qx - x) || 1, ax = x - sd * 30, ay = y + 3; if(!S.ok(ax / 1.5, ay / 1.5, {})) continue;
+        const st = {m, stage: 'go', q: [qx, qy], sd, an: [ax, ay]}; if(goPx(m, x, y, st)) return st; } return null; },
+    step(S, st, t){ const m = st.m;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'do'; st.at = t; faceX(m, st.q[0] / 1.5); S.tobj.forge = {m, at: t, q: st.q, an: st.an}; return true; }
+      const a = t - st.at; vcPose(m, st, a, [[0, ['Idle']], [.4, ['Attack', 'Strike', 'Pose']], [2.2, ['Pose', 'Idle']], ...this.STR.flatMap(s => [[s - .2, ['Attack', 'Strike']], [s + .25, ['Pose', 'Idle']]]), [6, ['Idle']]]);
+      if(vcOnce(st, 'dip', a > .5)) for(let k = 0; k < 12; k++) addFx({col: k % 2 ? LAVA_COLS[3] : LAVA_COLS[2], x: st.q[0], y: st.q[1], vx: rand(-30, 30), vy: rand(-70, -30), g: 140, life: .6, size: 1});
+      if(vcOnce(st, 'turn', a > 2.4)) faceX(m, st.an[0] / 1.5);
+      this.STR.forEach((s, i) => { if(vcOnce(st, 'hit' + i, a > s)){ pkShake(.8, 120); for(let k = 0; k < 20; k++) addFx({col: ['#fff5c8', LAVA_COLS[3], LAVA_COLS[2]][k % 3], x: st.an[0], y: st.an[1] - 7, vx: rand(-75, 75), vy: rand(-100, -20), g: 170, life: rand(.4, .7), size: 1}); } });
+      return a < 6.2; },
+    every(S, t){ const F = S.tobj.forge; if(F && t - F.at > 9.6) S.tobj.forge = null; },
+    heat: a => tSm((a - .6) / 1.4) * (1 - tSm((a - 6) / 3)),
+    items(S, t){ const F = S.tobj.forge; if(!F) return []; const a = t - F.at, [x, y] = F.an, al = Math.min(1, a / .4) * (1 - tSm((a - 8.4) / 1));
+      return [[y, c => { c.globalAlpha = al; c.fillStyle = '#1a1110'; ART.disc(c, x, y - 2, 8, 4); c.fillStyle = '#2e201c'; ART.disc(c, x, y - 4, 7, 2.5); c.fillStyle = '#5e4234'; c.fillRect(x - 5, y - 7, 10, 1); c.fillStyle = '#4a3228'; c.fillRect(x - 6, y - 6, 12, 1);
+        const last = this.STR.filter(s => a > s).pop(); if(last != null){ const k = Math.max(0, 1 - (a - last) / 1.2); c.fillStyle = `rgba(255,170,70,${k.toFixed(2)})`; ART.disc(c, x, y - 5, 3, 1); } c.globalAlpha = 1; }]]; },
+    over(S, c, t){ const F = S.tobj.forge; if(!F) return; const a = t - F.at;
+      this.STR.forEach(s => { const e = a - s; if(e > 0 && e < .25){ c.fillStyle = `rgba(255,230,160,${(1 - e / .25).toFixed(2)})`; ART.ring(c, F.an[0], F.an[1] - 6, 4 + e * 40, 1.5 + e * 12, 24); } });
+      const ht = this.heat(a); if(ht <= 0 || !F.m.ready) return; const m = F.m, h = tallOf(m), x = m.x * 1.5, cy = m.y * 1.5 - h * .45;
+      const col = ht > .7 ? mixRgb('255,150,60', '255,240,210', (ht - .7) / .3) : '255,120,40';
+      c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(x, cy, 0, x, cy, h * .7); g.addColorStop(0, `rgba(${col},${(.32 * ht).toFixed(2)})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.fillRect(x - h, cy - h, h * 2, h * 2); c.restore();
+      for(let i = 0; i < 6; i++){ const q = (a * 1.2 + i / 6) % 1; c.fillStyle = `rgba(255,220,180,${(.4 * ht * (1 - q)).toFixed(2)})`; c.fillRect(Math.round(x - 8 + hash2(i, 7) * 16 + Math.sin(q * 9 + i) * 1.5), Math.round(cy - h * .3 - q * 16), 1, 1); } },   // heat shimmer
+    glows(S, t){ const F = S.tobj.forge; if(!F) return []; const a = t - F.at, ht = this.heat(a), L = ht > 0 && F.m.ready ? [[F.m.x * 1.5, F.m.y * 1.5 - 12, 34, '255,140,60', .35 * ht]] : [];
+      this.STR.forEach(s => { const e = a - s; if(e > 0 && e < .4) L.push([F.an[0], F.an[1] - 6, 50, '255,200,120', .7 * (1 - e / .4)]); }); return L; }},
+  // Electric (Volcano): charges up where it stands and fires a bolt into the ash plume over the crater, which thickens and
+  // fills with forked lightning; each strike flashes the sky purple
+  vcStorm: {id: 'vcStorm', type: 'Electric', BOLTS: [1.6, 2.0, 2.3, 3.0, 3.3, 4.1, 4.5, 5.2],
+    start(S, m, t){ const st = {m, at: t}; m.task = st; faceX(m, vcCrater()[0] / 1.5); S.tobj.storm = {m, at: t, seed: Math.floor(rand(0, 1000))}; return st; },
+    step(S, st, t){ const a = t - st.at; vcPose(st.m, st, a, [[0, ['Idle']], [.2, ['Charge', 'Pose']], [1.4, ['Shoot', 'Attack', 'Pose']], [2.2, ['Pose', 'Idle']]]); return a < 5.8; },
+    stop(S){ S.tobj.storm = null; },
+    over(S, c, t){ const T = S.tobj.storm; if(!T || !T.m.ready) return; const a = t - T.at, [VX] = vcCrater(), m = T.m, h = tallOf(m), mx = m.x * 1.5, my = m.y * 1.5, cy = my - h * .45, pl = vcTri(a, .4, 1.2, 5.4, .4);
+      if(pl > 0) for(let i = 0; i < 9; i++){ const x = VX - 2 + (i % 3) * 16 + Math.sin(t * .4 + i) * 4 + i * 2, y = 14 - Math.floor(i / 3) * 12 + Math.sin(t * .3 + i * 2) * 2; ptSoft(c, x, y, 22, 12, '34,20,24', .6 * pl); }   // the plume thickens
+      const ch = vcTri(a, .2, .3, 1.6, .3) + vcTri(a, 2.2, .1, 5.4, .4) * .5; if(ch > 0){ const f = Math.floor(a * 14);   // sparks crackle round it
+        for(let k = 0; k < 3; k++){ const g = hash2(f, k) * Math.PI * 2, r = h * .45, x = mx + Math.cos(g) * r, y = cy + Math.sin(g) * r * .8; if(hash2(f, k + 5) < ch) vcBolt(c, vcBoltPts(x, y, x + (hash2(f, k + 3) - .5) * 10, y + (hash2(f, k + 4) - .5) * 10, f + k, 3, 3), .9, '255,255,230', '255,230,90'); } }
+      if(a > 1.45 && a < 1.7) vcBolt(c, vcBoltPts(mx, my - h, VX + 25, 18, T.seed, 10, 10), 1 - (a - 1.45) / .25, '255,255,240', '255,230,90');   // the release, up into the plume
+      let fl = 0;
+      this.BOLTS.forEach((b, i) => { const e = a - b; if(e < 0 || e > .22) return; const k = 1 - e / .22, sd = T.seed + i * 7; fl = Math.max(fl, k);
+        const sx = VX - 15 + hash2(sd, 1) * 60, ex = sx + (hash2(sd, 3) - .5) * 70, ey = 30 + hash2(sd, 4) * 20, P = vcBoltPts(sx, -OY, ex, ey, sd, 9, 9), q = P[4];
+        vcBolt(c, P, k); vcBolt(c, vcBoltPts(q[0], q[1], q[0] + (hash2(sd, 5) - .5) * 30, q[1] + 8 + hash2(sd, 6) * 8, sd + 2, 4, 5), k * .8); });
+      if(fl > 0) fillAll(c, `rgba(170,140,255,${(.16 * fl).toFixed(3)})`); },
+    glows(S, t){ const T = S.tobj.storm; if(!T || !T.m.ready) return []; const a = t - T.at, [VX] = vcCrater(), L = [[T.m.x * 1.5, T.m.y * 1.5 - 12, 30, '255,230,90', .4 * vcTri(a, .2, .3, 1.7, .3)]];
+      this.BOLTS.forEach((b, i) => { const e = a - b; if(e >= 0 && e < .3) L.push([VX + 5 + hash2(T.seed + i * 7, 1) * 40, 14, 110, '190,160,255', .7 * (1 - e / .3)]); }); return L; }},
+  // Psychic (Volcano): the cone erupts and it catches three lava bombs in pink rings, holds them in the air, then sets them
+  // down gently on the ground round it, where they cool to rock and fade a while later
+  vcCatch: {id: 'vcCatch', type: 'Psychic',
+    start(S, m, t){ const X = m.x * 1.5, Y = m.y * 1.5, land = [[-30, 6], [32, 8], [4, 14], [-18, 12], [22, -4]].map(([dx, dy]) => [X + dx, Math.min(170, Y + dy)]).filter(([x, y]) => S.ok(x / 1.5, y / 1.5, {})).slice(0, 3);
+      if(land.length < 3) return null; const st = {m, at: t}; m.task = st; faceX(m, vcCrater()[0] / 1.5);
+      S.tobj.caught = {m, at: t, B: [[-34, -60], [0, -72], [34, -58]].map(([dx, dy], i) => ({hx: X + dx, hy: Math.max(8, Y + dy), lx: land[i][0], ly: land[i][1]}))}; return st; },
+    step(S, st, t){ const a = t - st.at; vcPose(st.m, st, a, [[0, ['Idle']], [1.0, ['Charge', 'Pose', 'Idle']], [5.8, ['Pose', 'Idle']]]);
+      if(vcOnce(st, 'erupt', a > .35)){ S.eruptNow(t); S.nextErupt = Math.max(S.nextErupt, t + 12); } return a < 6.6; },
+    every(S, t){ const C = S.tobj.caught; if(C && t - C.at > 16.5) S.tobj.caught = null; },
+    pos(C, i, a){ const b = C.B[i], [VX, VY] = vcCrater(), s = Math.min(a, 1.3) - .5, vx = (b.hx - VX) * .55 / .8; let x = VX + vx * s, y = VY - 66 * s + 45 * s * s;
+      if(a > 1.3){ const u = tSm((a - 1.3) / .6); x = tLerp(x, b.hx, u); y = tLerp(y, b.hy, u) + Math.sin(a * 3 + i * 2) * 2 * u; }
+      if(a > 4.2){ const u = tSm((a - 4.2 - i * .2) / 1.4); x = tLerp(x, b.lx, u); y = tLerp(y, b.ly - 3, u); } return [x, y]; },
+    cool: (i, a) => tSm((a - 5.8 - i * .2) / 3),
+    hold: a => vcTri(a, 1.2, .3, 5.4, .8),
+    rock(c, x, y, k, al){ c.fillStyle = `rgba(${Math.round(tLerp(228, 30, k))},${Math.round(tLerp(69, 20, k))},${Math.round(tLerp(27, 18, k))},${al.toFixed(2)})`; ART.disc(c, x, y, 3, 2.5);
+      c.fillStyle = `rgba(${Math.round(tLerp(255, 58, k))},${Math.round(tLerp(220, 40, k))},${Math.round(tLerp(98, 34, k))},${al.toFixed(2)})`; ART.disc(c, x - .5, y - 1, 1.6, 1.2); },
+    items(S, t){ const C = S.tobj.caught; if(!C) return []; const a = t - C.at, al = 1 - tSm((a - 14.5) / 1.8); if(a < 5.6) return [];
+      return C.B.map((b, i) => { const [x, y] = this.pos(C, i, a); return [b.ly, c => this.rock(c, x, y, this.cool(i, a), al)]; }); },
+    under(S, c, t){ const C = S.tobj.caught; if(!C) return; const a = t - C.at; if(a < 1.3 || a > 5.6) return;
+      C.B.forEach((b, i) => { const [x, y] = this.pos(C, i, a), d = (b.ly - 3) - y; if(d > 1){ c.fillStyle = `rgba(10,6,6,${(.4 * Math.max(.2, 1 - d / 120)).toFixed(2)})`; ART.disc(c, x, b.ly, 3, 1); } }); },
+    over(S, c, t){ const C = S.tobj.caught; if(!C) return; const a = t - C.at, hold = this.hold(a); if(a < .5) return;
+      if(hold > 0 && C.m.ready){ c.fillStyle = `rgba(255,140,230,${(.7 * hold).toFixed(2)})`; ART.ring(c, C.m.x * 1.5, C.m.y * 1.5, 12 + Math.sin(t * 4) * 1.5, 3.5, 22); }
+      C.B.forEach((b, i) => { const [x, y] = this.pos(C, i, a);
+        if(hold > 0){ const r = 6 + Math.sin(t * 5 + i); c.fillStyle = `rgba(255,150,235,${(.85 * hold).toFixed(2)})`; ART.ring(c, x, y, r, r, 18);
+          for(let k = 0; k < 3; k++){ const g = t * 3 + i + k * 2.1; c.fillStyle = `rgba(255,220,250,${hold.toFixed(2)})`; c.fillRect(Math.round(x + Math.cos(g) * (r + 2)), Math.round(y + Math.sin(g) * (r + 2)), 1, 1); } }
+        if(a < 1.3) for(let q = 1; q < 4; q++){ const [tx, ty] = this.pos(C, i, a - q * .04); c.fillStyle = `rgba(255,120,40,${(.5 - q * .12).toFixed(2)})`; c.fillRect(Math.round(tx), Math.round(ty), 2, 2); }
+        if(a < 5.6) this.rock(c, x, y, this.cool(i, a), 1); }); },
+    glows(S, t){ const C = S.tobj.caught; if(!C) return []; const a = t - C.at, hold = this.hold(a), L = C.m.ready ? [[C.m.x * 1.5, C.m.y * 1.5 - 12, 40, '255,120,220', .4 * hold]] : []; if(a < .5) return L;
+      C.B.forEach((b, i) => { const [x, y] = this.pos(C, i, a), k = this.cool(i, a); if(k < 1) L.push([x, y, 20, '255,130,50', .6 * (1 - k)]); if(hold > 0) L.push([x, y, 16, '255,120,220', .4 * hold]); }); return L; }},
+  // Fighting (Volcano): squares up to the crater; three lava bombs come arcing down at it and it punches each one out of
+  // the air in a burst of sparks (the third the biggest), spattering the ground
+  vcPunch: {id: 'vcPunch', type: 'Fighting', FH: [1.6, 3.0, 4.4],
+    start(S, m, t){ const st = {m, at: t}; m.task = st; const [VX] = vcCrater(), sx = Math.sign(VX - m.x * 1.5) || -1; faceX(m, VX / 1.5);
+      S.tobj.punch = {m, at: t, sx, P: [m.x * 1.5 + sx * 12, m.y * 1.5 - tallOf(m) * .55], gy: m.y * 1.5}; return st; },
+    step(S, st, t){ const a = t - st.at, P = S.tobj.punch;
+      vcPose(st.m, st, a, [[0, ['Pose', 'Idle']], ...this.FH.flatMap(h => [[h - .2, ['Attack', 'Strike']], [h + .4, ['Pose', 'Idle']]]), [5.4, ['Hop', 'Pose', 'Idle']], [6.2, ['Idle']]]);
+      this.FH.forEach((h, i) => { if(vcOnce(st, 'hit' + i, a > h) && P){ const big = i === 2; pkShake(big ? 2.5 : 1.3, big ? 300 : 180);
+        for(let k = 0; k < (big ? 40 : 26); k++){ const g = rand(0, Math.PI * 2), v = rand(25, big ? 95 : 70); addFx({col: ['#fff5c8', LAVA_COLS[3], LAVA_COLS[2], LAVA_COLS[1]][k % 4], x: P.P[0], y: P.P[1], vx: Math.cos(g) * v, vy: Math.sin(g) * v - 20, g: 110, life: rand(.5, .9), size: 1}); } } });
+      return a < 6.4; },
+    every(S, t){ const P = S.tobj.punch; if(P && t - P.at > 9) S.tobj.punch = null; },
+    bomb(P, h, a){ const [VX, VY] = vcCrater(), s = (a - (h - 1.1)) / 1.1; if(s < 0 || s > 1) return null; return [VX + (P.P[0] - VX) * s, VY + (P.P[1] - VY) * s - 70 * 4 * s * (1 - s)]; },
+    under(S, c, t){ const P = S.tobj.punch; if(!P) return; const a = t - P.at;
+      this.FH.forEach((h, i) => { const e = a - h - .5; if(e < 0 || e > 3) return; const k = 1 - e / 3; for(let q = 0; q < 5; q++){ const x = P.P[0] - 14 + hash2(i * 9, q) * 18, y = P.gy + hash2(i * 9 + 1, q) * 8;
+        c.fillStyle = `rgba(16,8,6,${(.5 * k).toFixed(2)})`; c.fillRect(Math.round(x), Math.round(y), 2, 1); softBlob(c, x, y, 4, 2, '255,140,50', .7 * k * k); } }); },
+    over(S, c, t){ const P = S.tobj.punch; if(!P) return; const a = t - P.at;
+      this.FH.forEach((h, i) => { const b = this.bomb(P, h, a); if(b){ for(let q = 1; q < 5; q++){ const pb = this.bomb(P, h, a - q * .035); if(pb){ c.fillStyle = `rgba(255,120,40,${(.6 - q * .12).toFixed(2)})`; c.fillRect(Math.round(pb[0]), Math.round(pb[1]), 2, 2); } }
+          c.fillStyle = LAVA_COLS[1]; ART.disc(c, b[0], b[1], 2.6, 2.4); c.fillStyle = LAVA_COLS[3]; ART.disc(c, b[0] - .5, b[1] - .5, 1.4, 1.2); }
+        const e = a - h, big = i === 2; if(e > 0 && e < .3){ c.fillStyle = `rgba(255,240,200,${(1 - e / .3).toFixed(2)})`; ART.ring(c, P.P[0], P.P[1], 3 + e * (big ? 80 : 50), 3 + e * (big ? 60 : 36), 28); }
+        if(e > 0 && e < .1) fillAll(c, `rgba(255,250,220,${big ? .16 : .07})`); }); },
+    glows(S, t){ const P = S.tobj.punch; if(!P) return []; const a = t - P.at, L = [];
+      this.FH.forEach((h, i) => { const b = this.bomb(P, h, a); if(b) L.push([b[0], b[1], 18, '255,140,50', .5]); const e = a - h; if(e > 0 && e < .5) L.push([P.P[0], P.P[1], i === 2 ? 60 : 40, '255,200,110', .45 * (1 - e / .5)]); }); return L; }},
+  // Ghost (Volcano): stands by the big lava pool, which turns blue; six blue will-o'-wisps rise out of it, circle it, then
+  // drift up and fade
+  vcWisps: {id: 'vcWisps', type: 'Ghost',
+    start(S, m, t){ const [px, py, rx, ry] = S.pools[0]; for(let k = 0; k < 16; k++){ const g = rand(.1, .9) * Math.PI * (k < 10 ? 1 : 2), x = (px + Math.cos(g) * (rx + 10)) * 1.5, y = (py + Math.sin(g) * (ry + 7)) * 1.5, st = {m, stage: 'go'}; if(goPx(m, x, y, st)) return st; } return null; },
+    step(S, st, t){ const m = st.m;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'do'; st.at = t; const [px, py, rx, ry] = S.pools[0]; faceX(m, px); S.tobj.vwisps = {m, at: t, pool: [px * 1.5, py * 1.5, rx * 1.5, ry * 1.5]}; return true; }
+      const a = t - st.at; vcPose(m, st, a, [[0, ['Idle']], [.3, ['Charge', 'Pose']], [2.4, ['Pose', 'Idle']]]); return a < 7.4; },
+    every(S, t){ const W = S.tobj.vwisps; if(W && t - W.at > 9.2) S.tobj.vwisps = null; },
+    k: a => vcTri(a, .6, 1.2, 6.6, 1.6),
+    wisp(W, i, a, t){ const e = a - (.8 + i * .25); if(e < 0) return null; const [px, py, rx, ry] = W.pool, m = W.m, h = tallOf(m), cx = m.x * 1.5, cy = m.y * 1.5 - h * .45 + 2;
+      const x0 = px + (hash2(i, 1) - .5) * rx * 1.2, y0 = py + (hash2(i, 2) - .5) * ry * .8, rise = [x0 + Math.sin(e * 3 + i) * 2, y0 - tSm(e / 1.2) * 22];
+      const g = t * 1.6 + i * Math.PI / 3, orb = [cx + Math.cos(g) * 26, cy + Math.sin(g) * 9], u = tSm((e - 1.1) / 1.1), out = tSm((a - 6.4 - i * .1) / 1.4);
+      return [tLerp(rise[0], orb[0], u), tLerp(rise[1], orb[1], u) - out * 30, Math.min(1, e / .3) * (1 - out)]; },
+    under(S, c, t){ const W = S.tobj.vwisps; if(!W) return; const k = this.k(t - W.at); if(k <= 0) return; const [px, py, rx, ry] = W.pool; c.save(); c.globalCompositeOperation = 'color'; ptSoft(c, px, py, rx * 1.15, ry * 1.25, '60,120,255', k); ptSoft(c, px, py, rx, ry, '60,120,255', k); c.restore(); ptSoft(c, px, py, rx * .8, ry * .8, '150,200,255', .25 * k); },
+    over(S, c, t){ const W = S.tobj.vwisps; if(!W) return; const a = t - W.at, k = this.k(a); if(k > 0) fillAll(c, `rgba(40,70,190,${(.14 * k).toFixed(3)})`); if(!W.m.ready) return;
+      for(let i = 0; i < 6; i++){ const w = this.wisp(W, i, a, t); if(!w || w[2] <= 0) continue; const [x, y, al] = w;
+        for(let q = 0; q < 3; q++) ptSoft(c, x + Math.sin(t * 6 + i + q) * .8, y - 2 - q * 2.5, 5 - q * 1.2, 4.5 - q, '90,150,255', .45 * al); ptSoft(c, x, y, 2.6, 2.4, '220,240,255', .95 * al); } },
+    glows(S, t){ const W = S.tobj.vwisps; if(!W || !W.m.ready) return []; const a = t - W.at, L = []; for(let i = 0; i < 6; i++){ const w = this.wisp(W, i, a, t); if(w && w[2] > 0) L.push([w[0], w[1], 26, '90,140,255', .5 * w[2]]); } return L; }},
+  // Poison (Volcano): stands by a vent and its fumes turn green; a green cloud creeps off along the ground, and anyone it
+  // reaches flinches and coughs
+  vcFumes: {id: 'vcFumes', type: 'Poison',
+    start(S, m, t){ const V = S.vents.filter(([x]) => x > 20 - OX && x < 380 + OX).sort((p, q) => Math.hypot(p[0] - m.x * 1.5, p[1] - m.y * 1.5) - Math.hypot(q[0] - m.x * 1.5, q[1] - m.y * 1.5));
+      for(const [vx, vy] of V) for(const sd of [-1, 1]){ const st = {m, stage: 'go', v: [vx, vy], sd}; if(S.ok((vx - sd * 60) / 1.5, (vy + 8) / 1.5, {}) && goPx(m, vx + sd * 22, vy + 6, st)) return st; } return null; },
+    step(S, st, t){ const m = st.m;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'do'; st.at = t; faceX(m, st.v[0] / 1.5); S.tobj.fumes = {m, at: t, v: st.v, dir: -st.sd, hit: []}; return true; }
+      const a = t - st.at; vcPose(m, st, a, [[0, ['Idle']], [.3, ['Charge', 'Pose', 'Idle']], [2.2, ['Pose', 'Idle']]]); return a < 3; },
+    every(S, t){ const F = S.tobj.fumes; if(!F) return; const a = t - F.at; if(a > 8.6){ S.tobj.fumes = null; return; } if(a < 2.4 || a > 6.6) return; const [cx, cy] = this.cloud(F, a);
+      SCENE.mons.forEach(q => { if(q === F.m || F.hit.includes(q) || !isIdleHere(q) || Math.abs(q.x * 1.5 - cx) > 30 || Math.abs(q.y * 1.5 - cy) > 14) return; F.hit.push(q); setAct(q, {kind: 'hop', anim: animOf(q, ['Hurt', 'Hop']), ms: 1100});
+        const o = mouthOf(q, -F.dir); for(let k = 0; k < 4; k++) addFx({col: k % 2 ? '#c8d2aa' : '#a8c070', x: o.x, y: o.y, vx: -F.dir * rand(8, 20), vy: rand(-14, -4), life: .7 + k * .15, size: 2}); }); },   // a cough
+    cloud: (F, a) => [F.v[0] + F.dir * (10 + tSm((a - 2) / 2.6) * 78), F.v[1] + 8],
+    over(S, c, t){ const F = S.tobj.fumes; if(!F) return; const a = t - F.at, k = vcTri(a, .8, .8, 6.2, 1.4); if(k <= 0) return; const [vx, vy] = F.v;
+      for(let i = 0; i < 16; i++){ const p = (t * .45 + i / 16) % 1, r = 3 + p * 11; ptSoft(c, vx + Math.sin(p * 5 + i) * 4 + p * 12 * F.dir, vy - 4 - p * 50, r, r * .8, i % 3 ? '120,210,60' : '170,230,70', .75 * k * (1 - p)); }
+      for(let i = 0; i < 10; i++){ const p = (t * .7 + hash2(i, 1)) % 1; c.fillStyle = `rgba(220,255,120,${(.8 * k * (1 - p)).toFixed(2)})`; c.fillRect(Math.round(vx - 4 + hash2(i, 2) * 10 + p * 6 * F.dir), Math.round(vy - 6 - p * 34), 1, 1); }
+      const gk = vcTri(a, 2, .8, 6.4, 1.4), [cx, cy] = this.cloud(F, a), d = tSm((a - 2) / 2.6); if(gk > 0) for(let q = 0; q < 6; q++) ptSoft(c, cx + (q - 2.5) * 9 + Math.sin(t + q) * 3, cy - q % 2 * 4, 16 + d * 8, 6 + d * 2, '110,190,60', .45 * gk); },
+    glows(S, t){ const F = S.tobj.fumes; if(!F) return []; const k = vcTri(t - F.at, .8, .8, 6.2, 1.4); return [[F.v[0], F.v[1] - 10, 40, '140,255,80', .4 * k]]; }},
+  // Ice (Volcano): freezes a patch of ground, which hisses into steam and melts in seconds; a sweat drop shows it's put out
+  vcFrost: {id: 'vcFrost', type: 'Ice',
+    start(S, m, t){ const p = spotFor(S, m, 42, (x, y) => [22, 42, 62].every(dx => S.ok((x + dx) / 1.5, (y + 3) / 1.5, {}))); if(!p) return null; const st = {m, stage: 'go', p}; return goPx(m, p.x, p.y, st) ? st : null; },
+    step(S, st, t){ const m = st.m;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'do'; st.at = t; faceX(m, (st.p.x + 42) / 1.5); S.tobj.vfrost = {m, at: t, x: m.x * 1.5 + 42, y: m.y * 1.5 + 3}; return true; }
+      const a = t - st.at; vcPose(m, st, a, [[0, ['Idle']], [.3, ['Shoot', 'Attack', 'Pose']], [1.2, ['Pose', 'Idle']], [5.2, ['Hurt', 'Idle']]]); return a < 6.6; },
+    every(S, t){ const F = S.tobj.vfrost; if(F && t - F.at > 8) S.tobj.vfrost = null; },
+    under(S, c, t){ const F = S.tobj.vfrost; if(!F) return; const a = t - F.at, {x, y} = F, g = tSm((a - .7) / .9), m = tSm((a - 2.2) / 3), d = tSm((a - 5.6) / 1.6); if(g <= 0) return;
+      const pk = 1 - d; if(m > 0 && pk > 0){ c.fillStyle = `rgba(30,42,50,${(.75 * Math.min(1, m * 2) * pk).toFixed(2)})`; ART.disc(c, x, y, 20 * (1 - .2 * m), 5.5 * (1 - .2 * m)); c.fillStyle = `rgba(255,140,60,${(.5 * pk).toFixed(2)})`; c.fillRect(x - 6, y - 2, 5, 1); c.fillRect(x + 4, y, 3, 1); }
+      const s = g * (1 - .55 * m), al = 1 - tSm((m - .6) / .4); if(al <= 0) return;
+      c.fillStyle = `rgba(84,140,180,${al.toFixed(2)})`; ART.disc(c, x, y, 22 * s, 7 * s); c.fillStyle = `rgba(130,186,216,${al.toFixed(2)})`; ART.disc(c, x - 1, y - .5, 19 * s, 5.5 * s); c.fillStyle = `rgba(210,238,252,${al.toFixed(2)})`; ART.disc(c, x - 6 * s, y - 2 * s, 6 * s, 1.5 * s);
+      for(let i = 0; i < 10; i++){ const g2 = i / 10 * Math.PI * 2, r = 22 * s; c.fillRect(Math.round(x + Math.cos(g2) * r), Math.round(y + Math.sin(g2) * r * .32 - 1), 1, 2); } },
+    over(S, c, t){ const F = S.tobj.vfrost; if(!F) return; const a = t - F.at, {x, y} = F, m = F.m;
+      if(a > .4 && a < 1.2 && m.ready){ const h = tallOf(m), mx = m.x * 1.5 + 8, my = m.y * 1.5 - h * .45; for(let i = 0; i < 12; i++){ const f = ((a - .4) * 2.4 + i / 12) % 1; c.fillStyle = `rgba(200,240,255,${(.9 * (1 - Math.abs(f - .5))).toFixed(2)})`; c.fillRect(Math.round(tLerp(mx, x, f)), Math.round(tLerp(my, y - 1, f) + Math.sin(f * 9 + i) * 2), 1, 1); } }   // the freezing beam
+      const st = vcTri(a, 1.8, .6, 5.4, 1.2); if(st > 0) for(let i = 0; i < 12; i++){ const q = (t * .9 + i / 12) % 1; ptSoft(c, x - 16 + hash2(i, 1) * 32 + Math.sin(q * 6 + i) * 3, y - 2 - q * 30, 3 + q * 8, 2 + q * 6, '230,230,236', .45 * st * (1 - q)); }   // steam
+      const sw = vcTri(a, 5.2, .2, 6.6, .3); if(sw > 0 && m.ready){ const h = tallOf(m), dx = m.x * 1.5 + 9, dy = m.y * 1.5 - h * .9 + (a - 5.2) * 4; c.fillStyle = `rgba(140,200,255,${sw.toFixed(2)})`; ART.disc(c, dx, dy + 2, 2, 2); c.fillRect(Math.round(dx), Math.round(dy - 1), 1, 2); c.fillStyle = `rgba(230,245,255,${sw.toFixed(2)})`; c.fillRect(Math.round(dx - 1), Math.round(dy + 1), 1, 1); } },   // a sweat drop
+    glows(S, t){ const F = S.tobj.vfrost; if(!F) return []; return [[F.x, F.y - 2, 30, '150,210,255', .12 * vcTri(t - F.at, .6, .6, 3, 2)]]; }},
+  // Grass (Volcano): a sprout grows from a crack in the rock and buds pink, then wilts, smoulders and burns away
+  vcSprout: {id: 'vcSprout', type: 'Grass',
+    start(S, m, t){ const p = spotFor(S, m, 36, (x, y) => [24, 36, 48].every(dx => S.ok((x + dx) / 1.5, (y + 3) / 1.5, {}))); if(!p) return null; const st = {m, stage: 'go', p}; return goPx(m, p.x, p.y, st) ? st : null; },
+    step(S, st, t){ const m = st.m;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'do'; st.at = t; faceX(m, (st.p.x + 36) / 1.5); S.tobj.sprout = {m, at: t, x: m.x * 1.5 + 36, y: m.y * 1.5 + 3}; return true; }
+      const a = t - st.at; vcPose(m, st, a, [[0, ['Idle']], [.3, ['Charge', 'Pose']], [1.4, ['Pose', 'Idle']], [6.4, ['Hurt', 'Idle']]]); return a < 7.6; },
+    every(S, t){ const P = S.tobj.sprout; if(P && t - P.at > 9.6) S.tobj.sprout = null; },
+    items(S, t){ const P = S.tobj.sprout; if(!P) return []; const a = t - P.at, {x, y} = P, gr = tSm((a - 1.1) / 1.6), gone = tSm((a - 8) / 1); if(gr <= 0 || gone >= 1) return [];
+      return [[y, c => { const wl = tSm((a - 5.2) / 1.8), burnt = tSm((a - 7) / .8), al = 1 - gone, h = 14 * gr * (1 - .45 * wl), bend = 7 * wl;
+        const col = (g, w, b) => `rgba(${[0, 1, 2].map(i => Math.round(tLerp(tLerp(g[i], w[i], wl), b[i], burnt))).join(',')},${al.toFixed(2)})`;
+        c.fillStyle = col([70, 150, 60], [120, 96, 50], [40, 30, 26]); for(let i = 0; i <= h; i++){ const f = i / Math.max(1, h); c.fillRect(Math.round(x + bend * f * f + Math.sin(t * 2) * .3 * f), Math.round(y - i), 1, 1); }
+        const tx = x + bend, ty = y - h, lo = tSm((a - 2.2) / 1);
+        if(lo > 0){ c.fillStyle = col([96, 190, 80], [150, 120, 56], [44, 34, 28]); ART.disc(c, tx - 3 * lo, ty + 2 + wl * 3, 2.6 * lo, 1.2); ART.disc(c, tx + 3 * lo, ty + 1 + wl * 4, 2.6 * lo, 1.2); }
+        const bud = tSm((a - 3.2) / .8) * (1 - wl); if(bud > 0){ c.fillStyle = `rgba(255,190,220,${(bud * al).toFixed(2)})`; ART.disc(c, tx, ty - 1, 1.6, 1.4); c.fillStyle = `rgba(255,240,250,${bud.toFixed(2)})`; c.fillRect(Math.round(tx), Math.round(ty - 2), 1, 1); } }]]; },
+    under(S, c, t){ const P = S.tobj.sprout; if(!P) return; const a = t - P.at, k = tSm((a - .9) / .5) * (1 - tSm((a - 8.3) / 1)); if(k <= 0) return; c.fillStyle = `rgba(16,10,10,${(.7 * k).toFixed(2)})`; ART.disc(c, P.x, P.y, 5, 1.2); c.fillStyle = `rgba(70,52,40,${k.toFixed(2)})`; c.fillRect(Math.round(P.x - 4), Math.round(P.y - 1), 2, 1); c.fillRect(Math.round(P.x + 3), Math.round(P.y - 1), 2, 1); },
+    over(S, c, t){ const P = S.tobj.sprout; if(!P) return; const a = t - P.at, {x, y, m} = P;
+      if(a > .4 && a < 1.2 && m.ready){ const h = tallOf(m), mx = m.x * 1.5 + 6, my = m.y * 1.5 - h * .45; for(let i = 0; i < 8; i++){ const f = Math.min(1, ((a - .4) / .8) * (1 + i * .05)); c.fillStyle = `rgba(170,255,140,${(1 - f * .5).toFixed(2)})`; c.fillRect(Math.round(tLerp(mx, x, f)), Math.round(tLerp(my, y - 2, f) - Math.sin(f * Math.PI) * 14 + (hash2(i, 1) - .5) * 4), 1, 1); } }   // the seed's arc
+      const sp = vcTri(a, 1.4, .5, 4.4, 1); if(sp > 0) for(let i = 0; i < 5; i++){ const q = (t * .8 + i / 5) % 1; c.fillStyle = `rgba(190,255,150,${(sp * (1 - q)).toFixed(2)})`; c.fillRect(Math.round(x - 6 + hash2(i, 3) * 12), Math.round(y - 4 - q * 18), 1, 1); }
+      const sm = vcTri(a, 6.2, .6, 8.4, .8); if(sm > 0) for(let i = 0; i < 6; i++){ const q = (t * .6 + i / 6) % 1; ptSoft(c, x + 7 + Math.sin(q * 5 + i) * 2, y - 8 - q * 22, 2 + q * 5, 2 + q * 4, '140,130,126', .45 * sm * (1 - q)); }   // it smoulders
+      const em = vcTri(a, 7, .3, 8.2, .8); if(em > 0){ c.fillStyle = `rgba(255,150,50,${em.toFixed(2)})`; c.fillRect(Math.round(x + 7), Math.round(y - 7), 1, 1); c.fillStyle = `rgba(255,220,98,${(em * (Math.sin(t * 9) > 0 ? 1 : .4)).toFixed(2)})`; c.fillRect(Math.round(x + 6), Math.round(y - 6), 1, 1); } },
+    glows(S, t){ const P = S.tobj.sprout; if(!P) return []; const a = t - P.at; return [[P.x, P.y - 6, 26, '130,255,120', .35 * vcTri(a, 1.1, .6, 4.6, 1.2)], [P.x + 7, P.y - 7, 12, '255,140,50', .5 * vcTri(a, 7, .3, 8.2, .8)]]; }},
   // Psychic (Arena): stands by the weapon rack on the far left and glows pink; the four sticks rise out of the rack,
   // float over and circle round it, then drift back and settle into their places in the rack
   lift: {id: 'lift', type: 'Psychic',
@@ -8748,17 +9006,19 @@ const TACT = {
       c.lineJoin = 'round'; c.save(); c.translate(0, 1); c.strokeStyle = `rgba(8,24,48,${(.55 * fade).toFixed(2)})`; c.lineWidth = 1.3; c.stroke(); c.restore();
       c.strokeStyle = `rgba(235,248,255,${fade.toFixed(2)})`; c.lineWidth = 1.3; c.stroke(); if(e > 5) ptSoft(c, cx, cy, rx, ry, '220,245,255', .25 * Math.sin(Math.min(1, (e - 5) / 2) * Math.PI)); c.restore(); }},
   // ----- Graveyard type activities -----
-  // Psychic (Graveyard): walks to a gravestone, concentrates; a pink glow lifts the stone, rotates it slowly, sets it back down with a thud
+  // Psychic (Graveyard): walks to a gravestone (a whole one), concentrates; a pink glow lifts the stone itself out of the
+  // ground, rotates it slowly, sets it back down with a thud (gvStone draws it lifted: liftOf)
   gvSeance: {id: 'gvSeance', type: 'Psychic',
-    start(S, m, t){ const ss = S.stones.filter(([x]) => x > 20 - OX && x < 380 + OX); for(const [sx, sy, k] of ss.sort(() => Math.random() - .5)){
-      for(const sd of [sx < m.x * 1.5 ? 1 : -1].flatMap(v => [v, -v])){ const st = {m, stage: 'go', sx, sy, k}; if(goPx(m, sx + sd * 18, sy, st)) return st; } } return null; },
+    start(S, m, t){ const T = S.tobj, ss = S.stones.map(([x, y, k], i) => [x, y, k, i]).filter(([x, , , i]) => x > 20 - OX && x < 380 + OX && !(T.gvBroken || []).some(b => b.i === i) && !(T.gvFix && T.gvFix[i]));
+      for(const [sx, sy, k, i] of ss.sort(() => Math.random() - .5)){
+      for(const sd of [sx < m.x * 1.5 ? 1 : -1].flatMap(v => [v, -v])){ const st = {m, stage: 'go', sx, sy, k, i}; if(goPx(m, sx + sd * 18, sy, st)) return st; } } return null; },
+    // how far stone i is lifted now: [height (px), turn (radians)], or null
+    liftOf(S, i, t){ const o = S.tobj && S.tobj.seance; if(!o || o.i !== i) return null; const a = t - o.at, k = tSm(a / .8) * (1 - tSm((a - 4.5) / .8)); return k > 0 ? [k * 20, k * Math.sin(t * .8) * .15] : null; },
     step(S, st, t){ const m = st.m;
-      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'cast'; st.at = t; faceX(m, st.sx / 1.5); holdAct(m, animOf(m, ['Charge', 'Shoot', 'Idle'])); S.tobj.seance = {sx: st.sx, sy: st.sy, k: st.k, at: t, m}; return true; }
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'cast'; st.at = t; faceX(m, st.sx / 1.5); holdAct(m, animOf(m, ['Charge', 'Shoot', 'Idle'])); S.tobj.seance = {sx: st.sx, sy: st.sy, k: st.k, i: st.i, at: t, m}; return true; }
       return t - st.at < 6; },
     stop(S){ S.tobj.seance = null; },
     every(S, t){ const o = S.tobj.seance; if(o && t - o.at > 6.5) S.tobj.seance = null; },
-    items(S, t){ const o = S.tobj.seance; if(!o) return []; const a = t - o.at, liftK = tSm(a / .8) * (1 - tSm((a - 4.5) / .8)), rot = liftK * Math.sin(t * .8) * .15;
-      return [[o.sy, c => { c.save(); c.translate(o.sx, o.sy); c.rotate(rot); c.translate(-o.sx, -o.sy - liftK * 20); ART.graveStone(c, o.sx, o.sy, o.k); c.restore(); }]]; },
     over(S, c, t){ const o = S.tobj.seance; if(!o) return; const a = t - o.at, conc = Math.min(1, a / .6) * (1 - tSm((a - 5.2) / .6)), liftK = tSm(a / .8) * (1 - tSm((a - 4.5) / .8));
       if(conc > 0) ART.glow(c, o.sx, o.sy - 6 - liftK * 20, 30 + liftK * 10, '230,120,180', .35 * conc);
       if(liftK > 0) for(let k = 0; k < 8; k++){ const p = (t * .4 + k / 8) % 1, ang = p * Math.PI * 2; c.strokeStyle = `rgba(230,140,200,${(.3 * liftK).toFixed(2)})`; c.lineWidth = 1; c.beginPath(); c.arc(o.sx, o.sy - 6 - liftK * 20, 12 + p * 14, ang, ang + 1); c.stroke(); }
@@ -8832,20 +9092,25 @@ const TACT = {
         for(let q = 0; q < 3; q++){ const x = L.x + e * (8 + hash2(L.j, q + 10) * 18) + Math.sin(e * 3 + q + L.j) * 3, y = L.y - e * (2 + hash2(q, L.j) * 6) + Math.sin(e * 2 + L.j) * 2, al = (1 - u) * (.6 + .4 * Math.sin(t * 9 + L.j + q));
           c.fillStyle = `rgba(235,248,255,${al.toFixed(2)})`; c.fillRect(Math.round(x), Math.round(y), 1, 1); if(q === 0 && L.j % 3 === 0) ART.glow(c, x, y, 4, '210,240,255', .3 * al); } }); },
     glows(S, t){ const o = S.tobj.rime; if(!o) return []; const a = t - o.at, k = tSm((a - 1.4) / 1.2) * (1 - tSm((a - 5.4) / .5)); return k > .05 ? [[o.tx, o.ty - 30, 50, '170,220,255', .3 * k]] : []; }},
-  // Water (Graveyard): walks to the well; a thick column of water as wide as the well rises out of it, brims over and spills
-  // down its sides into a puddle round it, then sinks back into the well and the puddle soaks away
+  // Water (Graveyard): walks to the well; the water wells up and barely rises above it, brims over and spills down its
+  // sides, then spreads out wide over the ground in a big flood that soaks away and is gone
   gvWell: {id: 'gvWell', type: 'Water',
     start(S, m, t){ const [wx, wy] = S.wellAt; for(const sd of [wx < m.x * 1.5 ? 1 : -1].flatMap(v => [v, -v])){ const st = {m, stage: 'go'}; if(goPx(m, wx + sd * 22, wy - 2, st)) return st; } return null; },
     step(S, st, t){ const m = st.m, [wx, wy] = scenery().wellAt;
       if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'draw'; st.at = t; faceX(m, wx / 1.5); holdAct(m, animOf(m, ['Charge', 'Shoot', 'Idle'])); S.tobj.well = {at: t}; return true; }
       return t - st.at < 6.6; },
     stop(S){ S.tobj.well = null; },
-    every(S, t){ const o = S.tobj.well; if(o && t - o.at > 7.2) S.tobj.well = null; },
-    h: a => 26 * tSm((a - .8) / 1.4) * (1 - tSm((a - 4.2) / .9)),
-    spill: a => tSm((a - 2) / .5) * (1 - tSm((a - 4.2) / .6)),
-    under(S, c, t){ const o = S.tobj.well; if(!o) return; const [wx, wy] = S.wellAt, a = t - o.at, k = tSm((a - 2.3) / 1.2) * (1 - tSm((a - 4.8) / 1.8)); if(k <= 0) return;   // the puddle round it
-      c.fillStyle = `rgba(70,130,200,${(.5 * k).toFixed(2)})`; ART.disc(c, wx, wy + 1, 14 + 16 * k, 3 + 3 * k); c.fillStyle = `rgba(170,210,250,${(.5 * k).toFixed(2)})`; ART.ring(c, wx, wy + 1, 14 + 16 * k, 3 + 3 * k, 40);
-      for(let i = 0; i < 3; i++){ const p = (t * .8 + i / 3) % 1; c.fillStyle = `rgba(190,225,255,${(.5 * k * (1 - p)).toFixed(2)})`; ART.ring(c, wx + (i - 1) * 12, wy + 2, 2 + p * 6, 1 + p * 2, 16); } },
+    every(S, t){ const o = S.tobj.well; if(o && t - o.at > 8.6) S.tobj.well = null; },
+    h: a => 5 * tSm((a - .8) / 1) * (1 - tSm((a - 4.6) / .9)),
+    spill: a => tSm((a - 1.5) / .4) * (1 - tSm((a - 4.6) / .6)),
+    // the flood: spreads out wide from the well's foot (sp, 0 to 1), then soaks away (wet, 1 to 0)
+    under(S, c, t){ const o = S.tobj.well; if(!o) return; const [wx, wy] = S.wellAt, a = t - o.at, sp = tSm((a - 1.8) / 2.6), wet = 1 - tSm((a - 5.4) / 2.6); if(sp <= 0 || wet <= 0) return;
+      const rx = 14 + 64 * sp, ry = 3 + 11 * sp, lobe = (j, f) => [wx + Math.cos(j * 1.3) * rx * f * (.5 + .3 * hash2(j, 61)), wy + 2 + Math.sin(j * 1.3) * ry * f * .5];
+      c.fillStyle = `rgba(60,115,180,${(.45 * wet).toFixed(2)})`; ART.disc(c, wx, wy + 2, rx * (.75 + .25 * wet), ry * (.75 + .25 * wet));
+      for(let j = 0; j < 7; j++){ const [lx, ly] = lobe(j, 1); ART.disc(c, lx, ly, rx * .38 * wet, ry * .45 * wet); }   // ragged lobes round the edge
+      c.fillStyle = `rgba(120,175,235,${(.35 * wet).toFixed(2)})`; ART.disc(c, wx - rx * .2, wy + 1, rx * .45, ry * .35);   // moonlight on the water
+      if(sp < 1){ c.fillStyle = `rgba(200,230,255,${(.7 * (1 - sp)).toFixed(2)})`; ART.ring(c, wx, wy + 2, rx, ry, 60); }   // the leading edge as it runs out
+      for(let i = 0; i < 5; i++){ const p = (t * .8 + i / 5) % 1; c.fillStyle = `rgba(190,225,255,${(.45 * wet * (1 - p)).toFixed(2)})`; ART.ring(c, wx + (hash2(i, 62) - .5) * rx * 1.2, wy + 2 + (hash2(i, 63) - .5) * ry, 2 + p * 6, 1 + p * 2, 16); } },
     over(S, c, t){ const o = S.tobj.well; if(!o) return; const [wx, wy] = S.wellAt, a = t - o.at, h = this.h(a), sp1 = this.spill(a), rim = wy - 10;
       if(h > .5){ const top = rim - h, g = c.createLinearGradient(wx - 11, 0, wx + 11, 0); g.addColorStop(0, 'rgba(150,205,255,.88)'); g.addColorStop(.45, 'rgba(85,155,235,.88)'); g.addColorStop(1, 'rgba(45,105,195,.88)');
         c.fillStyle = g; c.fillRect(wx - 11, Math.round(top), 22, Math.round(rim - top) + 1);
@@ -8856,32 +9121,43 @@ const TACT = {
         c.fillStyle = `rgba(100,160,235,${(.35 * sp1).toFixed(2)})`; c.fillRect(wx - 12, rim, 24, 10);
         for(let k = 0; k < 6; k++){ const p = (t * 1.6 + k / 6) % 1; c.fillStyle = `rgba(210,235,255,${(.6 * sp1 * (1 - p)).toFixed(2)})`; c.fillRect(Math.round(wx - 10 + k * 4), Math.round(rim + p * 10), 1, 2); }
         for(let k = 0; k < 8; k++){ const p = (t * 2 + k / 8) % 1, sd = k % 2 ? 1 : -1; c.fillStyle = `rgba(200,230,255,${(.7 * sp1 * (1 - p)).toFixed(2)})`; c.fillRect(Math.round(wx + sd * (13 + p * 8)), Math.round(wy - Math.sin(p * Math.PI) * 4), 1, 1); } }
-      const fall = tSm((a - 4.2) / .9); if(fall > 0 && fall < 1) for(let k = 0; k < 12; k++){ const ang = k / 12 * Math.PI * 2, r = 6 + fall * 14 + hash2(k, 50) * 6; c.fillStyle = `rgba(110,180,255,${(.6 * (1 - fall)).toFixed(2)})`; ART.disc(c, wx + Math.cos(ang) * r, rim - (1 - fall) * 10 * Math.sin(fall * Math.PI), 1.2, .8); } },
-    glows(S, t){ const o = S.tobj.well; if(!o) return []; const a = t - o.at, h = this.h(a); return h > 1 ? [[S.wellAt[0], S.wellAt[1] - 10 - h / 2, 32, '100,180,255', .35 * h / 26]] : []; }},
-  // Bug (Graveyard): spins a web in the crown of the nearest bare tree, spokes and then a spiral, which glistens in the
-  // moonlight a while; then a gust tears it loose and its threads blow away on the wind
+      },
+    glows(S, t){ const o = S.tobj.well; if(!o) return []; const a = t - o.at, h = this.h(a); return h > .5 ? [[S.wellAt[0], S.wellAt[1] - 12, 32, '100,180,255', .3 * h / 5]] : []; }},
+  // Bug (Graveyard): stands at a lantern post and weaves a web across to a neighbouring post, sagging between their lamps
+  // (top line first, then the rows and the rungs). The scene's will-o'-wisps fly to it, turn light green and run back and
+  // forth along it like flames (gvWebWisp steers them), then turn blue again as a gust tears the web loose and its threads
+  // blow away on the wind. The Pokémon is free to go once the web is woven
   gvWeb: {id: 'gvWeb', type: 'Bug',
-    start(S, m, t){ for(const [tx, ty, s, seed] of gvNearTrees(S, m)) for(const sd of [tx < m.x * 1.5 ? 1 : -1].flatMap(v => [v, -v])){ const st = {m, stage: 'go', tx, ty, s, seed}; if(goPx(m, tx + sd * 18, ty + 2, st)) return st; } return null; },
+    start(S, m, t){ const L = S.lanterns.map(([x, y], i) => [x, y, i]).filter(([x]) => x > 20 - OX && x < 380 + OX), pairs = [];
+      L.forEach(p => L.forEach(q => { if(p !== q && Math.abs(p[0] - q[0]) > 40 && Math.hypot(p[0] - q[0], p[1] - q[1]) < 170) pairs.push([p, q]); }));
+      pairs.sort((u, v) => Math.hypot(u[0][0] - m.x * 1.5, u[0][1] - m.y * 1.5) - Math.hypot(v[0][0] - m.x * 1.5, v[0][1] - m.y * 1.5));
+      for(const [A, B] of pairs){ const sd = B[0] > A[0] ? -1 : 1, st = {m, stage: 'go', A, B}; if(goPx(m, A[0] + sd * 12, A[1] + 3, st)) return st; } return null; },
     step(S, st, t){ const m = st.m;
-      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'spin'; st.at = t; faceX(m, st.tx / 1.5); holdAct(m, animOf(m, ['Shoot', 'Charge', 'Idle'])); S.tobj.gweb = {tx: st.tx, ty: st.ty, s: st.s, seed: st.seed, at: t, m}; return true; }
-      if(!st.posed && t - st.at > 3.4){ st.posed = true; holdAct(m, animOf(m, ['Pose', 'Idle'])); }
-      return t - st.at < 5.2; },
-    every(S, t){ const o = S.tobj.gweb; if(o && t - o.at > 9.4) S.tobj.gweb = null; },   // (it blows away after it's done)
-    // the web's threads: [x0, y0, x1, y1, i, when it's spun]: spokes from the middle out to the branches, then the spiral
-    threads(o, t){ const B = gvBranches(o.tx, o.ty, o.s, t, o.seed), A = B.filter(b => b.d === 1 || b.d === 2).map(b => [b.x1, b.y1]), T0 = [B[0].x1, B[0].y1];
-      const cx = (A.reduce((v, p) => v + p[0], 0) + T0[0]) / (A.length + 1), cy = (A.reduce((v, p) => v + p[1], 0) + T0[1]) / (A.length + 1), S = [...A, T0].sort((p, q) => Math.atan2(p[1] - cy, p[0] - cx) - Math.atan2(q[1] - cy, q[0] - cx)), out = [];
-      S.forEach(([x, y], i) => out.push([cx, cy, x, y, i, .3 + i * .18]));
-      for(let r = 1, n = 0; r <= 5; r++){ const f = r / 5.6; S.forEach(([x, y], i) => { const [x2, y2] = S[(i + 1) % S.length]; out.push([cx + (x - cx) * f, cy + (y - cy) * f, cx + (x2 - cx) * f, cy + (y2 - cy) * f, 20 + n, 1.7 + n * .055]); n++; }); }
-      return {out, cx, cy}; },
-    items(S, t){ const o = S.tobj.gweb; if(!o) return []; const a = t - o.at, {out} = this.threads(o, t);
-      return [[o.ty + .2, c => { c.lineWidth = .7;
-        out.forEach(([x0, y0, x1, y1, i, at]) => { const g = tSm((a - at) / .35); if(g <= 0) return; const u = Math.max(0, Math.min(1, (a - 5.6 - hash2(i, 31) * .8) / 1.8)); if(u >= 1) return;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'spin'; st.at = t; faceX(m, st.B[0] / 1.5); holdAct(m, animOf(m, ['Shoot', 'Charge', 'Idle']));
+        S.tobj.gweb = {A: [st.A[0], st.A[1] - 21], B: [st.B[0], st.B[1] - 21], y: Math.max(st.A[1], st.B[1]) + .2, at: t, m}; return true; }
+      if(!st.posed && t - st.at > 3.2){ st.posed = true; holdAct(m, animOf(m, ['Pose', 'Idle'])); }
+      return t - st.at < 3.9; },
+    every(S, t){ const o = S.tobj.gweb; if(o && t - o.at > 11.4) S.tobj.gweb = null; },   // (the wisps' run and the gust play out after it's done)
+    SAG: [5, 8.5, 12, 15.5],
+    // a point on row r of the web, u of the way from post A to post B
+    at(o, u, sag){ return [tLerp(o.A[0], o.B[0], u), tLerp(o.A[1], o.B[1], u) + sag * 4 * u * (1 - u)]; },
+    // the web's threads: [x0, y0, x1, y1, i, when it's spun]: the rows (top first), then rungs and zigzags between them
+    threads(o){ if(o.out) return o.out; const out = [], N = 12;
+      this.SAG.forEach((sg, r) => { for(let k = 0; k < N; k++){ const [x0, y0] = this.at(o, k / N, sg), [x1, y1] = this.at(o, (k + 1) / N, sg); out.push([x0, y0, x1, y1, r * 20 + k, .3 + r * .45 + k * .04]); } });
+      for(let r = 0; r < this.SAG.length - 1; r++) for(let k = 1; k < N; k++){ const [x0, y0] = this.at(o, k / N, this.SAG[r]), [x1, y1] = this.at(o, (k + (k % 2 ? .5 : -.5)) / N, this.SAG[r + 1]); out.push([x0, y0, x1, y1, 100 + r * 20 + k, 2.0 + r * .25 + k * .03]); }
+      return (o.out = out); },
+    items(S, t){ const o = S.tobj.gweb; if(!o) return []; const a = t - o.at, out = this.threads(o), W = S.wisps || [];
+      return [[o.y, c => { c.lineWidth = .7;
+        out.forEach(([x0, y0, x1, y1, i, at]) => { const g = tSm((a - at) / .35); if(g <= 0) return; const u = Math.max(0, Math.min(1, (a - 8.6 - hash2(i, 31) * .8) / 1.8)); if(u >= 1) return;
           const dx = u * u * (70 + hash2(i, 32) * 50) + u * 10, dy = -u * (6 + hash2(i, 33) * 10) + Math.sin(u * 6 + i) * 3 * u, rot = (hash2(i, 34) - .5) * 3 * u, mx = (x0 + x1) / 2 + dx, my = (y0 + y1) / 2 + dy, hl = Math.hypot(x1 - x0, y1 - y0) / 2 * g * (1 - u * .4), an = Math.atan2(y1 - y0, x1 - x0) + rot;
           const sx = u > 0 ? mx - Math.cos(an) * hl : x0, sy = u > 0 ? my - Math.sin(an) * hl : y0, ex = u > 0 ? mx + Math.cos(an) * hl : x0 + (x1 - x0) * g, ey = u > 0 ? my + Math.sin(an) * hl : y0 + (y1 - y0) * g, shine = .55 + .45 * Math.sin(t * 3 - i * .7);
-          c.strokeStyle = `rgba(${shine > .9 ? '255,255,255' : '220,226,240'},${(.8 * (1 - u)).toFixed(2)})`; c.beginPath(); c.moveTo(sx, sy); c.lineTo(ex, ey); c.stroke(); }); }]]; },
-    over(S, c, t){ const o = S.tobj.gweb; if(!o) return; const a = t - o.at, {cx, cy} = this.threads(o, t);
-      if(a < 3.3){ const h = headOf(o.m); c.strokeStyle = 'rgba(230,236,248,.6)'; c.lineWidth = .6; c.beginPath(); c.moveTo(h.x, h.y + 3); c.quadraticCurveTo((h.x + cx) / 2, Math.min(h.y, cy) - 8, cx, cy); c.stroke(); }   // the thread it spins from
-      if(a > 5.3 && a < 7.6) for(let i = 0; i < 7; i++){ const p = ((a - 5.3) * .8 + i / 7) % 1, y = cy - 20 + i * 7, x = o.tx - 60 + p * 150; c.fillStyle = `rgba(200,210,230,${(.35 * Math.sin(p * Math.PI)).toFixed(2)})`; c.fillRect(Math.round(x), Math.round(y), 10 + (i % 3) * 4, 1); } }},   // the gust
+          // a thread a green wisp is running past lights up green
+          const near = W.some((w, j) => { const ov = gvWebWisp(S, j, t); return ov && ov.k > .5 && Math.hypot(w.x - (sx + ex) / 2, w.y - (sy + ey) / 2) < 9; });
+          c.strokeStyle = near ? `rgba(200,255,170,${(.95 * (1 - u)).toFixed(2)})` : `rgba(${shine > .9 ? '255,255,255' : '220,226,240'},${(.8 * (1 - u)).toFixed(2)})`; c.beginPath(); c.moveTo(sx, sy); c.lineTo(ex, ey); c.stroke(); }); }]]; },
+    over(S, c, t){ const o = S.tobj.gweb; if(!o) return; const a = t - o.at;
+      if(a < 1.3 && o.m.ready){ const h = headOf(o.m), f = Math.min(1, a / .3); c.strokeStyle = 'rgba(230,236,248,.6)'; c.lineWidth = .6; c.beginPath(); c.moveTo(h.x, h.y + 3); c.lineTo(tLerp(h.x, o.A[0], f), tLerp(h.y + 3, o.A[1], f)); c.stroke(); }   // the thread it spins up to the post
+      if(a > 8.3 && a < 10.6) for(let i = 0; i < 7; i++){ const p = ((a - 8.3) * .8 + i / 7) % 1, y = Math.min(o.A[1], o.B[1]) - 10 + i * 6, x = Math.min(o.A[0], o.B[0]) - 40 + p * (Math.abs(o.B[0] - o.A[0]) + 110); c.fillStyle = `rgba(200,210,230,${(.35 * Math.sin(p * Math.PI)).toFixed(2)})`; c.fillRect(Math.round(x), Math.round(y), 10 + (i % 3) * 4, 1); } },   // the gust
+    glows(S, t){ const o = S.tobj.gweb; if(!o) return []; return (S.wisps || []).map((w, i) => { const ov = gvWebWisp(S, i, t); return ov && ov.k > .05 ? [w.x, w.y, 24, '170,255,140', .45 * ov.k] : null; }).filter(Boolean); }},
   // Grass (Graveyard): stands by the weeping willow and sways with it; its fronds turn green, lengthen and swing out like a
   // curtain, pushing the fog back from a wide clearing where fresh grass comes up; then the fronds settle and the fog rolls back in
   gvSweep: {id: 'gvSweep', type: 'Grass',
@@ -9197,8 +9473,8 @@ const gvClearAt = S => [S.willowAt[0] + 6, 128];
 const gvClear = (S, t) => { const o = S.tobj && S.tobj.sweep; if(!o) return null; const a = t - o.at, k = tSm((a - 1) / 2.2) * (1 - tSm((a - 6.4) / 2.4)); return k > 0 ? [...gvClearAt(S), 92 * k, k] : null; };
 // ----- the Arena's braziers and boards, and the Graveyard's broken gravestones (used by their type activities) -----
 // the Arena's Fire and Dragon activities: breathe into each brazier in turn, so it flares up and burns higher for
-// 25 s. key: where that time is kept in S.tobj, by brazier ('blue': a Dragon type's, so the flame burns blue, only
-// until a moment after the Dragon type is done and walks away: blueOff); cols: the breath's and the burst's colours
+// 25 s. key: where that time is kept in S.tobj, by brazier ('blue': a Dragon type's, so the flame burns blue for
+// 3 s, then fades back to orange); cols: the breath's and the burst's colours
 // (a Fire type breathes real flame)
 function arKindle(id, type, key, cols){ return {id, type,
   start(S, m, t){ const st = {m, stage: 'go', i: 0, at: t}; return this.goTo(S, st) ? st : null; },
@@ -9213,14 +9489,13 @@ function arKindle(id, type, key, cols){ return {id, type,
     if(st.i === 0){ st.i = 1; st.stage = 'go'; st.lit = false; st.at = t; if(this.goTo(S, st)) return true;
       // the ring's in the way (there's always a bout on): round the front of it, along the ringside
       const [x1] = S.brazierAt[1]; st.via = [[m.x * 1.5, 168], [x1, 168]]; st.stage = 'via'; return goPx(m, ...st.via.shift(), st); }
-    S.cheerAt = t; return false; },
-  stop(S, st, t){ if(key === 'blue') S.tobj.blueOff = {0: t + 2.5, 1: t + 2.5}; }}; }
+    S.cheerAt = t; return false; }}; }
 // how brazier i burns: its height (.6 calm; up to 2 just after a Fire or Dragon type breathes into it, then 1 for
-// 25 s, or a Dragon type's until it's gone), how blue (a Dragon type's flame, 0 to 1, until the Dragon type has gone or
-// a Fire type's turns it orange) and how far its flame is out
+// 25 s, or a Dragon type's for 3 s), how blue (a Dragon type's flame, 0 to 1, for 3 s after it's lit, unless a Fire
+// type's turns it orange sooner) and how far its flame is out
 // (0 to 1, while a Ghost type's wisps are away from it)
 const arWhen = (T, key, i) => T[key] && T[key][i] != null ? T[key][i] : -99;
-const arBlueEnd = (T, i) => { const b = arWhen(T, 'blue', i), o = arWhen(T, 'blueOff', i); return o > b ? o : b + 25; };
+const arBlueEnd = (T, i) => arWhen(T, 'blue', i) + 4.5;   // full blue for 3 s, then 1.5 s fading back
 const arHot = (S, i, t) => { const T = S.tobj || {}, l = arWhen(T, 'lit', i), b = arWhen(T, 'blue', i), up = l => .4 + Math.max(0, 1 - (t - l) / 1.5);
   return .6 + Math.max(t - l < 25 ? up(l) : 0, t - b < 25 ? up(b) * Math.max(0, Math.min(1, (arBlueEnd(T, i) + 1.5 - t) / 1.5)) : 0); };
 const arBlue = (S, i, t) => { const T = S.tobj || {}, b = arWhen(T, 'blue', i), e = t - b, end = arBlueEnd(T, i) - b; return arWhen(T, 'lit', i) > b || e < 0 || e > end ? 0 : Math.min(1, e / .4, (end - e) / 1.5); };
@@ -9228,6 +9503,12 @@ const arOut = (S, t) => { const W = S.tobj && S.tobj.wisps; if(!W) return 0; con
 // the boards on stand i are mended: they slide back together in a puff of sawdust
 function arMend(S, i, t){ const T = S.tobj; if(!T.boardBreak || T.boardBreak[i] == null) return; delete T.boardBreak[i]; T.boardOrder = (T.boardOrder || []).filter(j => j !== i); T.boardFix = {...(T.boardFix || {}), [i]: t};
   const [x, y] = arenaGeo().boardStands[i]; for(let k = 0; k < 10; k++) addFx({col: k % 2 ? '#e8d8b8' : '#c8b088', x: x + rand(-10, 10), y: y - 12 + rand(-4, 4), vx: rand(-14, 14), vy: rand(-24, -6), g: 10, life: .7, size: 1}); }
+// where the scene's will-o'-wisp i should be while a Bug type's web hangs between two lantern posts: {x, y, k} (k, 0 to 1:
+// how far it has turned into a light green flame on the web), or null. They fly to post A, then run back and forth along
+// the web's middle row, each a little behind the one before, until the gust comes
+function gvWebWisp(S, i, t){ const o = S.tobj && S.tobj.gweb; if(!o) return null; const a = t - o.at, k = tSm((a - 3.0) / .8) * (1 - tSm((a - 8.3) / .7)); if(k <= 0) return null;
+  const A = TACT.gvWeb, e = a - 4.0 - i * .6; if(e < 0) return {x: o.A[0], y: o.A[1] + 3 + Math.sin(t * 3 + i) * 2, k};
+  const u = .5 - .5 * Math.cos(Math.PI * e / 2.1), [x, y] = A.at(o, u, 10); return {x, y: y - 1 + Math.sin(t * 5 + i) * 1.2, k}; }
 // a gravestone's top is kicked off: it stays broken, two at most (when a third is broken the first mends)
 const GV_TALL = [13, 6, 23, 12];   // the height of each shape of stone (k), canvas px
 function gvBreak(S, st, t){ const T = S.tobj; T.gvBroken = [...(T.gvBroken || []), {i: st.i, at: t, sd: st.sd}];
@@ -9236,6 +9517,9 @@ function gvBreak(S, st, t){ const T = S.tobj; T.gvBroken = [...(T.gvBroken || []
     for(let k = 0; k < 12; k++) addFx({col: k % 2 ? '#c8ccd8' : '#a8b0c0', x: x + rand(-9, 9), y: y - rand(2, 12), vx: rand(-16, 16), vy: rand(-26, -6), g: 8, life: .9, size: 1}); } }
 // gravestone i as it stands now: whole, broken (its top lying on the grass beside it), or mending (fading back to whole)
 function gvStone(c, S, x, y, k, i, t){ const T = S.tobj || {}, b = (T.gvBroken || []).find(o => o.i === i), F = T.gvFix && T.gvFix[i], mend = F && t - F.at < .8 ? (t - F.at) / .8 : 1;
+  const L = TACT.gvSeance.liftOf(S, i, t);   // lifted by a Psychic type: the bare patch it stood on, and the stone up in the air, turning
+  if(L){ const [h, rot] = L; c.fillStyle = 'rgba(30,26,22,.55)'; c.beginPath(); c.ellipse(x, y, 8, 2, 0, 0, 7); c.fill(); c.fillStyle = `rgba(0,0,0,${(.3 * (1 - h / 30)).toFixed(2)})`; c.beginPath(); c.ellipse(x + 1, y + 1, 10 - h * .15, 2, 0, 0, 7); c.fill();
+    c.save(); c.translate(x, y - h - GV_TALL[k] * .5); c.rotate(rot); c.translate(-x, -y + GV_TALL[k] * .5); ART.graveStone(c, x, y, k); c.restore(); return; }
   if(b) return gvBrokenStone(c, x, y, k, b.sd, tSm((t - b.at) / .45));
   if(mend < 1){ c.save(); c.globalAlpha = 1 - mend; gvBrokenStone(c, x, y, k, F.sd, 1); c.globalAlpha = mend; ART.graveStone(c, x, y, k); c.restore(); return; }
   ART.graveStone(c, x, y, k); }
@@ -9298,9 +9582,9 @@ function addTypeActs(S, types, scene = []){
 [['forest', ['fsWeb', 'sapling', 'kicks', 'seek', 'fsPeek', 'fsLeaf', 'fsRing', 'fsSpore', 'fsWisps', 'fsShower']],
  ['beach', ['doodle', 'sculpt', 'bcPart', 'bcWave', 'bcCastle', 'bcNuts', 'bcPool', 'bcDetect', 'bcSun', 'bcGlass', 'bcPrank']],
  ['sunset', ['hlGust', 'kite', 'fenceSpark', 'halo', 'burrow', 'holdSun', 'shadows']],
- ['night', ['cpWood', 'swarm', 'cpBreath', 'cpStory', 'cpDouse', 'cpBloom', 'cpFrost', 'cpChop', 'cpStomp', 'cpSpiral', 'cpLights', 'cpLanterns', 'cpStar']],
+ ['night', ['cpWood', 'swarm', 'cpBreath', 'cpStory', 'cpDouse', 'cpBloom', 'cpFrost', 'cpChop', 'cpStomp', 'cpSpiral', 'cpLights', 'cpLanterns'], ['cpStar']],
  ['rain', ['pdJump', 'lightning', 'freeze', 'mud', 'umbrella']], ['arena', ['boards', 'drum', 'braziers', 'arDragon', 'arWisps', 'lift']],
- ['volcano', ['vcFlame', 'vcDuel', 'stomp', 'cool']], ['snow', ['snRoll', 'skate', 'melt', 'snPull', 'snSparkle', 'snShake', 'snHaunt', 'snPounce', 'snRoar', 'snFumes', 'snCrack']]]
+ ['volcano', ['vcFlame', 'vcDuel', 'stomp', 'cool', 'vcPillar', 'vcForge', 'vcStorm', 'vcCatch', 'vcPunch', 'vcWisps', 'vcFumes', 'vcFrost', 'vcSprout']], ['snow', ['snRoll', 'skate', 'melt', 'snPull', 'snSparkle', 'snShake', 'snHaunt', 'snPounce', 'snRoar', 'snFumes', 'snCrack']]]
   .forEach(([k, ids, sc = []]) => addTypeActs(SCENERY[k], ids.map(id => TACT[id]), sc.map(id => TACT[id])));
 // graveyard keeps its planScene activities (phase, snuff) and adds type activities alongside them
 (function(S){

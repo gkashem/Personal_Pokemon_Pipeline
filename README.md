@@ -516,7 +516,7 @@ it shows a random team in a random scene; changing one keeps the other.
   oldest melts away.
 - **Beach activity:** every 20 to 30 seconds two Pokémon on the sand bat a beach ball back and forth six times, each playing its
   attack animation, then one misses and the ball bounces away.
-- **Cave activity:** every 8 to 12 seconds a Dragon or Steel type taps at a crystal
+- **Cave activity:** every 8 to 12 seconds a Dragon, Steel or Normal type taps at a crystal
   cluster. Chips fly, it flares and the other crystals flare after it in a
   ripple, dust falls from the roof, and two glowing shards drop to the floor
   and glimmer for 20 seconds (eight at most).
@@ -529,7 +529,26 @@ it shows a random team in a random scene; changing one keeps the other.
   rings across the ground, then every vent blasts lava into the air and
   everyone hops. A Water type sprays the edge of a lava pool: it hisses into
   steam and a crust of black rock forms, which slowly heats up and melts away
-  over about 20 seconds.
+  over about 20 seconds. A Rock type stomps: a glowing crack runs out and a
+  red-hot basalt pillar bursts up out of the ground, then at once cracks along
+  its glowing seams and blows apart into red-hot chunks that tumble down round
+  the hole, cool to black and fade after about 15 seconds. A Steel type dips
+  into the edge of a lava pool and glows orange, then white-hot, turns and
+  hammers a rock five times in showers of sparks, then cools back to grey. An
+  Electric type charges up and fires a bolt into the ash plume over the crater,
+  which thickens and fills with forked lightning; each strike flashes the sky
+  purple. A Psychic type makes the cone erupt and catches three lava bombs in
+  pink rings, holds them in the air, then sets them down round it, where they
+  cool to rock and fade. A Fighting type squares up to the crater and punches
+  three lava bombs out of the air as they come down at it, the third the
+  biggest burst, spattering the ground. A Ghost type stands by the big lava
+  pool, which turns blue; six blue wisps rise out of it, circle the Ghost type,
+  then drift up and fade. A Poison type stands by a vent and its fumes turn
+  green; a green cloud creeps off along the ground, and anyone it reaches
+  flinches and coughs. An Ice type freezes a patch of ground, which hisses
+  into steam and melts in seconds, and it gets a sweat drop. A Grass type
+  grows a sprout from a crack in the rock; it buds pink, then wilts,
+  smoulders and burns away.
 - **Forest:** every 15 to 25 seconds a Bug type spins a web beside one of
   the back trunks, spokes then spiral; it glistens for 20 seconds.
 - **Hills:** every 12 to 18 seconds a Flying type beats its wings and a gust
@@ -582,11 +601,10 @@ it shows a random team in a random scene; changing one keeps the other.
   rest of the round is only its to do, the scene waits up to 6 seconds for
   another Pokémon who is busy for a moment (hopping, chatting, napping), then
   lets someone else do one from the next round first, and only lets it go
-  again if nobody else can. Every activity in every scene is a type activity
-  now (the Camp's firewood, the shooting star and the Pond's leaf umbrella
-  included); the runner (`runActs`, `playTurn`) still supports scene
-  activities that anyone can do on their own clock (`sceneActs`), but no
-  scene has any. The older scenes' activities are in the `type
+  again if nobody else can. Every activity is a type activity (the Camp's
+  firewood and the Pond's leaf umbrella included) except the Camp's shooting
+  star, a scene activity: the runner (`runActs`, `playTurn`) also runs scene
+  activities that anyone can do on their own clock (`sceneActs`). The older scenes' activities are in the `type
   activities` block of the template's script (`TACT`), wired in by
   `addTypeActs`.
   - **Forest:** a Grass type plants a sapling that grows into a small tree
@@ -643,9 +661,9 @@ it shows a random team in a random scene; changing one keeps the other.
     type floats behind the fire and tells a story on its own: the fire sinks
     low and turns blue, wisps drift up, then the Ghost lunges with a purple
     flash and the fire flares orange again. The others carry on as normal. A
-    Steel type looks up and glows and calls down a shooting star over the
-    trees; everyone turns to watch, then they all hop one after another, each
-    with a sparkle. A Water type sprays the campfire: it hisses and dips low,
+    Every 18 to 26 seconds (a scene activity, anyone can see it) a shooting
+    star falls over the trees; everyone turns to watch, then they all hop one
+    after another, each with a sparkle. A Water type sprays the campfire: it hisses and dips low,
     steam rolls out into the mist and the fire builds back up. A Grass type
     touches the clearing pine: glowing moss creeps up it, pinecones swell and
     drop and the fireflies circle it, then it all fades. An Ice type breathes
@@ -662,9 +680,9 @@ it shows a random team in a random scene; changing one keeps the other.
     catches fireflies in pastel bubbles that float up over the pines like
     lanterns and pop into twinkles.
   - **Cave:** every type but Normal, Flying, Grass and Dark has an
-    activity, and they take turns (one at a time). None of them moves or
+    activity (Normal types tap crystals too), and they take turns (one at a time). None of them moves or
     startles the other Pokémon.
-    - **Dragon / Steel:** taps at a crystal (see Cave activity above).
+    - **Dragon / Steel / Normal:** taps at a crystal (see Cave activity above).
     - **Electric:** charges a crystal and a bolt leaps from crystal to
       crystal: the cave flashes, the roof cracks flicker and the crystals
       crackle.
@@ -742,9 +760,8 @@ it shows a random team in a random scene; changing one keeps the other.
     swing, and on the last beat the hall shakes and the crowd roars. A Fire
     type breathes fire into each brazier in turn, and they burn higher for
     25 seconds. A Dragon type does the same with dragonfire: the braziers
-    burn high and blue, the same blue as the Peak's flames, until a moment
-    after the Dragon type has finished and walks away; then they fade back
-    to orange (a Fire type's flame turns them orange sooner). A Ghost type stands at the ringside and
+    burn high and blue, the same blue as the Peak's flames, for 3 seconds,
+    then fade back to orange (a Fire type's flame turns them orange sooner). A Ghost type stands at the ringside and
     calls the braziers' flames out as the Shrine's blue-white wisps: they
     spin twice round the stage, then drift home and the braziers light
     again. A Psychic type walks to the weapon rack on the far left and
@@ -776,19 +793,20 @@ it shows a random team in a random scene; changing one keeps the other.
   pools round it (the fog there turns black) until only its red eyes show, the
   other lanterns flicker and the wisps flee. When it leaves, the lantern flares
   back up. The type activities take turns (one at a time). A Psychic type
-  walks to a gravestone, glows pink and lifts it, rotating it slowly, then
-  sets it back with a thud. A Fire type walks to a bare tree and breathes
+  walks to a gravestone, glows pink and lifts the stone itself out of the
+  ground (leaving a bare patch), rotating it slowly, then sets it back with a
+  thud. A Fire type walks to a bare tree and breathes
   fire: the branches catch blue-purple fire and wisps flee. A Fairy type
   twirls and sends pink sparkles up to the moon: the moon rises higher in
   the sky, shafts of moonlight shine down over the churchyard for about six
   seconds and fade, then the moon glides back down. An Ice type walks to the
   nearest bare tree and breathes ice into it: leaves of ice grow along its
   branches and glint, then shatter into ice dust that drifts off and fades.
-  A Water type walks to the well: a thick column of water as wide as the
-  well rises out of it, brims over and spills down its sides into a puddle,
-  then sinks back and the puddle soaks away. A Bug type spins a web in the
-  crown of the nearest bare tree (spokes, then a spiral) that glistens a
-  while, then a gust tears it loose and the threads blow away on the wind.
+  A Water type walks to the well: the water rises just above the rim, then
+  overflows and spreads out wide over the ground, then sinks back and soaks
+  away. A Bug type weaves a web from one lantern post to another, like the
+  Cave's crystal web; the will-o'-wisps fly to it and run along it as light
+  green flames, then a gust blows the web away and they turn blue again.
   A Grass type stands by the weeping willow: its fronds turn green, lengthen
   and swing out like a curtain, pushing the fog back from a wide clearing
   where fresh grass comes up; then the fronds settle and the fog rolls back
@@ -812,13 +830,17 @@ it shows a random team in a random scene; changing one keeps the other.
   crystals, mushrooms and lights mix their colours. On wide screens the
   crystals, mushroom clumps, stalactites and roof cracks spread out and the
   pool widens; the widest get one more crystal, crack and mushroom clump.
-- **Peak:** a Dragon type climbs the bridge onto the island dais and roars.
+- **Peak:** a Dragon type always climbs the bridge onto the island dais and roars.
   Shockwaves ring out, pebbles fall, the clouds below are pushed back,
   every blue fire (braziers, column torches, fire pits and spire beacons)
   bursts up to three times its height, the
   runes on the dais and the carved dragon's eye flare, a glow rises out of the
   pit with a rush of blue sparks, and stones fall in.
-  The type activities take turns (one at a time). An Electric type calls
+  The type activities take turns (one at a time). Most of them (all but the
+  Fire braziers and the Bug web path) are done about 3 times in 4 from the
+  dais in the middle of the pit (one on the front rim walks round the rim
+  and up a stairway to get there, then walks back off), otherwise from the
+  rim. An Electric type calls
   the storm: the sky darkens, lightning strikes each spire beacon and then
   the orb on the dragon pillar, the last flash lights the pit far deeper
   than usual and the ground shakes. An Ice type breathes an
@@ -829,16 +851,16 @@ it shows a random team in a random scene; changing one keeps the other.
   ledge. Nothing spiky rises above the pit. No mist or steam rises out of
   the pit. A Steel type rallies the arms: the
   nearest spears and shields lift, fly to it and land upright in a ring
-  with a clang. They stay there until another Steel type moves them again
-  (or the scene changes); after 30 seconds they clatter back to where they
-  lay. A Rock type stamps on
+  with a clang. From the rim they stay there until another Steel type moves
+  them again (or the scene changes), and after 30 seconds clatter back to
+  where they lay; from the dais they go back to where they lay 3 seconds
+  after it's done. A Rock type stamps on
   the far rim and jagged stones burst up round the back of the pit, then
   crack and crumble into the dark (the stones are the peak's own grey-violet
-  rock). A Dark type stands at the nearest part of the rim with red glowing
-  eyes while a pitch-black miasma, heavy and glossy like liquid ooze, oozes
-  up from the bottom of the pit and fills it, with a violet sheen on top and
-  slow glossy bubbles (no eyes in it); it only just slumps over the rim in
-  short tongues, the light dims a little, then it sinks back into the pit. A
+  rock). A Dark type stands still (no glowing eyes) while a flat, completely
+  pitch-black miasma oozes up from the bottom of the pit and fills it (no
+  sheen, highlights or bubbles); it only just slumps over the rim in short
+  tongues, the light dims a little, then it sinks back into the pit. A
   Grass type calls lots of thin vines (leaves, no flowers) from the bottom
   of the pit up the walls and over the rim; they sway, then sink back. A
   Fairy type twirls at the rim: a thick stream of whitish-pink dust rises
@@ -854,7 +876,8 @@ it shows a random team in a random scene; changing one keeps the other.
   light again. A Bug type
   weaves a web path across the pit beside the causeway from whichever rim it
   stands on, walks over it to the other rim and stays there, then the web
-  drops into the pit. A
+  drops into the pit. Another Bug type activity: many glowing fireflies fly
+  up from the bottom of the pit round it, then fade. A
   Psychic type stands at the near rim
   with glowing eyes while bright rings of pink light sink down the pit wall,
   a pink glow fills the pit and pink motes rise out of it. A
@@ -885,8 +908,9 @@ it shows a random team in a random scene; changing one keeps the other.
     already on the far bank. Once across it's free to wander off while the
     ice cracks into floes that melt.
   - **Bug:** weaves a web bridge across the back channel (to the right of
-    the Ice one) and crosses it one way, like the Ice type, then the web
-    comes apart and its strands scatter away on the water.
+    the Ice one) and crosses it one way, like the Ice type, and is free to
+    wander off at once; behind it the web comes apart and its strands scatter
+    away on the water.
   - **Rock:** drops three stepping stones into the back channel with
     splashes and hops across, one way only (island to far bank, or the
     other way if it's on the far bank), then wanders off; the stones sink
@@ -934,8 +958,8 @@ it shows a random team in a random scene; changing one keeps the other.
     of sparks and cuts its block in half. The halves drop off either side
     and everyone nearby hops.
   - **Grass:** the scaffolding creaks in the wind. Vines climb the poles and
-    wrap the planks, flowers open along them and it stops creaking. The
-    vines stay a good while before they shrink away.
+    wrap the planks (no flowers) and it stops creaking. The vines stay for
+    20 seconds, then shrink away.
   - **Ice:** freezes a crack in the rock face. The ice spreads, then a slab
     breaks off and crashes down in a burst of dust and frost. The screen
     shakes and everyone flinches.
