@@ -5781,7 +5781,8 @@ function runActs(S, t){
   scene.forEach(A => { if(!A.start || S.acts[A.id] || t < S.next[A.id] || !free(A)) return; const p = pool(A); if(!p.length || !launch(A, p)) hold[A.id] = t + (p.length ? 2 : 5); });
   playTurn(S, t, types, pool, launch, hold, free, enough);
 }
-// type activities, one at a time in shuffled rounds (S.deck: the ids still to play this round)
+// type activities, one at a time in shuffled rounds (S.deck: the ids still to play this round). Every one the team can
+// do plays once before any plays again; each round is shuffled afresh
 function playTurn(S, t, types, pool, launch, hold, free, enough){
   if(types.some(A => S.acts[A.id])) return;
   if(S.nextGo == null) S.nextGo = t + rand(1, 3);
@@ -5801,12 +5802,10 @@ function playTurn(S, t, types, pool, launch, hold, free, enough){
   for(const rest of [true, false]){
     if(!rest){
       // nobody else is free for what's left of this round. If one who could do it is only busy for a moment (hopping,
-      // chatting, napping), wait for them, up to 4 s
+      // chatting, napping), wait for them, up to 4 s; then the one that did the last one may go again (never an
+      // activity from the next round: the round finishes first)
       const soon = deck.some(id => { const A = byId(id); return A && SCENE.mons.some(m => m !== S.lastMon && m.ready && actWho(A, m)); });
       if(soon && S.lastMon){ if(S.waitAt == null) S.waitAt = t; if(t - S.waitAt < 4){ S.nextGo = t + .5; return; } }
-      // otherwise someone else does one from the next round first, if they can
-      for(const A of types){ if(deck.includes(A.id) || A.id === S.lastAct || !can(A) || !free(A)) continue;
-        const p = pool(A).filter(m => m !== S.lastMon); if(!enough(A, p)) continue; const st = launch(A, p); if(st) return went(st); hold[A.id] = t + 2; }
     }
     for(const id of deck){ const A = byId(id); if(id === S.lastAct && deck.length > 1) continue; if(!free(A)) continue;
       const all = pool(A), p = rest ? all.filter(m => m !== S.lastMon) : all; if(rest && !enough(A, p)) continue;
@@ -6788,9 +6787,9 @@ const ACT = {
   // Psychic: takes over the derrick with its mind; the hook lifts a boulder, carries it across in a pink glow and sets it down
   qaCrane: {id: 'qaCrane', type: 'Psychic',
     start(S, m, t){ const i = 1; if(S.Q.mv[i] || S.Q.bo[i]) return null; const [bx, by] = S.boulders[i], dx = Math.min(Math.round(bx + 50), 306);
-      if(!bcRoom(S, dx, 142, 16, 6, 0, m)) return null; const st = qaStart(m, Math.min(bx, 300) - 38, 146, t); if(st) Object.assign(st, {bx, by, dx}); return st; },
+      if(!bcRoom(S, dx, 142, 16, 6, 0, m)) return null; const st = qaStart(m, Math.min(bx, 300) - 38, 146, t); if(st){ Object.assign(st, {bx, by, dx}); qaGeodeShut(S, i, t); } return st; },
     step(S, st, t){ const m = st.m;
-      if(st.stage === 'go'){ if(S.Q.mv[1]) return false; return qaArrive(S, 'qaCrane', st, t, st.bx, ['Charge', 'Shoot', 'Pose'], qaCraneV(st.bx, st.by, st.dx)); }
+      if(st.stage === 'go'){ if(S.Q.mv[1]) return false; if(S.Q.geo[1] && parkedAt(m)) return t - st.t0 < 25; return qaArrive(S, 'qaCrane', st, t, st.bx, ['Charge', 'Shoot', 'Pose'], qaCraneV(st.bx, st.by, st.dx)); }
       const T = t - st.T0, V = S.qa.qaCrane;
       if(T > 2.6 && T < 6.3) S.Q.bo[1] = this.rock(V, T, t); if(qaOnce(st, 'set', T > 6.3)){ S.Q.bo[1] = null; S.Q.mv[1] = {x: V.dx, y: 142, at: t}; hopAll(m, V.dx, 142, 90); holdAct(m, animOf(m, ['Pose', 'Idle'])); }
       return T < 7.5; },
@@ -6820,28 +6819,29 @@ const ACT = {
       if(T > 6.1 && T < 8.6){ const h = headOf(V.m), gx = Math.round(h.x), gy = Math.round(h.y - 10 + Math.sin(t * 4)), a = T > 8.2 ? 1 - (T - 8.2) / .4 : 1;
         ART.glow(c, gx, gy, 14, '120,240,255', .6 * a); c.globalAlpha = a; c.fillStyle = '#3ab8d8'; ART.qPoly(c, [[gx, gy - 4], [gx + 3, gy], [gx, gy + 4], [gx - 3, gy]]); c.fillStyle = '#9af4ff'; ART.qPoly(c, [[gx, gy - 4], [gx + 3, gy], [gx, gy]]); c.fillStyle = '#ffffff'; c.fillRect(gx - 1, gy - 2, 1, 1);
         if(Math.sin(t * 7) > .3) qaStar(c, gx + 4, gy - 4, 2, '#ffffff'); c.globalAlpha = 1; } }},
-  // Rock: stomps and the spoil heap rumbles; a small rockslide tumbles down it, anyone at the bottom leaps clear, and the stones settle
-  qaSlide: {id: 'qaSlide', type: 'Rock',
-    start(S, m, t){ const st = qaStart(m, 284, 140, t); if(st) st.watch = []; return st; },
-    step(S, st, t){ const m = st.m;
-      if(st.stage === 'go') return qaArrive(S, 'qaSlide', st, t, 340, ['Stomp', 'Attack', 'Strike']);
-      const T = t - st.T0;
-      if(qaOnce(st, 'rumble', T > 1.6)) pkShake(1, 900);
-      if(qaOnce(st, 'slide', T > 2.4)){ holdAct(m, animOf(m, ['Idle'])); S.puff(334, 92, t + .1, 1.4);
-        SCENE.mons.filter(q => q !== m && taskFree(q) && q.x * 1.5 > 294 && q.x * 1.5 < 392 && q.y * 1.5 < 134).forEach(q => { const x = q.x * 1.5, y = q.y * 1.5, w = {flee: true};
-          for(const [dx, dy] of [[x < 340 ? -44 : 44, 30], [x < 340 ? -30 : 30, 40], [0, 44]]) if(goPx(q, x + dx, Math.min(170, y + dy), w)){ st.watch.push([q, w]); break; } }); }
-      if(qaOnce(st, 'thud', T > 3.2)){ pkShake(1.5, 300); S.puff(338, 118, t + .1, 1.2); hopAll(m, 340, 130, 150); }
-      st.watch.forEach(([q, w]) => { if(q.task === w && parkedAt(q) && !w.sat){ w.sat = true; faceX(q, 340 / 1.5); } });
-      if(qaOnce(st, 'go', T > 7.6)) qaLetGo(st);
-      return T < 9.3; },
-    stop(S, st){ delete S.qa.qaSlide; qaLetGo(st); },
-    blocks(S, V){ return S.t - V.T0 > 2.4 ? [[340, 116, 42, 10]] : []; },
-    st(T, j){ const H = ART.hash, x0 = 312 + H(j, 21) * 56, y0 = 104 - ART.qHeapH(x0 - 340) * (.4 + .5 * H(21, j)), x1 = x0 + (x0 - 340) * .3 + (H(j, 22) - .5) * 10, y1 = 108 + H(22, j) * 16, d = .8 + H(j, 23) * .4, u = qaCl((T - 2.4 - j * .07) / d);
-      return {x: tLerp(x0, x1, u), y: tLerp(y0, y1, Math.pow(u, 1.4)) - Math.abs(Math.sin(u * 3 * Math.PI)) * (1 - u) * 5, r: 1.5 + H(j, 24) * 2, rot: u * 9}; },
-    under(S, c, t, V, T){ if(T > 1.6 && T < 2.5) for(let j = 0; j < 12; j++){ const x = 306 + ART.hash(j, 31) * 68, y = 104 - ART.qHeapH(x - 340) * (.15 + ART.hash(j, 32) * .7); c.fillStyle = ART.qc('#6e675c'); c.fillRect(Math.round(x + Math.sin(t * 50 + j)), Math.round(y), 3, 2); } },
-    items(S, t, V, T){ if(T < 2.4) return []; const a = 1 - tSm((T - 8.4) / .9), K = ART.QK_ROCK; if(a <= 0) return [];
-      return Array.from({length: 14}, (_, j) => { const s = this.st(T, j); return [s.y, c => { c.globalAlpha = a; c.fillStyle = 'rgba(0,0,0,.25)'; ART.disc(c, s.x + 1, s.y, s.r + 1, 1); c.fillStyle = K[j % 2 ? 0 : 3]; ART.disc(c, s.x, s.y - s.r * .8, s.r, s.r * .8);
-        c.fillStyle = K[1]; ART.disc(c, s.x - .6 + Math.cos(s.rot) * .5, s.y - s.r, s.r * .45, s.r * .35); c.globalAlpha = 1; }]; }); }},
+  // Rock: walks up to one of the round boulders and head-butts it twice. The first blow lights teal cracks in it, the
+  // second splits it open on teal crystal, with cold light and glittering motes drifting up into the storm. It stays open
+  // for 35 s (Q.geo); at most two are open at once, so splitting a third shuts the one split first
+  qaGeode: {id: 'qaGeode', type: 'Rock',
+    start(S, m, t){ const ok = S.boulders.map((b, i) => i).filter(i => !S.Q.mv[i] && !S.Q.bo[i] && !S.Q.geo[i]).sort(() => Math.random() - .5);
+      for(const i of ok){ const [x, y, r] = S.boulders[i];
+        for(const s of x > 200 ? [-1, 1] : [1, -1]){ const sx = x + s * (r + 15); if(sx < 10 - OX || sx > 390 + OX) continue; const st = qaStart(m, sx, y + 1, t); if(st) return Object.assign(st, {i, sx, dir: -s}); } }
+      return null; },
+    step(S, st, t){ const m = st.m, [x, y] = S.boulders[st.i];
+      if(st.stage === 'go'){ if(S.Q.mv[st.i] || S.Q.bo[st.i]) return false; return qaArrive(S, 'qaGeode', st, t, x, ['Charge', 'Idle'], {i: st.i, x, y}); }
+      const T = t - st.T0, lunge = qaEnv(T, 1.65, 1.85, 1.95, 2.3) + qaEnv(T, 2.85, 3.05, 3.2, 3.6); m.x = (st.sx + st.dir * 4 * lunge) / 1.5;
+      if(qaOnce(st, 'b1', T > 1.6)) holdAct(m, animOf(m, ['Attack', 'Strike', 'Idle']));
+      if(qaOnce(st, 'h1', T > 1.9)){ S.Q.geo[st.i] = {hit: t}; pkShake(.8, 250); S.puff(x - st.dir * 4, y - 6, t, .5); }
+      if(qaOnce(st, 'i1', T > 2.4)) holdAct(m, animOf(m, ['Idle']));
+      if(qaOnce(st, 'b2', T > 2.8)) holdAct(m, animOf(m, ['Attack', 'Strike', 'Idle']));
+      if(qaOnce(st, 'h2', T > 3.15)){ qaGeodeMax(S, t, st.i); S.Q.geo[st.i].at = t; pkShake(1.5, 350); S.puff(x, y - 2, t, .9); hopAll(m, x, y, 90); }
+      if(qaOnce(st, 'pose', T > 3.8)) holdAct(m, animOf(m, ['Pose', 'Idle']));
+      return T < 5.4; },
+    stop(S, st){ const g = S.Q.geo[st.i]; if(g && g.at == null) S.Q.geo[st.i] = null; st.m.x = st.sx / 1.5; delete S.qa.qaGeode; },
+    over(S, c, t, V, T){ const cy = V.y - 8;
+      qaShards(c, V.x, cy, T - 1.9, 10, 21, 30, 70, ['200,190,170', '160,150,130'], .5);
+      qaShards(c, V.x, cy, T - 3.15, 22, 31, 52, 80, ['150,240,240', '230,255,255', '190,180,160'], .7);
+      const e = T - 3.15; if(e > 0 && e < .45){ qaRingE(c, V.x, cy, 4 + e * 70, (4 + e * 70) * .45, `rgba(200,255,250,${(.8 * (1 - e / .45)).toFixed(2)})`); qaStar(c, V.x, cy, Math.round(3 + e * 14), `rgba(255,255,255,${(1 - e / .45).toFixed(2)})`); } }},
   // Ghost: the planks across the old tunnel rattle, cold blue light leaks through the gaps and the lantern swings wildly;
   // everyone nearby backs away, then it all goes still
   qaHaunt: {id: 'qaHaunt', type: 'Ghost',
@@ -6865,9 +6865,9 @@ const ACT = {
   // Dragon: sets its shoulder against a boulder and heaves; it rolls across the floor, carving a groove, and stops with a thud
   qaRoll: {id: 'qaRoll', type: 'Dragon',
     start(S, m, t){ const i = 0; if(S.Q.mv[i] || S.Q.bo[i]) return null; const [bx, by] = S.boulders[i], dx = bx + 90;
-      if(dx > 380 + OX || !bcRoom(S, bx + 60, by, 38, 6, 0, m)) return null; const st = qaStart(m, bx - 18, by, t); if(st) Object.assign(st, {bx, by, dx}); return st; },
+      if(dx > 380 + OX || !bcRoom(S, bx + 60, by, 38, 6, 0, m)) return null; const st = qaStart(m, bx - 18, by, t); if(st){ Object.assign(st, {bx, by, dx}); qaGeodeShut(S, i, t); } return st; },
     step(S, st, t){ const m = st.m;
-      if(st.stage === 'go'){ if(S.Q.mv[0]) return false; return qaArrive(S, 'qaRoll', st, t, st.bx, ['Charge', 'Idle'], {bx: st.bx, by: st.by, dx: st.dx}); }
+      if(st.stage === 'go'){ if(S.Q.mv[0]) return false; if(S.Q.geo[0] && parkedAt(m)) return t - st.t0 < 25; return qaArrive(S, 'qaRoll', st, t, st.bx, ['Charge', 'Idle'], {bx: st.bx, by: st.by, dx: st.dx}); }
       const T = t - st.T0, V = S.qa.qaRoll;
       if(qaOnce(st, 'push', T > 1.8)) holdAct(m, animOf(m, ['Walk', 'Charge']));
       if(T > 1.8 && T < 5.0){ const x = this.bx(V, T); S.Q.bo[0] = {x, y: V.by, r: 10, rot: (x - V.bx) / 9}; m.x = (x - 18) / 1.5; }
@@ -6970,6 +6970,46 @@ function qaBoulderPx(c, b){ const {x, y, r} = b, a = b.a ?? 1, K = ART.QK_ROCK; 
   else { c.fillStyle = K[1]; ART.disc(c, x - 3, y - r, r * .55, r * .45); }
   if(b.glow) qaRingE(c, x, y - r * .8, r + 1.5, r * .85 + 1.5, `rgba(255,170,215,${(.8 * b.glow).toFixed(2)})`);
   c.globalAlpha = 1; }
+// the Rock type's geodes. Q.geo[i] for boulder i: {hit: when its cracks lit, at: when it split, shut: when it began to
+// close}. It slides shut 35 s after it split, or once two others are open; a shut one is gone 2 s later (see every)
+const QA_GEO = {band: '#e6f4f0', deep: '#0e4a58', mid: '#38b0c0', core: '#c8fff6', hi: '#f2ffff', glow: '110,230,230'}, QA_GEO_KEEP = 35;
+const qaGeodeOp = (g, t) => g.at == null ? 0 : tSm((t - g.at) / .5) * (g.shut ? 1 - tSm((t - g.shut) / 1.2) : 1);
+const qaGeodeOpen = g => g && g.at != null && !g.shut;
+function qaGeodeMax(S, t, i){ const G = S.Q.geo, open = G.map((g, j) => j !== i && qaGeodeOpen(g) ? j : -1).filter(j => j >= 0).sort((a, b) => G[a].at - G[b].at);
+  if(open.length >= 2) G[open[0]].shut = t; }
+const qaGeodeShut = (S, i, t) => { const g = S.Q.geo[i]; if(qaGeodeOpen(g)) g.shut = t; };
+const qaEll = (c, x, y, rx, ry, fill) => { c.fillStyle = fill; c.beginPath(); c.ellipse(x, y, Math.max(.1, rx), Math.max(.1, ry), 0, 0, Math.PI * 2); c.fill(); };
+// specks flying out from (x0, y0), e s after they burst (for life s)
+function qaShards(c, x0, y0, e, n, seed, sp, g, cols, life){ if(e < 0 || e > life) return; const k = 1 - e / life, H = ART.hash;
+  for(let i = 0; i < n; i++){ const a = -Math.PI / 2 + (H(seed, i) - .5) * Math.PI * 1.6, v = sp * (.35 + .65 * H(seed, i + 50)); c.fillStyle = `rgba(${cols[i % cols.length]},${k.toFixed(2)})`;
+    c.fillRect(Math.round(x0 + Math.cos(a) * v * e), Math.round(y0 + Math.sin(a) * v * e + g * e * e), 1, 1); } }
+// the cut face of one half: a rock rim, a pale band, then teal crystal round a bright middle, twinkling
+function qaGeodeFace(c, x, y, rx, ry, t, seed, a){ if(rx < .6 || a <= 0) return; const P = QA_GEO, H = ART.hash; c.save(); c.globalAlpha = a;
+  qaEll(c, x, y, rx + .6, ry + .6, '#4a443a'); qaEll(c, x, y, rx, ry, P.band);
+  const ix = Math.max(.4, rx - 1.2), iy = Math.max(.4, ry - 1.2);
+  c.save(); c.translate(x, y); c.scale(1, iy / ix); const gr = c.createRadialGradient(0, 0, 0, 0, 0, ix); gr.addColorStop(0, P.core); gr.addColorStop(.45, P.mid); gr.addColorStop(1, P.deep);
+  c.fillStyle = gr; c.beginPath(); c.arc(0, 0, ix, 0, Math.PI * 2); c.fill(); c.restore();
+  for(let py = Math.floor(y - iy); py <= y + iy; py++) for(let px = Math.floor(x - ix); px <= x + ix; px++){ const u = ((px + .5 - x) / ix) ** 2 + ((py + .5 - y) / iy) ** 2; if(u > .92) continue;
+    const h = H(px * 7 + seed, py * 3), col = h < .18 + .2 * (1 - u) ? P.hi : h > .86 ? P.deep : h > .7 && u > .3 ? P.mid : null; if(col){ c.fillStyle = col; c.fillRect(px, py, 1, 1); } }
+  for(let k = 0; k < 4; k++){ const tw = Math.sin(t * (3 + k) + seed + k * 2.1); if(tw < .55) continue; const an = H(seed + 3, k) * Math.PI * 2, r = .2 + .5 * H(k, seed + 3);
+    qaStar(c, x + Math.cos(an) * ix * r, y + Math.sin(an) * iy * r, 1, `rgba(255,255,255,${((tw - .55) * 2.2 * a).toFixed(2)})`); }
+  c.restore(); }
+// cracks running down a boulder, lit teal from inside (p: how far they've run)
+function qaGeodeCracks(c, x, y, r, p, a){ if(p <= 0 || a <= 0) return; const H = ART.hash; for(let j = 0; j < 3; j++){ let px = x + (j - 1) * r * .25, py = y - r * 1.55;
+    c.beginPath(); c.moveTo(px, py); for(let k = 1; k <= 5 * p; k++){ px += (H(11 + j, k) - .5) * r * .5; py += r * .28; c.lineTo(px, py); }
+    c.strokeStyle = `rgba(${QA_GEO.glow},${(.35 * a).toFixed(2)})`; c.lineWidth = 2.5; c.stroke(); c.strokeStyle = `rgba(235,255,250,${(.9 * a).toFixed(2)})`; c.lineWidth = 1; c.stroke(); } }
+// a boulder with a geode in it: cracked, split open, or sliding shut
+function qaGeodePx(c, x, y, r, g, t){ const op = qaGeodeOp(g, t);
+  if(op <= .01){ qaBoulderPx(c, {x, y, r}); const a = g.at == null ? .75 + .25 * Math.sin(t * 9) : 1 - tSm((t - g.shut - 1.2) / .8); qaGeodeCracks(c, x, y, r, g.at == null ? qaCl((t - g.hit) / .6) : 1, a); return; }
+  const K = ART.QK_ROCK, gp = 6.5 * op, dy = 1.2 * op;
+  c.fillStyle = 'rgba(0,0,0,.25)'; ART.disc(c, x + 2, y, r + 3 + gp, 3);
+  [-1, 1].forEach(s => { c.save(); c.beginPath(); c.rect(s < 0 ? x - r - 4 : x, y - 2 * r - 4, r + 4, 2 * r + 8); c.clip(); c.translate(s * gp, dy);
+    qaEll(c, x, y - r * .8, r, r * .85, K[0]); qaEll(c, x - 3, y - r, r * .55, r * .45, K[1]); qaEll(c, x + r * .45, y - r * .45, r * .35, r * .25, K[3]); c.restore(); });
+  [-1, 1].forEach(s => qaGeodeFace(c, x + s * gp, y - r * .8 + dy, 5.6 * op, r * .82, t, s < 0 ? 3 : 7, qaCl(op * 1.4))); }
+// glittering motes drifting up out of the open geodes into the storm
+function qaGeodeMotes(c, S, t){ const H = ART.hash; S.Q.geo.forEach((g, i) => { const op = g ? qaGeodeOp(g, t) : 0; if(op <= .01) return; const [x, y] = S.boulders[i];
+  for(let j = 0; j < 16; j++){ const p = (t * (.22 + H(j, 7) * .18) + H(j, 8 + i)) % 1, mx = x + (H(j, 9) - .5) * 14 + p * 26 + Math.sin(t * 2 + j) * 3, my = y - 8 - p * 56, tw = .5 + .5 * Math.sin(t * 7 + j * 1.9);
+    c.fillStyle = `rgba(${tw > .8 ? '255,255,255' : '160,250,245'},${(op * Math.sin(p * Math.PI) * (.4 + .6 * tw)).toFixed(2)})`; c.fillRect(Math.round(mx), Math.round(my), 1, 1); } }); }
 // the Psychic type's derrick: where its boom points to pick up the boulder (aB) and set it down (aD), and how long the rope is then
 function qaCraneV(bx, by, dx){ const aB = -Math.acos(qaCl((bx - 246) / 64, -1, 1)), aD = -Math.acos(qaCl((dx - 246) / 64, -1, 1));
   return {bx, by, dx, aB, LB: by - 13 - (100 + Math.sin(aB) * 64), aD, LD: 129 - (100 + Math.sin(aD) * 64)}; }
@@ -6989,7 +7029,7 @@ const qaEach = (S, t, f) => S.activities.forEach(A => { const V = S.qa[A.id]; if
 function qaMods(S, t){ const M = {haze: 1, grit: 1, dust: 1, plume: 1, calm: 0, gritOK: null, der: null, saw: null, fire: null, ghost: 0};
   qaEach(S, t, (A, V, T) => A.mod && A.mod(S, t, V, T, M)); return M; }
 const qaBlocks = S => S.activities.flatMap(A => A.blocks && S.qa[A.id] ? A.blocks(S, S.qa[A.id]) : []);
-const qkState = () => ({puffs: [], mv: [], bo: [], keep: {slab: [], dusty: []}, cart: null});
+const qkState = () => ({puffs: [], mv: [], bo: [], geo: [], keep: {slab: [], dusty: []}, cart: null});
 // the Steel type's heaped ore cart: how heaped it is (1 for a minute after a Cart shove, then it settles) and the heap
 const qaCartHeap = t => { const a = SCENERY.quarry.Q.cart; return a == null ? 0 : 1 - tSm((t - a - QA_KEEP) / 1.5); };
 function qaCartOre(c, x, y, o, t){ if(o <= 0) return; const H = ART.hash;
@@ -8370,7 +8410,7 @@ const SCENERY = {
   // one at a time. A boulder the derrick or a Dragon moves stays where it's put for a while, then slides home.
   quarry: planScene({key: 'quarry', sky: '#7a4a34', yMin: 106, yMax: 172, sleep: .1,
     get boulders(){ return spreadPts([[60, 142, 10], [250, 116, 11], [344, 158, 10]]); }, get blocks(){ return ART.qkBlocks(); }, ridges: [], Q: qkState(), qa: {}, M: null,
-    activities: [ACT.tunnel, ACT.qaForge, ACT.qaDust, ACT.qaSaw, ACT.qaBrace, ACT.qaWedge, ACT.qaChop, ACT.qaEtch, ACT.qaGust, ACT.qaCrane, ACT.qaScout, ACT.qaSlide, ACT.qaHaunt, ACT.qaRoll, ACT.qaPolish, ACT.qaShove],
+    activities: [ACT.tunnel, ACT.qaForge, ACT.qaDust, ACT.qaSaw, ACT.qaBrace, ACT.qaWedge, ACT.qaChop, ACT.qaEtch, ACT.qaGust, ACT.qaCrane, ACT.qaScout, ACT.qaGeode, ACT.qaHaunt, ACT.qaRoll, ACT.qaPolish, ACT.qaShove],
     bAt(i){ const b = this.boulders[i], v = this.Q.mv[i]; return v ? [v.x, v.y, b[2]] : b; },   // where boulder i is now
     // (a Pokémon already standing inside something an activity just put down may walk back out)
     okPx(x, y, m){ if(m.under) return true; const inside = (bx, by, rx, ry) => m.x != null && inE(m.x * 1.5, m.y * 1.5, bx, by, rx, ry);
@@ -8381,7 +8421,8 @@ const SCENERY = {
     every(t){ this.ridges = this.ridges.filter(o => t - o.at < 8);
       const VB = this.qa.qaBrace; if(VB && VB.left && t - VB.T0 > 27.6) delete this.qa.qaBrace;   // the Grass type's vines have shrunk away
       this.Q.mv.forEach((v, i) => { if(!v) return; const [hx, hy, r] = this.boulders[i];
-        if(!v.back){ if(t - v.at > 40 && !SCENE.mons.some(q => q.ready && inE(q.x * 1.5, q.y * 1.5, hx, hy, r + 8, 7))) v.back = t; } else if(t - v.back > .8) this.Q.mv[i] = null; }); },
+        if(!v.back){ if(t - v.at > 40 && !SCENE.mons.some(q => q.ready && inE(q.x * 1.5, q.y * 1.5, hx, hy, r + 8, 7))) v.back = t; } else if(t - v.back > .8) this.Q.mv[i] = null; });
+      this.Q.geo.forEach((g, i) => { if(!g) return; if(this.Q.bo[i] || this.Q.mv[i] || (g.shut && t - g.shut > 2)) this.Q.geo[i] = null; else if(qaGeodeOpen(g) && t - g.at > QA_GEO_KEEP) g.shut = t; }); },   // the Rock type's geodes
     anim(c, t){ const M = this.M = qaMods(this, t);
       ART.qkAnim(c, t, M, () => qaEach(this, t, (A, V, T) => A.under && A.under(this, c, t, V, T)));
       this.ridges.forEach(o => { c.fillStyle = `rgba(150,115,70,${(.8 * (1 - (t - o.at) / 8)).toFixed(2)})`; ART.disc(c, o.x, o.y - 1, 4, 2); });
@@ -8389,13 +8430,16 @@ const SCENERY = {
     items(t){ const M = this.M || qaMods(this, t), Q = this.Q, out = [...ART.QK_ITEMS(t, M)];
       this.boulders.forEach(([x, y, r], i) => { const o = Q.bo[i], v = Q.mv[i];
         if(o) out.push([o.sy ?? o.y, c => qaBoulderPx(c, o)]);
+        else if(!v && Q.geo[i]){ const g = Q.geo[i]; out.push([y, c => qaGeodePx(c, x, y, r, g, t)]); }
         else if(v){ const k = v.back ? Math.min(1, (t - v.back) / .8) : 0; out.push([v.y, c => qaBoulderPx(c, {x: v.x, y: v.y, r, a: 1 - k})]); if(k > 0) out.push([y, c => qaBoulderPx(c, {x, y, r, a: k})]); }
         else out.push([y, c => qaBoulderPx(c, {x, y, r})]); });
       qaEach(this, t, (A, V, T) => { if(A.items) out.push(...A.items(this, t, V, T)); });
       return out; },
-    lights(t){ const L = ART.qkLights(t, this.M || qaMods(this, t)); qaEach(this, t, (A, V, T) => { if(A.glows) L.push(...A.glows(this, t, V, T)); }); return L; },
+    lights(t){ const L = ART.qkLights(t, this.M || qaMods(this, t));
+      this.Q.geo.forEach((g, i) => { if(!g) return; const [x, y] = this.boulders[i], op = qaGeodeOp(g, t), cr = g.at == null ? .3 : 0; if(op + cr > .01) L.push([x, y - 8, 40, QA_GEO.glow, .55 * op + cr], [x, y + 2, 64, '150,230,230', .16 * op]); });
+      qaEach(this, t, (A, V, T) => { if(A.glows) L.push(...A.glows(this, t, V, T)); }); return L; },
     front(c, t){ px(() => { const M = this.M || qaMods(this, t);
-      qaEach(this, t, (A, V, T) => A.tint && A.tint(this, c, t, V, T)); ART.qkFront(c, t, OX, this.Q.puffs, M); qaEach(this, t, (A, V, T) => A.over && A.over(this, c, t, V, T)); }); }}),
+      qaEach(this, t, (A, V, T) => A.tint && A.tint(this, c, t, V, T)); ART.qkFront(c, t, OX, this.Q.puffs, M); qaGeodeMotes(c, this, t); qaEach(this, t, (A, V, T) => A.over && A.over(this, c, t, V, T)); }); }}),
 };
 
 // ----- type activities in the older scenes -----

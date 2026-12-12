@@ -598,14 +598,15 @@ it shows a random team in a random scene; changing one keeps the other.
   way there from where it stands), the go passes to the next in line.
 - **Type activities take turns, in every scene.** One runs at a time, in
   shuffled rounds: every activity the team can do plays once before any plays
-  again, the same one never plays twice in a row, and there are 1 to 3
+  again (each round in a new order), the same one never plays twice in a row, and there are 1 to 3
   seconds between one ending and the next starting, so one is almost always
   happening. The Pokémon that did the
   last one sits the next go out while anyone else can do something: if the
   rest of the round is only its to do, the scene waits up to 4 seconds for
   another Pokémon who is busy for a moment (hopping, chatting, napping), then
-  lets someone else do one from the next round first, and only lets it go
-  again if nobody else can. Every activity is a type activity (the Camp's
+  lets it go again; nothing from the next round starts until this round is
+  done. (Only if the rest of a round can't start for 30 seconds does a fresh
+  round begin.) Every activity is a type activity (the Camp's
   firewood and the Pond's leaf umbrella included) except the Camp's shooting
   star, a scene activity: the runner (`runActs`, `playTurn`) also runs scene
   activities that anyone can do on their own clock (`sceneActs`). The older scenes' activities are in the `type
@@ -1125,9 +1126,13 @@ it shows a random team in a random scene; changing one keeps the other.
     boulder, carries it across in a pink glow and sets it down somewhere new.
   - **Bug:** squeezes between the planks into the old tunnel. Glowing eyes
     blink in the gaps, then it pops out holding up a shiny gem.
-  - **Rock:** stomps and the spoil heap rumbles. A small rockslide tumbles
-    down it, anyone at the bottom leaps clear, and the stones settle in a
-    pile for a while.
+  - **Rock:** walks up to one of the three round boulders and head-butts it
+    twice. The first blow lights teal cracks in it; the second splits it in
+    two on teal crystal, with cold light and glittering motes drifting up
+    into the storm, and anyone nearby hops. It stays open for 35 seconds,
+    then the halves slide shut. At most two are open at once: splitting a
+    third shuts the one split first. If a Dragon or Psychic type wants an
+    open boulder, it slides shut first.
   - **Ghost:** the planks across the tunnel rattle, cold blue light leaks
     through the gaps and the lantern swings wildly. Everyone nearby backs
     away, then it all goes still.
