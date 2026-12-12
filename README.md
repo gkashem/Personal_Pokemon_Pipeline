@@ -988,9 +988,12 @@ it shows a random team in a random scene; changing one keeps the other.
   shakes) and the flames turn blue again. A
   Grass type calls lots of thin vines (leaves, no flowers) from the bottom
   of the pit up the walls and over the rim; they sway, then sink back. A
-  Fairy type twirls at the rim: a very thick stream of whitish-pink dust rises
-  from the bottom of the pit and out of it, and every blue flame on the
-  summit turns the same pinkish white, then fades back to blue. A Water
+  Fairy type casts a dazzling gleam: light fills the pit from the bottom up
+  and pink crystals push up out of its walls all the way round the rim. With
+  a flash (the ground shakes and the others hop), a beam of light shoots from
+  the pit to every flame on the summit at once, and each one flares up and
+  burns magenta-white. A second flash follows, then the crystals sink, the
+  light drains away and the flames turn blue again. A Water
   type calls the rain: a dark cloud gathers over the pit and rain pours
   down into it, the pit fills with water from the bottom up (drops ringing
   its surface), then the water drains away down the pit and is gone. A

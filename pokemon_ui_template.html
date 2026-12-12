@@ -4953,7 +4953,7 @@ const ART = (() => {
     for(let i = 0, n = Math.round(4 * K); i < n; i++){ const w = 140 * K, x = 200 - w / 2 + ((hash(i, 3) * w + t * (3 + i % 4)) % w); softBlob(c, x, my + i % 2, 38, 3.2, '170,160,220', .16); }
     pkPeb.forEach(p => { const e = t - p.at; if(e < 0) return; const u = e / p.life, y = p.y + 30 * u * u, x = p.x + (200 - p.x) * .05 * u, r = p.r * (1 - u * .75), a = 1 - u;
       if(e < .3) softBlob(c, p.x, p.y - 1, 4, 2, '200,190,230', .4 * (1 - e / .3)); c.fillStyle = `rgba(${Math.round(150 * a)},${Math.round(140 * a)},${Math.round(180 * a)},${Math.min(1, a * 1.4).toFixed(2)})`; c.beginPath(); c.ellipse(x, y, r, r, 0, 0, Math.PI * 2); c.fill(); });
-    pkVines(c, t, Z, true); pkVoidPit(c, t, Z); pkMistPit(c, t, Z); pkPillarPit(c, t, Z); pkStonesPit(c, t, Z); pkRainPit(c, t, Z); pkOozePit(c, t, Z); pkFrostWall(c, t, Z); pkPitIn(c, t, Z); pkWebPit(c, t, Z); c.restore(); pkPitOut(c, t, Z); c.drawImage(pkIsle(), 0, 0); pkVoidRim(c, t, Z); pkVines(c, t, Z, false); pkOozeFumes(c, t, Z); pkWebOn(c, t, Z); pkFrostDust(c, t, Z); pkWindDraw(c, t, Z, false);
+    pkVines(c, t, Z, true); pkVoidPit(c, t, Z); pkMistPit(c, t, Z); pkPillarPit(c, t, Z); pkStonesPit(c, t, Z); pkRainPit(c, t, Z); pkOozePit(c, t, Z); pkFrostWall(c, t, Z); pkPitIn(c, t, Z); pkGleamPit(c, t, Z); pkWebPit(c, t, Z); c.restore(); pkPitOut(c, t, Z); c.drawImage(pkIsle(), 0, 0); pkVoidRim(c, t, Z); pkVines(c, t, Z, false); pkOozeFumes(c, t, Z); pkWebOn(c, t, Z); pkFrostDust(c, t, Z); pkWindDraw(c, t, Z, false);
     pkFlies(c, t, Z, v);
     // faint blue sparks drift up out of the dark (a rush of them after a roar)
     for(let i = 0, n = Math.round(16 * K + 30 * s); i < n; i++){ const p = (t * (.07 + hash(i, 71) * .06 + s * .2) + hash(71, i)) % 1, x = 200 + (hash(i, 72) - .5) * v.rx * 1.6 + Math.sin(t * 1.5 + i) * 4, y = v.y - p * 96;
@@ -5049,26 +5049,26 @@ const ART = (() => {
   const pkSurge = (t, roar) => { const a = t - roar; return a < 0 || a > 2.2 ? 0 : a < .25 ? a / .25 : Math.pow(1 - (a - .25) / 1.95, 1.5); };
   const pkFlick = (t, x) => Math.sin(t * 9.1 + x) * .5 + Math.sin(t * 13.7 + x * 2) * .3 + Math.sin(t * 5.3) * .2;
   // a layered blue flame: white core, light blue middle, deep blue tips, two side tongues; it leans in the wind
-  const PK_BLUE = ['#2e50e0', '#4a7cff', '#8cc6ff', '#f2fbff', '#c8e4ff'], PK_ORANGE = ['#c8321a', '#ff7a1e', '#ffc04a', '#fff4d0', '#ffe0a0'], PK_PINK = ['#d878b4', '#f4a6d2', '#ffd6ea', '#fffafd', '#ffe6f3'];
-  let pkPal = PK_BLUE, pkBase = PK_BLUE;   // pkBase: the flames' own colour (blue, or blending to pinkish white while a Fairy type's dust is out)
-  // Fairy: how far the flames have turned pinkish white (0 to 1), their palette then, and a blue light's colour then
+  const PK_BLUE = ['#2e50e0', '#4a7cff', '#8cc6ff', '#f2fbff', '#c8e4ff'], PK_ORANGE = ['#c8321a', '#ff7a1e', '#ffc04a', '#fff4d0', '#ffe0a0'], PK_PINK = ['#c83ca8', '#f070d0', '#ffb8f0', '#ffffff', '#ffe0f8'];
+  let pkPal = PK_BLUE, pkBase = PK_BLUE;   // pkBase: the flames' own colour (blue, or blending to magenta-white after a Fairy type's dazzling gleam)
+  // Fairy (dazzling gleam): how far the flames have turned magenta-white (0 to 1), their palette then, and a blue light's colour then
   // Bug: the same, to the fireflies' glowing green; Dark (void pull): pitch black; Fire (flame pillars): orange.
   // pkPinkK sets which colour (pkTint) for the two helpers after it (the strongest one wins)
   const PK_GREEN = ['#3aa82a', '#6ee04a', '#b8ff86', '#f4ffe6', '#d6ffb8'], PK_BLACK = ['#000000', '#07040c', '#140c1e', '#221830', '#0c0814'];
-  let pkTint = [PK_PINK, [255, 214, 236]];
+  let pkTint = [PK_PINK, [255, 190, 240]];
   const pkPinkK = (Z, t) => { const fx = pkFx(Z), F = fx.fairy, B = fx.flies, V = fx.void, P = fx.pillars, L = [];
-    if(F) L.push([pkE((t - F.at - .9) / 1) * (1 - pkE((t - F.at - 4.8) / 1.2)), PK_PINK, [255, 214, 236]]);
+    if(F) L.push([pkGleamK(Z, t).tint, PK_PINK, [255, 190, 240]]);
     if(B) L.push([pkE((t - B.at - .6) / 1) * (1 - pkE((t - B.at - 7) / 1.5)), PK_GREEN, [190, 255, 130]]);
     if(V) L.push([pkVoidK(Z, t).black, PK_BLACK, [14, 8, 24]]);
     if(P) L.push([pkPillarK(Z, t).orange, PK_ORANGE, [255, 150, 60]]);
-    const top = L.reduce((a, b) => b[0] > a[0] ? b : a, [0, PK_PINK, [255, 214, 236]]); pkTint = [top[1], top[2]]; return top[0]; };
+    const top = L.reduce((a, b) => b[0] > a[0] ? b : a, [0, PK_PINK, [255, 190, 240]]); pkTint = [top[1], top[2]]; return top[0]; };
   const pkPinkPal = k => k <= 0 ? PK_BLUE : PK_BLUE.map((h, i) => rgb(hex(h).map((v, j) => v + (hex(pkTint[0][i])[j] - v) * k)));
   const pkPinkCol = (k, col) => k <= 0 ? col : col.split(',').map((v, i) => Math.round(+v + (pkTint[1][i] - v) * k)).join(',');
   // draws a fire in the current flame palette P, then goes back to blue
   const pkInPal = (P, f) => c => { pkPal = pkBase = P; f(c); pkPal = pkBase = PK_BLUE; };
   let pkOut = 0, pkSpk = 1;   // Ghost: how far every flame has gone out (it's away as a wisp), set each frame (pkSpk: how many sparks fly, none from black flames)
-  let pkHur = 0, pkLx = null;   // Flying: how hard the updraft out of the pit blows the flames upward, set each frame (pkLx: where a small flame stands)
-  function pkFlame(c, x, yb, t, s){ const n = pkFlick(t, x), lean = ((PK_WIND - 1) * 1.1 * (1 - s * .6) + Math.sin(t * 2.3 + x) * .8) * (1 - .8 * pkHur) + pkHur * Math.sign(200 - (pkLx ?? x)) * 2, H = (18 + n * 3.2) * (1 + 2 * s) * (1 - pkOut) * (1 + 1.1 * pkHur), wk = (1 + .45 * s) * (1 - pkOut * .6) * (1 - .3 * pkHur); if(H < 1) return;
+  let pkHur = 0, pkLx = null, pkFlr = 0;   // Flying: how hard the updraft out of the pit blows the flames upward, set each frame (pkLx: where a small flame stands; pkFlr: how far every flame has flared up in a Fairy type's dazzling gleam, like pkSurge)
+  function pkFlame(c, x, yb, t, s){ s = Math.max(s, pkFlr); const n = pkFlick(t, x), lean = ((PK_WIND - 1) * 1.1 * (1 - s * .6) + Math.sin(t * 2.3 + x) * .8) * (1 - .8 * pkHur) + pkHur * Math.sign(200 - (pkLx ?? x)) * 2, H = (18 + n * 3.2) * (1 + 2 * s) * (1 - pkOut) * (1 + 1.1 * pkHur), wk = (1 + .45 * s) * (1 - pkOut * .6) * (1 - .3 * pkHur); if(H < 1) return;
     [[-3, .58, 1.7], [3, .52, 3.1], [0, 1, 0]].forEach(([dx, sc, ph]) => { const h = Math.round(H * sc * (1 + .16 * Math.sin(t * 12 + ph))), w0 = (sc === 1 ? 7 : 4) * wk;
       for(let i = 0; i < h; i++){ const p = i / h, ww = w0 * Math.pow(1 - p, .7) * (p < .15 ? .78 + p * 1.4 : 1), off = dx * wk * (1 - p * .4) + lean * p * p + Math.sin(t * 10 + ph + i * .5) * p * 1.7;
         R6(c, x + off - ww / 2, yb - i, Math.max(1, ww), 1, p > .72 ? pkPal[0] : pkPal[1]); if(p < .86 && ww > 2) R6(c, x + off - ww * .32, yb - i, Math.max(1, ww * .64), 1, pkPal[2]); if(p < .55 && ww > 3) R6(c, x + off - ww * .16, yb - i, Math.max(1, ww * .32), 1, pkPal[3]); } });
@@ -5100,7 +5100,7 @@ const ART = (() => {
   const pkFk = (t, x) => .5 + .25 * Math.sin(t * 9.1 + x) + .15 * Math.sin(t * 13.7);
   // each frame, under everyone: the spires' mist and glows, the pit, the storm, the dais runes, and the braziers' light on the ground
   function pkAnim(c, t, roar, ox, Z = {}){ SP0 = -ox; SPW = W + 2 * ox; const S = {roar};
-    pkOut = pkWispK(Z, t).out; pkHur = pkWindK(Z, t); pkSpk = 1 - pkVoidK(Z, t).black;
+    pkOut = pkWispK(Z, t).out; pkHur = pkWindK(Z, t); pkFlr = (pkGleamK(Z, t) || {surge: 0}).surge; pkSpk = 1 - pkVoidK(Z, t).black;
     pvSpireAnim(c, t, S, PK_SP, PK_SPA, PK_WIND); pvPitAnim(c, t, roar, Z); pvLife(c, t, 'storm', TUFTS.map(([x, y]) => [sp(x), y])); runeRing(c, 200, 138, roarK(t, S)); pkFrostRim(c, t, Z);
     const s = pkSurge(t, roar), pk = pkPinkK(Z, t), bl = pkPinkCol(pk, '120,170,255'), lit = 1 - pkOut; const F = pkFires(); [...F.braz, ...F.pits].forEach(([x, y]) => { c.save(); c.translate(x, y); c.scale(1, .28); glow(c, 0, 0, 20 + 12 * s, pkMix(pkHot(Z, x, y, t), bl), (.16 + .06 * pkFk(t, x) + .24 * s) * lit); c.restore(); });
     [180, 220].forEach(x => { const fk = .5 + .25 * Math.sin(t * 9.1 + x) + .15 * Math.sin(t * 13.7); c.save(); c.translate(x, 106); c.scale(1, .28); glow(c, 0, 0, 30 + 16 * s, pkMix(pkHot(Z, x, 104, t), bl), (.2 + .08 * fk + .3 * s) * lit); c.restore(); }); }
@@ -5355,17 +5355,35 @@ const ART = (() => {
       c.fillStyle = ['#f6f6ff', '#dcdeee', '#d0e0ff'][i % 3]; c.fillRect(-3, -1, 6, 2); c.fillStyle = '#ffffff'; c.fillRect(-3, 0, 7, 1); c.restore(); }
     // at the top it spreads out into soft puffs
     if(front && grow > .7){ const f = (grow - .7) / .3 * al; for(let j = 0; j < 8; j++){ const p = (t * .25 + j / 8) % 1, side = j % 2 ? 1 : -1; softBlob(c, 200 + side * (20 + p * 90), 14 - p * 24, 24 + p * 14, 7, '188,184,214', .18 * f * (1 - p)); } } }
-  // Fairy: lots of whitish-pink dust welling up from the bottom of the pit and drifting up out of it (over everyone): it
-  // starts faint down in the dark and brightens as it rises
-  function pkFairyDust(c, t, Z){ const F = pkFx(Z).fairy; if(!F) return; const a = t - F.at, k = pkE((a - .6) / .8) * (1 - pkE((a - 4.6) / 1.4)); if(k <= 0) return; const RX = 96 * K;
-    const from = (i, sd) => { const u = (hash(i, sd) - .5) * 1.7, low = 136 + 17 * Math.sqrt(Math.max(0, 1 - (u * .92) ** 2)); return [200 + u * RX * .92, low - 2 - hash(sd, i) * 8]; };
-    for(let i = 0, n = Math.round(16 * K); i < n; i++){ const p = (t * (.1 + hash(i, 55) * .06) + hash(55, i)) % 1, [x0, y0] = from(i, 56); softBlob(c, x0 + Math.sin(t * .7 + i) * 6, y0 - p * 70, 14 + p * 16, 4 + p * 5, '255,214,236', .26 * k * Math.sin(p * Math.PI) * Math.min(1, p * 4)); }
-    // (thousands of specks: gathered into a few paths by colour and brightness and filled once each)
-    const B = [];
-    for(let i = 0, n = Math.round(2800 * K); i < n; i++){ const p = (t * (.14 + hash(i, 57) * .14) + hash(57, i)) % 1, al = k * Math.min(1, p * 3.5) * (1 - p); if(al < .03) continue;
-      const [x0, y0] = from(i, 58), x = x0 + Math.sin(t * 1.3 + i) * 5 * p, y = y0 - p * (70 + hash(i, 59) * 50), sz = i % 4 ? 1 : 2, key = (i % 3 ? 0 : 8) + Math.min(7, Math.floor(Math.min(1, 1.2 * al) * 8));
-      (B[key] || (B[key] = new Path2D())).rect(Math.round(x), Math.round(y), sz, sz); if(i % 40 === 0) glow(c, x, y, 6, '255,200,230', .5 * al); }
-    B.forEach((P, key) => { if(!P) return; c.fillStyle = `rgba(${key < 8 ? '255,240,250' : '255,190,222'},${(((key & 7) + .5) / 8).toFixed(3)})`; c.fill(P); }); }
+  // Fairy (dazzling gleam): light fills the pit from the bottom up and pink crystals push up out of its walls all the way round
+  // the rim; then a flash, and a beam of light shoots from the pit to every flame on the summit at once (each one flares up and
+  // burns magenta-white); a second flash, then the crystals sink and the light drains away. a: seconds since it began
+  const PK_GL = [3.2, 4.8], PK_CRY = 22;
+  const pkTri = (a, a0, f0, a1, f1) => pkE((a - a0) / f0) * (1 - pkE((a - a1) / f1));
+  const pkGleamK = (Z, t) => { const F = pkFx(Z).fairy; if(!F) return null; const a = t - F.at, [f1, f2] = PK_GL;
+    return {a, fill: pkE((a - .6) / 2.2) * (1 - pkE((a - 7.4) / 1.4)), beam: Math.max(pkTri(a, f1, .08, f1 + .6, .5), pkTri(a, f2, .08, f2 + .5, .5)), tint: pkE((a - f1) / .2) * (1 - pkE((a - 7.4) / 1.4)),
+      surge: Math.max(.75 * pkE((a - f1) / .25) * (1 - pkE((a - f1 - .25) / 1.4)) + .3 * pkTri(a, f1, .4, 7.2, 1.2), .8 * pkTri(a, f2, .1, f2 + .3, 1))}; };
+  // soft light added on top (unlike glow, it also works while the props draw)
+  const pkLite = (c, x, y, r, rgb, a) => { if(a <= .003 || r <= 0) return; const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${rgb},${Math.min(1, a).toFixed(3)})`); g.addColorStop(1, `rgba(${rgb},0)`);
+    c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); c.restore(); };
+  // in the pit: the light rising from the bottom
+  function pkGleamPit(c, t, Z){ const Q = pkGleamK(Z, t); if(!Q || Q.fill <= 0) return; const L = Q.fill, R = pkLevel(L * .9), v = pitVoid();
+    const g = c.createLinearGradient(0, 112, 0, 172); g.addColorStop(0, `rgba(255,170,235,${(.15 * L).toFixed(3)})`); g.addColorStop(1, `rgba(240,110,210,${(.6 * L).toFixed(3)})`);
+    c.fillStyle = g; c.fillRect(200 - 96 * K - 4, R.y - R.ry - 30, 192 * K + 8, 200); pkLite(c, 200, v.y - 4, v.rx * 1.1, '255,170,235', .5 * L); }
+  // with everyone, by depth: the crystals round the rim (none where the causeway meets it)
+  function pkGleamCrystals(t, Z){ const Q = pkGleamK(Z, t); if(!Q) return []; const out = [], n = Math.round(PK_CRY * K);
+    for(let i = 0; i < n; i++){ const k = pkE((Q.a - 1.4 - hash(i, 205) * 1.2) / .35) * (1 - pkE((Q.a - 7.2) / .8)); if(k <= 0) continue;
+      const g = i / n * Math.PI * 2 + hash(i, 201) * .2, x = 200 + Math.cos(g) * 96 * K * .93, y = 136 + Math.sin(g) * 18.6 + 2; if(Math.abs(x - 200) < 14) continue;
+      const h = (10 + hash(i, 202) * 12) * k, w = 3 + hash(i, 203) * 2.5, tx = x + (hash(i, 204) - .5) * .5 * h;
+      out.push([y, c => { c.save(); pkClipUp(c); c.fillStyle = 'rgba(255,150,220,.95)'; pkPath(c, [[x - w, y], [tx, y - h], [x + w, y]], true);
+        c.fillStyle = 'rgba(255,235,250,.9)'; pkPath(c, [[x - w * .2, y], [tx, y - h], [x + w * .6, y]], true); c.restore(); pkLite(c, tx, y - h * .5, 8, '255,150,230', .3 * k); }]); }
+    return out; }
+  // over everyone: the beams to every flame and the two flashes
+  function pkGleamFront(c, t, Z){ const Q = pkGleamK(Z, t); if(!Q) return; const b = Q.beam;
+    if(b > 0){ const H = pkFlameSpots(); c.save(); c.globalCompositeOperation = 'lighter';
+      H.forEach(([sx, sy]) => { c.beginPath(); c.moveTo(200, 140); c.lineTo(sx, sy); c.strokeStyle = `rgba(255,120,220,${(.55 * b).toFixed(3)})`; c.lineWidth = 3; c.stroke(); c.strokeStyle = `rgba(255,240,252,${(.8 * b).toFixed(3)})`; c.lineWidth = 1; c.stroke(); });
+      c.restore(); H.forEach(([sx, sy]) => pkLite(c, sx, sy, 10, '255,170,235', .35 * b)); }
+    PK_GL.forEach((f, j) => { const e = Q.a - f; if(e > 0 && e < .4) pkLite(c, 200, 130, 160, '255,225,250', (j ? .3 : .45) * (1 - e / .4)); }); }
   // with everyone, by depth: the Steel type's spears and shields in flight and standing in their ring, and the Rock type's spikes
   function pkActItems(t, Z){ const out = [], R = pkFx(Z).rally, E = pkFx(Z).edge;
     if(Z && Z.pk && Z.pk.moved){ Z.pk.moved = Z.pk.moved.filter(o => !pkMovedArm(o, t).done);
@@ -5378,6 +5396,7 @@ const ART = (() => {
     { const Q = pkPillarK(Z, t); if(Q.h > 0) out.push([137, c => { c.save(); pkClipUp(c); const top = 176 - 192 * Q.h; [-1, 1].forEach(sd => pkFlameCol(c, pkPillarX(sd), 176, top, 16 * K ** .3, t, sd * 3)); c.restore(); }]); }
     // the Ghost type's wailing faces (behind the island as they come up past it)
     if(pkWispK(Z, t).W) out.push([137, c => { c.save(); pkClipUp(c); c.beginPath(); c.rect(-700, -300, 1800, 700); c.moveTo(229, 140); c.ellipse(200, 140, 29, 11, 0, 0, Math.PI * 2); c.rect(193.5, 110.5, 13.5, 18.5); c.clip('evenodd'); pkFaces(c, t, Z); c.restore(); }]);
+    out.push(...pkGleamCrystals(t, Z));
     return out; }
   // the activities' extra lights
   function pkActLights(t, Z){ const fx = pkFx(Z), out = [];
@@ -5385,7 +5404,7 @@ const ART = (() => {
     if(fx.frost){ const F = fx.frost, a = t - F.at; if(a > 0 && a < 2){ const o = mouthOf(F.m, F.sx); out.push([o.x, o.y, 22, '200,240,255', .3]); } }
     if(fx.flies){ const a = t - fx.flies.at, k = Math.min(1, Math.max(0, a - .5) / 1.5) * Math.max(0, Math.min(1, (7.5 - a) / 1.5)); if(k > 0) out.push([200, 140, 70 * K, '190,255,120', .3 * k]); }
     if(fx.depths){ const a = t - fx.depths.at, k = Math.min(1, Math.max(0, a - .4) / .5) * Math.max(0, Math.min(1, (5 - a) / .8)); if(k > 0) out.push([200, 146, 60 * K, '255,120,180', .3 * k]); }
-    { const k = pkPinkK(Z, t); if(k > 0 && pkTint[0] === PK_PINK) out.push([200, 130, 80 * K, '255,200,230', .3 * k]); }
+    { const Q = pkGleamK(Z, t); if(Q){ if(Q.fill > 0) out.push([200, 140, 110 * K ** .5, '255,150,230', .17 * Q.fill]); if(Q.beam > 0) out.push([200, 100, 180, '255,200,245', .17 * Q.beam]); } }
     if(fx.vines){ const a = t - fx.vines.at; if(a > .2 && a < 4.4){ const [ax, ay] = pkHead(fx.vines.m); out.push([ax, ay, 16, '150,240,120', .35]); } }
     { const Q = pkRainK(Z, t); if(Q && Q.level > .05) out.push([200, pkLevel(Q.level).y, 70 * K, '90,150,240', .25 * Q.level * Q.fade]); }
     { const Q = pkOozeK(Z, t); if(Q && Q.level > .05) out.push([200, pkLevel(Q.level).y - 4, 80 * K, '110,220,60', .35 * Q.level * Q.fade]); }
@@ -5421,7 +5440,7 @@ const ART = (() => {
       for(let k = 1; k < 5; k++){ const [xx, yy] = at(Math.max(0, u - k * .06)); R6(c, xx, yy, 1, 1, `rgba(255,200,120,${(.8 - k * .15).toFixed(2)})`); }
       softBlob(c, x, y, 4, 4, '255,170,60', .9); glow(c, x, y, 14, '255,140,50', .6); } } }
   // in front of everyone: thin fog drifting past, then the activities
-  function pkFront(c, t, ox, Z = {}){ SP0 = -ox; SPW = W + 2 * ox; pvFrontFog(c, t); pkActFront(c, t, Z); pkWindDraw(c, t, Z, true); pkFairyDust(c, t, Z); pkVineMotes(c, t, Z); pkRainFall(c, t, Z); pkWisps(c, t, Z); }
+  function pkFront(c, t, ox, Z = {}){ SP0 = -ox; SPW = W + 2 * ox; pvFrontFog(c, t); pkActFront(c, t, Z); pkWindDraw(c, t, Z, true); pkGleamFront(c, t, Z); pkVineMotes(c, t, Z); pkRainFall(c, t, Z); pkWisps(c, t, Z); }
   // Grass: green motes drifting from it down into the pit while the vines grow
   function pkVineMotes(c, t, Z){ const V = pkFx(Z).vines; if(!V) return; const a = t - V.at; if(a < .4 || a > 4.2) return; const [ax, ay] = pkHead(V.m);
     for(let j = 0; j < 12; j++){ const p = (t * .8 + j / 12) % 1, x = tLerp(ax, 200 + (hash(j, 59) - .5) * 150 * K, p) + Math.sin(t * 4 + j) * 2, y = tLerp(ay, 132 + hash(59, j) * 8, p);
@@ -6294,15 +6313,17 @@ const ACT = {
       if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'call'; st.at = t; faceX(m, 200 / 1.5); holdAct(m, animOf(m, ['Charge', 'Pose', 'Shoot'])); S.pk.wisps = {at: t, m}; return true; }
       return t - st.at < 8.4; },
     stop(S){ S.pk.wisps = null; }},
-  // Fairy (Peak): stands at the rim and twirls; whitish-pink dust wells up out of the pit and every blue flame on the summit turns
-  // the same pinkish white, then they all fade back to blue
+  // Fairy (Peak): dazzling gleam, from the dais (or now and then the rim): light fills the pit and pink crystals push up round the
+  // rim, then with a flash a beam of light shoots from the pit to every flame on the summit (each flares up magenta-white and
+  // the others hop), a second flash, and the crystals sink, the light drains away and the flames turn blue again
   pkFairy: {id: 'pkFairy', type: 'Fairy',
-    start(S, m, t){ const st = {m, stage: 'go'};
-      for(let k = 0; k < 10; k++){ const g = rand(.22, .78) * Math.PI, x = 200 + Math.cos(g) * (96 * K + 10), y = 136 + Math.sin(g) * 29; if(S.okPx(x, y) && goPx(m, x, y, st)) return st; }
-      return null; },
+    start(S, m, t){ return pkRimGo(S, m); },
     step(S, st, t){ const m = st.m;
-      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'dust'; st.at = t; faceX(m, 200 / 1.5); holdAct(m, animOf(m, ['Pose', 'Charge', 'Idle'])); S.pk.fairy = {at: t, m}; return true; }
-      return t - st.at < 6.4; },
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'gleam'; st.at = t; faceX(m, 200 / 1.5); holdAct(m, animOf(m, ['Charge', 'Pose', 'Idle'])); S.pk.fairy = {at: t, m}; return true; }
+      const a = t - st.at;
+      if(!st.f1 && a > 3.1){ st.f1 = true; holdAct(m, animOf(m, ['Shoot', 'Attack', 'Pose'])); pkShake(2, 400); hopAll(m, 200, 140); }
+      if(!st.f2 && a > 4.8){ st.f2 = true; pkShake(1.4, 300); }
+      return a < 8.8; },
     stop(S){ S.pk.fairy = null; }},
   // Flying (Peak): a wind blows straight up out of the bottom of the pit, carrying dust, grit and a storm of spinning feathers
   // that fly right up out of view; every blue flame on
