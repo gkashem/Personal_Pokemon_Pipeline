@@ -3939,7 +3939,8 @@ const arBeams = (XL, XR) => { const out = []; for(let i = Math.floor(arInv(XL) /
 // the ring's sides at row y (it widens with the spread), and the props round it
 const arRing = y => { const k = (y - 92) / 58; return [sp(110 - 30 * k), sp(290 + 30 * k)]; };
 function arenaGeo(){ return {rack: [sp(22), 100], braziers: [[sp(60), 100], [sp(338), 100]], drum: [sp(350), 128], doors: [sp(29), sp(371)],
-  boardStands: spreadPts([[58, 170], [344, 172]], [[640, 20, 150], [640, 380, 150]]), banners: spreadPts([[44, '#b8282a'], [356, '#28408a']], [[640, 100, '#2a6a4a'], [640, 300, '#8a5a1a']])}; }
+  boardStands: spreadPts([[58, 170], [344, 172]], [[640, 20, 150], [640, 380, 150]]), banners: spreadPts([[44, '#b8282a'], [356, '#28408a']], [[640, 100, '#2a6a4a'], [640, 300, '#8a5a1a']]),
+  bamboo: spreadPts([[48, 136]], [[700, 388, 122]])}; }
 // the still dojo, drawn from XL to XR
 function arenaPlan(c, XL, XR){ const W = XR - XL, G = arenaGeo();
   const fill = (y0, y1, stops) => { const g = c.createLinearGradient(0, y0, 0, y1); stops.forEach((s, i) => g.addColorStop(i / (stops.length - 1), s)); c.fillStyle = g; c.fillRect(XL, y0, W, y1 - y0); };
@@ -3993,8 +3994,8 @@ function arDrum(c, x, y, hit){ c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.
 const AR_STICKS = ['#b89060', '#7a5a3a', '#b89060', '#906840'];
 // stick i in the weapon rack: its centre and length (canvas px)
 const arStick = (x, y, i) => { const len = 30 - (i % 2) * 3; return {x: x - 9 + i * 5 + .8, y: y - 30 + (i % 2) * 3 + len / 2, len}; };
-function arRack(c, x, y, empty){ c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(x + 1, y + 1, 14, 3, 0, 0, 7); c.fill(); c.fillStyle = '#4a2e1a'; c.fillRect(x - 13, y - 22, 2, 22); c.fillRect(x + 11, y - 22, 2, 22); c.fillRect(x - 13, y - 20, 26, 2); c.fillRect(x - 13, y - 6, 26, 2);
-  if(!empty) AR_STICKS.forEach((col, i) => { c.fillStyle = col; c.fillRect(x - 9 + i * 5, y - 30 + (i % 2) * 3, 1.6, 30 - (i % 2) * 3); }); }
+function arRack(c, x, y, empty, al = null){ c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(x + 1, y + 1, 14, 3, 0, 0, 7); c.fill(); c.fillStyle = '#4a2e1a'; c.fillRect(x - 13, y - 22, 2, 22); c.fillRect(x + 11, y - 22, 2, 22); c.fillRect(x - 13, y - 20, 26, 2); c.fillRect(x - 13, y - 6, 26, 2);
+  if(!empty) AR_STICKS.forEach((col, i) => { const a = al ? al(i) : 1; if(a <= 0) return; c.globalAlpha = a; c.fillStyle = col; c.fillRect(x - 9 + i * 5, y - 30 + (i % 2) * 3, 1.6, 30 - (i % 2) * 3); c.globalAlpha = 1; }); }
 function arPlant(c, x, y, t){ c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(x + 1, y + 1, 8, 2, 0, 0, 7); c.fill(); const g = c.createLinearGradient(x - 6, 0, x + 6, 0); g.addColorStop(0, '#4a5a6a'); g.addColorStop(1, '#222a34'); c.fillStyle = g;
   c.beginPath(); c.moveTo(x - 6, y - 9); c.lineTo(x + 6, y - 9); c.lineTo(x + 4.5, y); c.lineTo(x - 4.5, y); c.closePath(); c.fill();
   [[-4, 22, -.3], [0, 28, 0], [4, 20, .35], [-1, 16, -.6], [2, 24, .2]].forEach(([dx, h, l], i) => { const sw = Math.sin(t * .8 + i) * .8; c.strokeStyle = '#3e6a32'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x + dx, y - 9); c.quadraticCurveTo(x + dx + l * 6, y - 9 - h * .6, x + dx + l * 10 + sw, y - 9 - h); c.stroke();
@@ -7694,7 +7695,7 @@ const SCENERY = {
     centre: [133.3, 80.7],   // the middle of the ring, in units
     bout: null, nextBout: 0, dust: [], cheerAt: null, cheerSeed: 0, impacts: [], roar: -9, winner: null, flash: -9,
     get geo(){ return arenaGeo(); },
-    get blocks(){ const G = this.geo; return [[...G.rack, 14, 4], ...G.braziers.map(([x, y]) => [x, y, 9, 3]), [...G.drum, 13, 4], ...G.boardStands.map(([x, y]) => [x, y, 8, 3])]; },
+    get blocks(){ const G = this.geo; return [[...G.rack, 14, 4], ...G.braziers.map(([x, y]) => [x, y, 9, 3]), [...G.drum, 13, 4], ...G.boardStands.map(([x, y]) => [x, y, 8, 3]), ...G.bamboo.map(([x, y]) => [x + 3, y + 1, 17, 8])]; },
     get drumAt(){ return this.geo.drum; }, get brazierAt(){ return this.geo.braziers; },
     // 0 = can't stand, 1 = the floor round the ring, 2 = the ring, 3 = its front edge (climbed over)
     zone(x, y){
@@ -7769,20 +7770,20 @@ const SCENERY = {
     back(c, t){
       px(() => {
         c.drawImage(wideBg(this), -OX, -OY);
-        const T = this.tobj || {}, since = this.cheerAt == null ? 9 : t - this.cheerAt, roar = t - this.roar < 1.6 ? 1 - (t - this.roar) / 1.6 : 0, beat = T.drumBeat && t - T.drumBeat < .3 ? 1 - (t - T.drumBeat) / .3 : 0, x0 = -OX, w = SCENE_W + 2 * OX;
+        const T = this.tobj || {}, CR = T.cranes ? T.cranes.panes.map(p => arCrane(p, t - T.cranes.at)).filter(q => q.k > .6) : [], fl = T.flash && t < T.flash.until ? T.flash.rate : 0, since = this.cheerAt == null ? 9 : t - this.cheerAt, roar = t - this.roar < 1.6 ? 1 - (t - this.roar) / 1.6 : 0, beat = T.drumBeat && t - T.drumBeat < .3 ? 1 - (t - T.drumBeat) / .3 : 0, x0 = -OX, w = SCENE_W + 2 * OX;
         if(this.seatsOX !== OX + ':' + K){ this.seatsOX = OX + ':' + K; this.crowdC = null; const [d0, d1] = this.geo.doors; this.seats = [];
           [[33, .9], [39, 1], [59, .9], [65, 1], [76, 1.05]].forEach(([y, s], r) => { for(let x = x0 + 3 + (r % 2) * 2.5; x < x0 + w; x += 5.5){ if(r === 4 && (Math.abs(x - d0) < 33 || Math.abs(x - d1) < 33)) continue; this.seats.push([x, y, s, ART.hash(x * 1.3, r * 7 + 1)]); } }); }
-        if(since < .5 || roar || beat) this.seats.forEach(([x, y, s, h], i) => { const ch = since < .5 && ART.hash(x + this.cheerSeed, y) < .3 ? Math.sin(since / .5 * Math.PI) : 0, up = Math.max(ch, roar * (.6 + .4 * Math.sin(t * 14 + i)), beat * .5);
-          const yy = y - up * 2 - (roar ? Math.abs(Math.sin(t * 9 + i)) * 1.5 : 0) - beat * 1.2; arFigure(c, x, yy, s, Math.max(ch, roar));
-          if(ART.hash(x * 3 + y + h, Math.floor(t * 4)) > .97) ART.glow(c, x, yy - 4, 6, '255,255,255', .9); });
+        if(since < .5 || roar || beat || CR.length) this.seats.forEach(([x, y, s, h], i) => { const ch = since < .5 && ART.hash(x + this.cheerSeed, y) < .3 ? Math.sin(since / .5 * Math.PI) : 0, rk = CR.length ? arReach(CR, x, y) : 0, up = Math.max(ch, roar * (.6 + .4 * Math.sin(t * 14 + i)), beat * .5, rk);
+          const yy = y - up * 2 - (roar ? Math.abs(Math.sin(t * 9 + i)) * 1.5 : 0) - beat * 1.2; arFigure(c, x, yy, s, Math.max(ch, roar, rk));
+          if(ART.hash(x * 3 + y + h, Math.floor(t * 4)) > .97 - fl) ART.glow(c, x, yy - 4, 6, '255,255,255', .9); });
         else {   // a still crowd: one picture, with just the camera flashes on top
           if(!this.crowdC){ const q = this.crowdC = document.createElement('canvas'); q.width = w; q.height = SCENE_H; const g = q.getContext('2d'); g.translate(-x0, 0); this.seats.forEach(([x, y, s]) => arFigure(g, x, y, s, 0)); }
           c.drawImage(this.crowdC, x0, 0);
-          this.seats.forEach(([x, y, s, h]) => { if(ART.hash(x * 3 + y + h, Math.floor(t * 4)) > .994) ART.glow(c, x, y - 4, 6, '255,255,255', .9); });
+          this.seats.forEach(([x, y, s, h]) => { if(ART.hash(x * 3 + y + h, Math.floor(t * 4)) > .994 - fl) ART.glow(c, x, y - 4, 6, '255,255,255', .9); });
         }
         [38, 64].forEach(y => { const g = c.createLinearGradient(0, y - 5, 0, y + 3); g.addColorStop(0, AR.railHi); g.addColorStop(.3, AR.rail); g.addColorStop(1, AR.beam); c.fillStyle = g; c.fillRect(x0, y - 5, w, 2.4);
           c.fillStyle = '#5a3a22'; for(let x = Math.floor(x0 / 6) * 6 + 2; x < x0 + w; x += 6) c.fillRect(x, y - 3, 1.6, 4); c.fillStyle = AR.beam; c.fillRect(x0, y, w, 3); });
-        this.geo.banners.forEach(([x, col]) => arBanner(c, x, col));
+        this.geo.banners.forEach(([x, col], i) => { if(!(T.thief && T.thief.hide && T.thief.bi === i)) arBanner(c, x, col); });
         this.lanterns().forEach(([x, y, b]) => arLantern(c, x, y, b % 2 === 0, Math.sin(t * 1.2 + b) * .8 * (beat || (T.drumBeat && t - T.drumBeat < .5) ? 3 : 1)));
       });
     },
@@ -7791,7 +7792,7 @@ const SCENERY = {
     // broken until a third stand is broken; then they slide back together)
     props(t){ const G = this.geo, T = this.tobj || {}, out = arOut(this, t), hit = T.drumBeat && t - T.drumBeat < .2 ? 1 - (t - T.drumBeat) / .2 : 0;
       const split = i => { const b = T.boardBreak && T.boardBreak[i], f = T.boardFix && T.boardFix[i]; return b != null ? Math.min(1, (t - b) / .3) : f != null && t - f < .4 ? 1 - (t - f) / .4 : 0; };
-      return [...G.braziers.map(([x, y], i) => [y, c => arBrazier(c, x, y, t, arHot(this, i, t) * (1 - out), arBlue(this, i, t))]), [G.drum[1], c => arDrum(c, ...G.drum, hit)], [G.rack[1], c => arRack(c, ...G.rack, !!(T.lift && SCENE.mons.includes(T.lift.m)))],
+      return [...G.braziers.map(([x, y], i) => [y, c => arBrazier(c, x, y, t, arHot(this, i, t) * (1 - out), arBlue(this, i, t))]), [G.drum[1], c => arDrum(c, ...G.drum, hit)], [G.rack[1], c => arRack(c, ...G.rack, !!(T.lift && SCENE.mons.includes(T.lift.m)), i => arRackStick(this, i, t))], ...arBamItems(this, t),
         ...G.boardStands.map(([x, y], i) => [y, c => { c.fillStyle = '#6e4a2a'; c.fillRect(Math.round(x) - 9, Math.round(y) - 9, 2, 9); c.fillRect(Math.round(x) + 7, Math.round(y) - 9, 2, 9); const e = split(i);
           if(!e) for(let j = 0; j < 3; j++){ c.fillStyle = '#d8b07a'; c.fillRect(Math.round(x) - 10, Math.round(y) - 12 - j * 3, 20, 2); c.fillStyle = '#b8905a'; c.fillRect(Math.round(x) - 10, Math.round(y) - 10 - j * 3, 20, 1); }
           else [-1, 1].forEach(s => { for(let j = 0; j < 3; j++){ c.fillStyle = '#d8b07a'; c.fillRect(Math.round(x + s * (3 + e * 4)) - (s < 0 ? 5 : 3), Math.round(y) - 12 - j * 3, 8, 2); c.fillStyle = '#b8905a'; c.fillRect(Math.round(x + s * (3 + e * 4)) - (s < 0 ? 5 : 3), Math.round(y) - 10 - j * 3, 8, 1); } }); }])]
@@ -9354,6 +9355,228 @@ const TACT = {
         if(T.boardOrder.length > 2) arMend(S, T.boardOrder[0], t);   // a third broken: the first is mended
         for(let i = 0; i < 16; i++) addFx({col: i % 2 ? '#c89a62' : '#a87a4a', x: st.bx, y: st.by - 14, vx: rand(-60, 60), vy: rand(-70, -20), g: 160, size: 2, life: .8}); pkShake(1.5, 200); S.cheerAt = t; }
       return t - st.at < 1; }},
+  // Electric (Arena): charges up on the floor by the ring, then a bolt leaps to the nearest paper lantern. The current runs
+  // along the roof beam from lantern to lantern and each flares bright yellow while the paper windows flicker; then
+  // they all pop in a white flash, the crowd roars and cameras flash, and sparks drip from the lanterns as they cool
+  arCurrent: {id: 'arCurrent', type: 'Electric',
+    start(S, m, t){ return arSpot(S, m, {m, stage: 'go', at: t}); },
+    step(S, st, t){ const m = st.m;
+      if(st.stage === 'go'){ if(!arThere(m, st)) return t - st.at < 25; st.stage = 'zap'; st.at = t; const h = headOf(m), L = S.lanterns().reduce((b, l) => Math.abs(l[0] - h.x) < Math.abs(b[0] - h.x) ? l : b);
+        faceX(m, L[0] / 1.5); S.tobj.current = {m, at: t, x: L[0], y: L[1]}; return true; }
+      const a = t - st.at; vcPose(m, st, a, [[0, ['Charge', 'Idle']], [1.8, ['Shoot', 'Attack', 'Idle']], [2.6, ['Idle']], [3.4, ['Hop', 'Idle']], [4.2, ['Idle']]]);
+      if(vcOnce(st, 'pop', a > 3.2)){ S.roar = t; S.cheerAt = t; S.tobj.flash = {until: t + 2.4, rate: .04}; }
+      return a < 4.6; },
+    every(S, t){ const C = S.tobj.current; if(C && t - C.at > 8) S.tobj.current = null; },
+    under(S, c, t){ const C = S.tobj.current; if(!C) return; const a = t - C.at, fl = tSm((a - 2.05) / .05) * (1 - tSm((a - 2.9) / .1)); if(fl <= 0) return;
+      arBeams(-OX, SCENE_W + OX).forEach(b => { const x0 = sp(b * 100 + 22), w = sp(b * 100 + 78) - x0; c.fillStyle = `rgba(255,250,210,${(fl * hash2(b, Math.floor(t * 20)) * .5).toFixed(2)})`; c.fillRect(x0, 11, w, 14); }); },
+    over(S, c, t){ const C = S.tobj.current; if(!C) return; const a = t - C.at, f = Math.floor(t * 15), h = SCENE.mons.includes(C.m) && C.m.ready ? headOf(C.m) : null;
+      if(h && a < 1.9){ const k = tSm(a / 1.2); for(let i = 0; i < 5; i++){ if(hash2(f, i) > .3 + .5 * (1 - k)) continue; const an = hash2(f, i + 9) * 6.283, r = 6 + hash2(f, i + 19) * 8 * k;
+        pdBolt(c, h.x + Math.cos(an) * 3, h.y + 4 + Math.sin(an) * 3, h.x + Math.cos(an) * r, h.y + 4 + Math.sin(an) * r, f * 7 + i, .9, 3, '255,255,230', '255,220,90', 2); } }
+      if(h && a > 1.8 && a < 2.35) pdBolt(c, h.x, h.y, C.x, C.y + 6, f, 1 - tSm((a - 2.05) / .3), 10, '255,255,240', '255,220,90', 8);
+      if(a > 2.0 && a < 3.4){ const run = (a - 2.0) / .3 * 100, al = .9 * (1 - tSm((a - 3.0) / .4));
+        [Math.max(-OX, C.x - run), Math.min(SCENE_W + OX, C.x + run)].forEach((x1, j) => { if(Math.abs(x1 - C.x) > 2) pdBolt(c, C.x, 8, x1, 8, f + j * 5, al, Math.max(2, Math.round(Math.abs(x1 - C.x) / 10)), '255,255,240', '255,220,90', 3); }); }
+      S.lanterns().forEach(([x, y, b]) => { const k = arLanK(C, x, t); if(k <= 0) return; const xx = x + arLanSw(S, t, b), g = c.createRadialGradient(xx - 1, y - 1, 0, xx, y, 7);
+        g.addColorStop(0, `rgba(255,255,255,${k.toFixed(2)})`); g.addColorStop(.6, `rgba(255,240,150,${(k * .9).toFixed(2)})`); g.addColorStop(1, `rgba(255,200,80,${(k * .4).toFixed(2)})`); c.fillStyle = g; c.beginPath(); c.ellipse(xx, y, 5, 6, 0, 0, 7); c.fill();
+        if(a < 6.2 && hash2(b, f) > .55) pdBolt(c, xx, y + 6, xx + (hash2(b, f + 1) - .5) * 14, y + 8 + hash2(b, f + 2) * 8, f + b, .8 * k, 3, '255,255,230', '255,220,90', 2);
+        const pe = a - 3.2; if(pe > 0 && pe < .35) qaRingE(c, xx, y, 6 + pe * 40, 6 + pe * 34, `rgba(255,255,230,${(1 - pe / .35).toFixed(2)})`);
+        for(let i = 0; i < 4; i++){ const e = (a - 3.3 - hash2(b, i) * 2.6) % 1.4; if(a < 3.3 || a > 7 || e < 0 || e > .7) continue; c.fillStyle = `rgba(255,240,150,${(1 - e / .7).toFixed(2)})`; c.fillRect(Math.round(xx + (hash2(b, i + 5) - .5) * 8), Math.round(y + 6 + e * e * 120), 1, 1); } });
+      if(a > 3.2 && a < 3.5) fillAll(c, `rgba(255,252,230,${(.3 * (1 - (a - 3.2) / .3)).toFixed(2)})`); },
+    glows(S, t){ const C = S.tobj.current; if(!C) return []; const a = t - C.at, L = S.lanterns().map(([x, y]) => { const k = arLanK(C, x, t); return [x, y, 30 + 22 * k, '255,240,150', .7 * k]; }).filter(l => l[4] > 0);
+      if(a < 2 && SCENE.mons.includes(C.m)){ const h = headOf(C.m); L.push([h.x, h.y + 4, 22, '255,235,120', .5 * tSm(a / 1.2)]); } return L; }},
+  // Grass (Arena): the bamboo grove beside the ring (one more on the far right of wide screens). It throws a flurry of
+  // razor leaves at the stalks: each is cut through twice with white slashes, and the pieces topple onto the floor.
+  // The stumps stand for 10 s, then the stalks shoot up out of the ground again (the scene draws the groves)
+  arBamboo: {id: 'arBamboo', type: 'Grass',
+    start(S, m, t){ const G = arenaGeo().bamboo, cut = S.tobj.cut || {};
+      for(const i of G.map((g, i) => i).filter(i => !cut[i] && G[i][0] > -OX && G[i][0] < SCENE_W + OX).sort(() => Math.random() - .5)){ const [gx, gy] = G[i];
+        for(const [dx, dy] of [[30, -4], [30, 8], [-30, -4], [-30, 8], [0, 20]]){ const st = {m, stage: 'go', at: t, gi: i, s: Math.sign(dx) || 1}; if(arGoTo(S, m, gx + dx, gy + dy, st)) return st; } }
+      return null; },
+    step(S, st, t){ const m = st.m, [gx] = arenaGeo().bamboo[st.gi];
+      if(st.stage === 'go'){ if(!arThere(m, st)) return t - st.at < 25; if((S.tobj.cut || {})[st.gi]) return false; st.stage = 'cut'; st.at = t; faceX(m, gx / 1.5);
+        S.tobj.leaves = {at: t + .8, x: m.x * 1.5 - st.s * 6, y: m.y * 1.5 - tallOf(m) * .6, gi: st.gi}; return true; }
+      const a = t - st.at; vcPose(m, st, a, [[0, ['Charge', 'Idle']], [.8, ['Attack', 'Strike', 'Idle']], [1.6, ['Idle']], [2.0, ['Hop', 'Idle']], [2.8, ['Idle']]]);
+      if(vcOnce(st, 'cut', a > 1.25)) S.tobj.cut = {...(S.tobj.cut || {}), [st.gi]: {at: t, side: -st.s}};
+      if(vcOnce(st, 'cheer', a > 1.9)) S.cheerAt = t;
+      return a < 3.0; },
+    every(S, t){ const C = S.tobj.cut; if(C) Object.keys(C).forEach(i => { if(t - C[i].at > 11.6) delete C[i]; }); if(S.tobj.leaves && t - S.tobj.leaves.at > 5) S.tobj.leaves = null; },
+    over(S, c, t){ const L = S.tobj.leaves; if(!L) return; const e0 = t - L.at, g = arenaGeo().bamboo[L.gi]; if(!g) return; const [gx, gy] = g;
+      for(let i = 0; i < 15; i++){ const [dx, dy, h] = AR_BAM[i % 3], e = (e0 - hash2(i, 1) * .45) / .35; if(e < 0 || e > 1) continue; const tx = gx + dx + (hash2(i, 2) - .5) * 6, ty = gy + dy - h * (.3 + hash2(i, 3) * .5);
+        c.save(); c.translate(tLerp(L.x, tx, e), tLerp(L.y, ty, e) - Math.sin(e * Math.PI) * 6); c.rotate(t * 20 + i); c.fillStyle = i % 2 ? '#8fd04e' : '#5aa632'; c.beginPath(); c.ellipse(0, 0, 3, 1.1, 0, 0, 7); c.fill(); c.restore(); }
+      AR_BAM.forEach(([dx, dy, h], j) => [.38, .72].forEach((u, k) => { const e = (e0 - .45 - j * .05 - k * .05) / .25; if(e < 0 || e > 1) return; const x = gx + dx, y = gy + dy - h * u;
+        c.strokeStyle = `rgba(255,255,240,${(1 - e).toFixed(2)})`; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x - 9, y + 4); c.lineTo(x + 9, y - 4); c.stroke(); }));
+      for(let i = 0; i < 12; i++){ const e = e0 - .6 - hash2(i, 4) * 1.5; if(e < 0 || e > 3.6) continue; const x = gx - 16 + hash2(i, 5) * 40 + Math.sin(e * 2.4 + i) * 6, y = Math.min(gy - 60 + hash2(i, 6) * 30 + e * 22, gy + 6 + hash2(i, 7) * 12);
+        c.save(); c.globalAlpha = 1 - tSm((e - 3) / .6); c.translate(x, y); c.rotate(Math.sin(e * 3 + i)); c.fillStyle = i % 2 ? '#86c44c' : '#c8b850'; c.beginPath(); c.ellipse(0, 0, 2.4, .9, 0, 0, 7); c.fill(); c.restore(); } }},
+  // Ice (Arena): on the floor by the ring it breathes a stream of frost beside it, and an ice trophy builds up from the
+  // floor: a plinth, a stem, then a cup with two handles. A glint sweeps across it, the cameras flash and the crowd
+  // roars; it stands for 4 s, sparkling in the lantern light, then melts away
+  arTrophy: {id: 'arTrophy', type: 'Ice',
+    fits(S, x, y){ return [-10, 0, 10].every(d => S.ok((x + d) / 1.5, y / 1.5, {})) && !SCENE.mons.some(q => q.ready && Math.abs(q.x * 1.5 - x) < 14 && Math.abs(q.y * 1.5 - y) < 8); },
+    start(S, m, t){ if(S.tobj.trophy) return null; return arSpot(S, m, {m, stage: 'go', at: t}, (x, y) => [1, -1].some(s => this.fits(S, x + s * 24, y))); },
+    step(S, st, t){ const m = st.m;
+      if(st.stage === 'go'){ if(!arThere(m, st)) return t - st.at < 25; const X = m.x * 1.5, Y = m.y * 1.5, s = [1, -1].sort((p, q) => Math.abs(X + p * 24 - SCENE_W / 2) - Math.abs(X + q * 24 - SCENE_W / 2)).find(s => this.fits(S, X + s * 24, Y));   // towards the middle if it fits if(!s) return false;
+        st.stage = 'build'; st.at = t; faceX(m, m.x + s); S.tobj.trophy = {x: X + s * 24, y: Y - 1, at: t, melt: t + 7.8, m, s}; return true; }
+      const a = t - st.at; vcPose(m, st, a, [[0, ['Charge', 'Idle']], [1.0, ['Shoot', 'Attack', 'Idle']], [3.8, ['Idle']], [4.2, ['Hop', 'Idle']], [5.0, ['Idle']]]);
+      if(vcOnce(st, 'glint', a > 4.0)){ S.roar = t; S.tobj.flash = {until: t + 1.8, rate: .03}; }
+      return a < 5.2; },
+    stop(S, st, t){ const R = S.tobj.trophy; if(R && R.m === st.m && t - R.at < 3.8) R.melt = Math.min(R.melt, t); },   // cut short while building: it melts now
+    every(S, t){ const R = S.tobj.trophy; if(R && t > R.melt + 1.4) S.tobj.trophy = null; },
+    blocks(S){ const R = S.tobj.trophy; return R ? [[R.x, R.y, 10, 3]] : []; },
+    items(S, t){ const R = S.tobj.trophy; if(!R) return []; const p = tSm((t - R.at - 1.2) / 2.6), al = 1 - tSm((t - R.melt) / 1.2); if(p <= 0 || al <= 0) return []; const {x, y} = R;
+      return [[y, c => { c.save(); c.globalAlpha = al; c.beginPath(); c.rect(x - 20, y - p * 34, 40, p * 34 + 1); c.clip(); arTrophyPath(c, x, y);
+        const g = c.createLinearGradient(x - 11, 0, x + 11, 0); g.addColorStop(0, 'rgba(235,250,255,.9)'); g.addColorStop(.45, 'rgba(170,220,250,.8)'); g.addColorStop(1, 'rgba(110,170,230,.85)'); c.fillStyle = g; c.fill();
+        c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = .6; c.stroke(); c.lineWidth = 1.3; c.strokeStyle = 'rgba(190,230,255,.9)';
+        [-1, 1].forEach(d => { c.beginPath(); c.arc(x + d * 11, y - 25, 4, d < 0 ? Math.PI * .5 : -Math.PI * .5, d < 0 ? Math.PI * 1.5 : Math.PI * .5); c.stroke(); });
+        c.fillStyle = 'rgba(255,255,255,.8)'; c.fillRect(x - 7, y - 29, 1, 9); c.fillRect(x - 1, y - 14, 1, 8);
+        const ge = (t - R.at - 4.0) / .6; if(ge > 0 && ge < 1){ arTrophyPath(c, x, y); c.clip(); c.globalCompositeOperation = 'lighter'; const gx = x - 16 + ge * 32, gg = c.createLinearGradient(gx - 5, 0, gx + 5, 0);
+          gg.addColorStop(0, 'rgba(255,255,255,0)'); gg.addColorStop(.5, 'rgba(255,255,255,.9)'); gg.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gg; c.fillRect(gx - 6, y - 34, 12, 36); }
+        c.restore(); }]]; },
+    under(S, c, t){ const R = S.tobj.trophy; if(!R) return; const p = tSm((t - R.at - 1.2) / 2.6); ptSoft(c, R.x, R.y + 1, 22, 5, '225,245,255', .55 * p * (1 - tSm((t - R.melt) / 1.2)));
+      const w = tSm((t - R.melt) / 1) * (1 - tSm((t - R.melt - .8) / .6)); if(w > 0) ptSoft(c, R.x, R.y + 1, 14, 3, '170,210,240', .6 * w); },
+    over(S, c, t){ const R = S.tobj.trophy; if(!R) return; const a = t - R.at, p = tSm((a - 1.2) / 2.6), m = R.m;
+      if(a > 1.0 && a < 3.8 && SCENE.mons.includes(m) && m.ready){ const o = mouthOf(m, R.s);
+        for(let i = 0; i < 26; i++){ const u = (t * 1.6 + i / 26) % 1, tx = R.x + (hash2(i, 1) - .5) * 10, ty = R.y - p * 34 + 4 + (hash2(i, 2) - .5) * 6;
+          c.fillStyle = `rgba(${i % 3 ? '200,235,255' : '255,255,255'},${(.9 * Math.sin(u * Math.PI)).toFixed(2)})`; c.fillRect(Math.round(tLerp(o.x, tx, u) + Math.sin(u * 9 + i) * 2), Math.round(tLerp(o.y, ty, u) + Math.cos(u * 7 + i) * 2), i % 4 ? 1 : 2, 1); } }
+      for(let i = 0; i < 12; i++){ const e = a - 1.2 - hash2(i, 3) * 3; if(e < 0 || e > 2.4) continue; c.fillStyle = `rgba(240,250,255,${(.8 * (1 - e / 2.4)).toFixed(2)})`; c.fillRect(Math.round(R.x - 30 + hash2(i, 4) * 60 + Math.sin(e * 2 + i) * 3), Math.round(R.y - 50 + e * 18), 1, 1); }
+      if(a > 4 && t < R.melt + .6) for(let i = 0; i < 3; i++){ const k = Math.floor(t * 3 + i * .33); if(hash2(k, i) > .7) continue; qaStar(c, R.x - 10 + hash2(k, i + 4) * 20, R.y - 32 + hash2(k, i + 8) * 28, 1, 'rgba(255,255,255,.9)'); }
+      const me = t - R.melt; if(me > 0 && me < 1.4) for(let i = 0; i < 10; i++){ const e = (me + hash2(i, 6) * .4) % 1; c.fillStyle = `rgba(220,240,255,${(1 - e).toFixed(2)})`; c.fillRect(Math.round(R.x - 9 + hash2(i, 7) * 18), Math.round(R.y - 4 - hash2(i, 8) * 26 - e * 14), 1, 1); } },
+    glows(S, t){ const R = S.tobj.trophy; if(!R) return []; const p = tSm((t - R.at - 1.2) / 2.6) * (1 - tSm((t - R.melt) / 1.2)); return p > 0 ? [[R.x, R.y - 18, 26, '190,230,255', .4 * p]] : []; }},
+  // Steel (Arena): stands on the floor near the weapon rack and shines silver, while a friend (any type) by the rack throws
+  // the training sticks at it one by one; each clangs off in sparks and clatters onto the floor, and it doesn't budge.
+  // Then it strikes a pose, and the sticks go back in the rack. It waits until a friend is free
+  arIron: {id: 'arIron', type: 'Steel',
+    start(S, m, t){ const [rx, ry] = arenaGeo().rack, hand = [rx + 24, ry + 4], dist = q => Math.hypot(q.x * 1.5 - hand[0], q.y * 1.5 - hand[1]);
+      for(const f of SCENE.mons.filter(f => f !== m && taskFree(f)).sort((p, q) => dist(p) - dist(q))){ const w = {iron: true}; if(!arGoTo(S, f, ...hand, w)) continue; const st = {m, f, w, stage: 'go', at: t};
+        if(arSpot(S, m, st, (x, y) => { const d = Math.hypot(x - hand[0], y - hand[1]); return d > 30 && d < 95; })) return st; releaseTask(f); }
+      return null; },
+    step(S, st, t){ const m = st.m, f = st.f;
+      if(!SCENE.mons.includes(f) || f.task !== st.w) return false;
+      if(st.stage === 'go'){ const in1 = arThere(m, st), in2 = arThere(f, st.w); if(!in1 || !in2) return t - st.at < 25; st.stage = 'take'; st.at = t; faceX(m, f.x); faceX(f, m.x); const d = Math.sign(f.x - m.x) || -1;
+        S.tobj.iron = {at: t, m, back: 0, gy: m.y * 1.5, h0: [f.x * 1.5 - d * 8, f.y * 1.5 - tallOf(f) * .6], h1: [m.x * 1.5 + d * 7, m.y * 1.5 - tallOf(m) * .55], land: AR_STICKS.map((_, i) => [m.x * 1.5 + d * (20 + i * 8), m.y * 1.5 + 6 + (i % 2) * 5])}; return true; }
+      const a = t - st.at, I = S.tobj.iron; vcPose(m, st, a, [[0, ['Charge', 'Idle']], [1.2, ['Idle']], [5.4, ['Attack', 'Pose', 'Idle']], [6.0, ['Hop', 'Idle']], [6.8, ['Idle']]]);
+      AR_IRON.forEach((h, i) => { if(vcOnce(st, 'p' + i, a > h - .15)) holdAct(f, animOf(f, ['Attack', 'Shoot', 'Idle'])); if(vcOnce(st, 'i' + i, a > h + .4)) holdAct(f, 'Idle');
+        if(I && vcOnce(st, 'h' + i, a > h + .35)){ const [x, y] = I.h1; for(let k = 0; k < 12; k++) addFx({col: k % 3 ? '#fff6c0' : '#ffffff', x, y, vx: rand(-60, 60), vy: rand(-60, 10), g: 80, life: .4, size: 1}); S.cheerAt = t; } });
+      if(vcOnce(st, 'roar', a > 5.6)) S.roar = t;
+      return a < 7.0; },
+    stop(S, st, t){ const I = S.tobj.iron; if(I && !I.back) I.back = t; if(st.f.task === st.w) releaseTask(st.f); },
+    every(S, t){ const I = S.tobj.iron; if(I && I.back && t - I.back > 1.4) S.tobj.iron = null; },
+    items(S, t){ const I = S.tobj.iron; if(!I) return []; const fade = I.back ? 1 - tSm((t - I.back) / .8) : 1;
+      return AR_STICKS.map((col, i) => { const s = arIronStick(I, i, t); if(!s) return null; const len = 30 - (i % 2) * 3;
+        return [s.y0, c => { c.save(); c.globalAlpha = s.lie ? fade : 1; c.translate(s.x, s.y); c.rotate(s.a); c.fillStyle = '#2a170c'; c.fillRect(-1.7, -len / 2 - .7, 3.4, len + 1.4); c.fillStyle = col; c.fillRect(-1, -len / 2, 2, len); c.fillStyle = 'rgba(255,240,200,.5)'; c.fillRect(-1, -len / 2, .7, len); c.restore(); }]; }).filter(Boolean); },
+    over(S, c, t){ const I = S.tobj.iron; if(!I || !SCENE.mons.includes(I.m)) return; const m = I.m, a = t - I.at, X = m.x * 1.5, Y = m.y * 1.5, H0 = tallOf(m), k = tSm(a / .4) * (1 - tSm((a - 1.3) / .4));
+      if(k > 0){ ptSoft(c, X, Y - H0 * .5, H0 * .9, H0 * .7, '225,235,250', .35 * k); for(let i = 0; i < 4; i++){ const j = Math.floor(t * 6 + i * .25); qaStar(c, X - 10 + hash2(j, i) * 20, Y - H0 + hash2(j, i + 4) * H0, 1 + (hash2(j, i + 8) > .6), `rgba(255,255,255,${k.toFixed(2)})`); } }
+      AR_IRON.forEach(h => { const e = a - h - .35; if(e > 0 && e < .3){ qaRingE(c, I.h1[0], I.h1[1], 3 + e * 40, 3 + e * 40, `rgba(255,255,255,${(1 - e / .3).toFixed(2)})`); qaStar(c, X + 2, Y - H0 * .8, 2, `rgba(255,255,255,${(1 - e / .3).toFixed(2)})`); } }); },
+    glows(S, t){ const I = S.tobj.iron; if(!I) return []; const a = t - I.at, L = []; AR_IRON.forEach(h => { const e = a - h - .35; if(e > 0 && e < .25) L.push([I.h1[0], I.h1[1], 20, '255,245,210', .7 * (1 - e / .25)]); }); return L; }},
+  // Poison (Arena): on the floor by the ring it throws a smoke bomb at its feet; a thick purple cloud hides it and the
+  // friends nearby cough. When the smoke thins and drifts up, it has gone: it appears with a pose on the far side of
+  // the hall, and its friends look round, puzzled
+  arSmoke: {id: 'arSmoke', type: 'Poison',
+    start(S, m, t){ return arSpot(S, m, {m, stage: 'go', at: t}); },
+    far(S, m, X, Y){ for(let i = 0; i < 60; i++){ const p = scenePoint(m), x = p.x * 1.5; if(x > -OX + 16 && x < SCENE_W + OX - 16 && Math.hypot(x - X, p.y * 1.5 - Y) > 110 && S.zone(p.x, p.y) === 1) return p; } return null; },
+    step(S, st, t){ const m = st.m;
+      if(st.stage === 'go'){ if(!arThere(m, st)) return t - st.at < 25; st.stage = 'bomb'; st.at = t; st.s = Math.random() < .5 ? 1 : -1; faceX(m, m.x + st.s); st.X = m.x * 1.5; st.Y = m.y * 1.5; return true; }
+      const a = t - st.at, K0 = S.tobj.smoke; vcPose(m, st, a, [[0, ['Charge', 'Idle']], [.7, ['Attack', 'Shoot', 'Idle']], [1.3, ['Idle']], [3.7, ['Hop', 'Pose', 'Idle']], [4.5, ['Idle']]]);
+      if(vcOnce(st, 'throw', a > .7)) S.tobj.smoke = {x: st.X + st.s * 6, y: st.Y, at: t + .3, hx: st.X + st.s * 4, hy: st.Y - tallOf(m) * .7, cough: []};
+      if(K0 && vcOnce(st, 'burst', a > 1.0)){ K0.cough = SCENE.mons.filter(q => q !== m && isIdleHere(q) && Math.hypot(q.x * 1.5 - st.X, q.y * 1.5 - st.Y) < 80); K0.cough.forEach(q => setAct(q, {kind: 'hop', anim: animOf(q, ['Hurt', 'Idle']), ms: 1600})); }
+      if(a > 1.3 && a < 3.6) m.alpha = 0;
+      if(K0 && vcOnce(st, 'move', a > 3.6)){ const p = this.far(S, m, st.X, st.Y); if(p){ m.x = p.x; m.y = p.y; } faceX(m, st.X / 1.5); K0.pop = {x: m.x * 1.5, y: m.y * 1.5, at: t}; S.cheerAt = t; S.roar = t; K0.cough.forEach(q => { if(isIdleHere(q)) faceX(q, m.x); }); }
+      if(a >= 3.6) m.alpha = tSm((a - 3.6) / .2);
+      return a < 4.8; },
+    stop(S, st){ st.m.alpha = 1; },
+    every(S, t){ const K0 = S.tobj.smoke; if(K0 && t - K0.at > 6.5) S.tobj.smoke = null; },
+    over(S, c, t){ const K0 = S.tobj.smoke; if(!K0) return; const e = t - K0.at, e0 = (e + .3) / .3;
+      if(e0 > 0 && e0 < 1){ const x = tLerp(K0.hx, K0.x, e0), y = tLerp(K0.hy, K0.y, e0) - Math.sin(e0 * Math.PI) * 10; c.fillStyle = '#5a2a7a'; c.beginPath(); c.arc(x, y, 2.4, 0, 7); c.fill(); c.fillStyle = '#ffcc66'; c.fillRect(Math.round(x - 1), Math.round(y - 3), 1, 1); }
+      AR_PUFF.forEach(([an, d, r0, dl, up, col]) => { const g = tSm((e - dl) / .6); if(g <= 0) return; const thin = tSm((e - 2.6 - dl) / 2.4), rise = Math.max(0, e - 2.6) * 14 * up;
+        const x = K0.x + Math.cos(an + e * .15) * d * g, y = K0.y - 10 + Math.sin(an + e * .15) * d * .45 * g - rise, r = r0 * (.4 + .6 * g) * (1 + thin * .6), al = .92 * (1 - thin); if(al <= 0) return;
+        const gr = c.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${col},${al.toFixed(2)})`); gr.addColorStop(.6, `rgba(${col},${(al * .85).toFixed(2)})`); gr.addColorStop(1, `rgba(${col},0)`); c.fillStyle = gr; c.fillRect(x - r, y - r, 2 * r, 2 * r); });
+      if(e > 0 && e < .4) for(let i = 0; i < 14; i++){ const an = hash2(i, 9) * 6.283, v = 40 + hash2(i, 10) * 30; c.fillStyle = `rgba(${i % 2 ? '220,180,255' : '255,255,255'},${(1 - e / .4).toFixed(2)})`; c.fillRect(Math.round(K0.x + Math.cos(an) * v * e), Math.round(K0.y - 4 + Math.sin(an) * v * e * .6), 1, 1); }
+      const P = K0.pop, pe = P ? t - P.at : -1; if(pe > 0 && pe < .8) for(let i = 0; i < 6; i++){ const an = i / 6 * 6.283, r = 4 + pe * 22; ptSoft(c, P.x + Math.cos(an) * r, P.y - 8 + Math.sin(an) * r * .5, 6, 5, '170,100,210', .7 * (1 - pe / .8)); }
+      K0.cough.forEach(q => { if(!SCENE.mons.includes(q) || !q.ready) return; const h = headOf(q);
+        if(e > 0 && e < 2.6){ c.fillStyle = 'rgba(150,200,255,.8)'; c.fillRect(Math.round(h.x - 7), Math.round(h.y - 2 + (e * 6) % 4), 1, 2); }
+        if(pe > .2 && pe < 1.6){ c.globalAlpha = Math.min(1, (pe - .2) / .15, (1.6 - pe) / .2); c.fillStyle = '#fff'; c.font = 'bold 9px monospace'; c.textAlign = 'center'; c.fillText('?', h.x, h.y - tallOf(q) * .4 - 2); c.globalAlpha = 1; } }); },
+    glows(S, t){ const K0 = S.tobj.smoke; if(!K0) return []; const e = t - K0.at; return e > 0 && e < .3 ? [[K0.x, K0.y - 6, 30, '220,170,255', .7 * (1 - e / .3)]] : []; }},
+  // Bug (Arena): on the floor by the ring it shoots a thread of silk up to the roof beam and climbs it, high over the
+  // floor. It hangs there spinning slowly while the crowd cheers and takes photos, then lets go and drops with a thump
+  arSilk: {id: 'arSilk', type: 'Bug',
+    start(S, m, t){ return arSpot(S, m, {m, stage: 'go', at: t}); },
+    step(S, st, t){ const m = st.m;
+      if(st.stage === 'go'){ if(!arThere(m, st)) return t - st.at < 25; st.stage = 'climb'; st.at = t; st.x0 = m.x; st.top = Math.max(24, Math.min(80, m.y * 1.5 - tallOf(m) - 24)); S.tobj.silk = {x: m.x * 1.5, at: t, m}; return true; }
+      const a = t - st.at, top = st.top;
+      vcPose(m, st, a, [[0, ['Charge', 'Idle']], [.5, ['Shoot', 'Attack', 'Idle']], [.9, ['Walk', 'Idle']], [2.7, ['Idle']], [5.2, ['Hop', 'Idle']], [6.0, ['Idle']]]);
+      m.z = (a < 1 ? 0 : a < 2.7 ? top * tSm((a - 1) / 1.7) : a < 4.9 ? top : Math.max(0, top * (1 - ((a - 4.9) / .28) ** 2))) / 1.5;
+      const sw = a > 2.7 && a < 4.9 ? Math.sin((a - 2.7) * 2.4) * 5 * tSm((a - 2.7) / .4) * (1 - tSm((a - 4.6) / .3)) : 0; m.x = st.x0 + sw / 1.5;
+      if(a > 2.7 && a < 4.9) faceX(m, st.x0 + (Math.floor((a - 2.7) / .5) % 2 ? -1 : 1));
+      if(vcOnce(st, 'c1', a > 3.0)){ S.cheerAt = t; S.tobj.flash = {until: t + 1.9, rate: .02}; } if(vcOnce(st, 'c2', a > 4.0)) S.cheerAt = t;
+      if(vcOnce(st, 'land', a > 5.18)){ m.z = 0; m.x = st.x0; S.roar = t; S.tobj.silk.drop = t; const X = m.x * 1.5, Y = m.y * 1.5;
+        for(let k = 0; k < 14; k++) addFx({col: k % 2 ? '#e0c8a0' : '#c0a880', x: X + rand(-8, 8), y: Y, vx: rand(-40, 40), vy: rand(-30, -5), g: 60, life: .6, size: 1}); pkShake(1, 160); }
+      return a < 6.2; },
+    stop(S, st){ st.m.z = 0; if(st.x0 != null) st.m.x = st.x0; const L = S.tobj.silk; if(L && !L.drop) L.drop = SCENE.clock / 1000; },
+    every(S, t){ const L = S.tobj.silk; if(L && L.drop && t - L.drop > 1.4) S.tobj.silk = null; },
+    over(S, c, t){ const L = S.tobj.silk; if(!L) return; const m = L.m, a = t - L.at;
+      if(!L.drop && a > .5 && SCENE.mons.includes(m)){ const x = m.x * 1.5, top = (m.y - (m.z || 0)) * 1.5 - tallOf(m) + 2, g = tSm((a - .5) / .3); c.strokeStyle = 'rgba(240,240,255,.85)'; c.lineWidth = .7; c.beginPath(); c.moveTo(x, top); c.lineTo(x, tLerp(top, 9, g)); c.stroke(); }
+      if(L.drop){ const e = t - L.drop, al = 1 - tSm((e - .4) / .8), sw = Math.sin(t * 5) * 4 * al, len = 60 * (1 - tSm(e / 1.2)) + 10; c.strokeStyle = `rgba(240,240,255,${(.8 * al).toFixed(2)})`; c.lineWidth = .7;
+        c.beginPath(); c.moveTo(L.x, 9); c.quadraticCurveTo(L.x + sw, 9 + len / 2, L.x + sw * 2, 9 + len); c.stroke();
+        if(e < .45 && SCENE.mons.includes(m)) qaRingE(c, m.x * 1.5, m.y * 1.5, 4 + e * 60, 2 + e * 18, `rgba(255,245,220,${(1 - e / .45).toFixed(2)})`); } }},
+  // Fairy (Arena): on the floor by the ring it twirls and sends pink sparkles up to the high paper windows. Eight panes
+  // peel out of the frames and fold into paper cranes, which flutter in loops round the hall and over the crowd (who
+  // reach up for them), then fly back and flatten into their panes again
+  arCranes: {id: 'arCranes', type: 'Fairy',
+    start(S, m, t){ if(S.tobj.cranes) return null; return arSpot(S, m, {m, stage: 'go', at: t}); },
+    step(S, st, t){ const m = st.m;
+      if(st.stage === 'go'){ if(!arThere(m, st)) return t - st.at < 25; const P = arPanes(); if(!P.length) return false; st.stage = 'call'; st.at = t; S.tobj.cranes = {at: t, m, panes: P}; return true; }
+      const a = t - st.at; vcPose(m, st, a, [[0, ['Charge', 'Idle']], [.8, ['Shoot', 'Attack', 'Idle']], [1.8, ['Idle']], [4.4, ['Hop', 'Pose', 'Idle']], [5.2, ['Idle']]]);
+      if(vcOnce(st, 'c1', a > 3.0)){ S.cheerAt = t; S.tobj.flash = {until: t + 4, rate: .012}; } if(vcOnce(st, 'roar', a > 4.4)) S.roar = t;
+      return a < 5.4; },
+    every(S, t){ const C = S.tobj.cranes; if(C && t - C.at > 9.4) S.tobj.cranes = null; },
+    under(S, c, t){ const C = S.tobj.cranes; if(!C) return; const e = t - C.at; C.panes.forEach(p => { const h = tSm((e - 1.4 - p.i * .08) / .2) * (1 - tSm((e - 8.3 - p.i * .06) / .3)); if(h > 0){ c.fillStyle = `rgba(34,20,12,${(.9 * h).toFixed(2)})`; c.fillRect(p.x, p.y, p.w, p.h); } }); },
+    over(S, c, t){ const C = S.tobj.cranes; if(!C) return; const e = t - C.at, m = C.m, h = SCENE.mons.includes(m) && m.ready ? headOf(m) : null;
+      if(h && e > .3 && e < 1.9) for(let i = 0; i < 10; i++){ const u = ((e - .3) * .9 + i / 10) % 1, an = i / 10 * 6.283 + e * 3; c.fillStyle = `rgba(255,170,220,${(1 - u).toFixed(2)})`; c.fillRect(Math.round(h.x + Math.cos(an) * (8 + u * 4)), Math.round(h.y + 6 + Math.sin(an) * 4 - u * 10), 1, 1); }
+      if(h && e > .8 && e < 2.0) C.panes.forEach(p => { const u = (e - .8 - p.i * .06) / .6; if(u < 0 || u > 1) return; const x = tLerp(h.x, p.x + p.w / 2, u), y = tLerp(h.y, p.y + 3, u) - Math.sin(u * Math.PI) * 10;
+        c.fillStyle = '#ffbee6'; c.fillRect(Math.round(x), Math.round(y), 2, 2); qaStar(c, x, y, 1, 'rgba(255,240,250,.7)'); });
+      C.panes.forEach(p => { const i = p.i; if(e < 1.4 + i * .08 || e > 8.4 + i * .06) return; const q = arCrane(p, e), col = i % 3 === 1 ? '#f6c8da' : '#f8f0e0';
+        if(q.fold < .5){ c.fillStyle = col; c.fillRect(q.x - p.w / 2 * (1 - q.fold), q.y - p.h / 2, p.w * (1 - q.fold), p.h); }
+        else { arCranePx(c, q.x, q.y, q.d, Math.sin(t * 11 + i * 1.3), col, 1.5 * q.fold); if(hash2(i, Math.floor(t * 6)) > .6){ c.fillStyle = 'rgba(255,220,240,.9)'; c.fillRect(Math.round(q.x - q.d * 6), Math.round(q.y + 1), 1, 1); } } }); },
+    glows(S, t){ const C = S.tobj.cranes; if(!C || !SCENE.mons.includes(C.m)) return []; const e = t - C.at; if(e > 2) return []; const h = headOf(C.m); return [[h.x, h.y + 6, 24, '255,170,220', .45 * tSm(e / .4)]]; }},
+  // Dark (Arena): goes under the nearest banner, leaps up and slashes its cords, and drops down with the banner on its
+  // back as a cape. It struts off along the floor behind the ring while a friend (if one is free) chases it, then flings
+  // the banner back up onto its hook, and the crowd cheers
+  arThief: {id: 'arThief', type: 'Dark',
+    start(S, m, t){ const B = arenaGeo().banners.map(([x], i) => [x, i]).filter(([x]) => x > -OX + 20 && x < SCENE_W + OX - 20).sort((p, q) => Math.abs(p[0] - m.x * 1.5) - Math.abs(q[0] - m.x * 1.5));
+      for(const [bx, bi] of B){ const st = {m, stage: 'go', at: t, bx, bi}; if(arGoTo(S, m, bx, 86, st)) return st; } return null; },
+    // run to p (canvas px), faster than a walk
+    dash(m, x, y, task){ const p = {x: x / 1.5, y: y / 1.5}; if(!clearWay(m, p)) return false; m.task = task; setAct(m, {kind: 'walk', anim: 'Walk', to: p, rush: 1.8}); return true; },
+    step(S, st, t){ const m = st.m, f = st.f, a = t - st.at, B = arenaGeo().banners[st.bi];
+      if(!B) return false;
+      if(st.stage === 'go'){ if(!arThere(m, st)) return a < 25; st.stage = 'leap'; st.at = t; st.top = Math.max(20, 72 - tallOf(m)); st.d = 1; faceX(m, m.x + 1); return true; }
+      if(st.stage === 'leap'){ vcPose(m, st, a, [[0, ['Charge', 'Idle']], [.4, ['Hop', 'Idle']], [.9, ['Attack', 'Strike', 'Idle']], [1.2, ['Idle']]]);
+        m.z = (a < .4 ? 0 : a < .9 ? st.top * tSm((a - .4) / .5) : Math.max(0, st.top * (1 - ((a - .95) / .45) ** 2))) / 1.5;
+        if(vcOnce(st, 'cut', a > .95)){ S.tobj.thief = {bi: st.bi, m, at: t, hide: true, st}; S.cheerAt = t; }
+        if(a < 1.6) return true;
+        m.z = 0; st.stage = 'strut'; st.at = t; const X = m.x * 1.5, d = X < SCENE_W / 2 ? 1 : -1; st.d = d;
+        const p = [130, 90, 50].map(r => Math.max(-OX + 24, Math.min(SCENE_W + OX - 24, X + d * r))).find(x => this.dash(m, x, 86, st));
+        if(p == null){ st.stage = 'throw'; return true; }
+        // a friend gives chase (if one is free)
+        const fs = SCENE.mons.filter(q => q !== m && taskFree(q)).sort((q1, q2) => Math.hypot(q1.x - m.x, q1.y - m.y) - Math.hypot(q2.x - m.x, q2.y - m.y));
+        for(const q of fs){ const w = {chase: true}; if(this.dash(q, p - d * 26, 86, w)){ st.f = q; st.w = w; break; } }
+        return true; }
+      if(st.stage === 'strut'){ if(m.act.kind === 'walk') return a < 14; st.stage = 'throw'; st.at = t; return true; }
+      if(st.stage === 'throw'){ const T0 = S.tobj.thief; vcPose(m, st, a, [[0, ['Attack', 'Shoot', 'Idle']], [.6, ['Idle']], [1.1, ['Hop', 'Idle']], [1.9, ['Idle']]]);
+        if(vcOnce(st, 'face', true)) faceX(m, st.bx / 1.5);
+        if(T0 && vcOnce(st, 'fly', a > .1)){ const h = headOf(m); T0.fly = {at: t, x: h.x, y: h.y}; }
+        if(T0 && vcOnce(st, 'hang', a > 1.1)){ T0.hide = false; S.roar = t; S.cheerAt = t; }
+        return a < 2.2; }
+      return false; },
+    stop(S, st){ st.m.z = 0; S.tobj.thief = null; if(st.f && st.f.task === st.w) releaseTask(st.f); },
+    items(S, t){ const T0 = S.tobj.thief; if(!T0 || !T0.hide || T0.fly || !SCENE.mons.includes(T0.m)) return []; const m = T0.m, st = T0.st, B = arenaGeo().banners[T0.bi]; if(!B) return [];
+      const run = st.stage === 'strut' && m.act.kind === 'walk', d = run ? st.d : 1, x = m.x * 1.5, y = (m.y - (m.z || 0)) * 1.5 - tallOf(m) * .85;
+      return [[m.y * 1.5 - .2, c => arBannerAt(c, x - d * 7, y, .5, d * (run ? 1.0 + .15 * Math.sin(t * 16) : .35), B[0], B[1])]]; },
+    over(S, c, t){ const T0 = S.tobj.thief; if(!T0) return; const B = arenaGeo().banners[T0.bi]; if(!B) return; const st = T0.st, e = t - T0.at;
+      if(e < .25){ c.strokeStyle = `rgba(255,255,255,${(1 - e / .25).toFixed(2)})`; c.lineWidth = 1.2; c.beginPath(); c.moveTo(B[0] - 12, 4); c.lineTo(B[0] + 12, 14); c.moveTo(B[0] + 12, 4); c.lineTo(B[0] - 12, 14); c.stroke(); }
+      const F = T0.fly, u = F ? (t - F.at) / 1.0 : -1; if(T0.hide && u > 0 && u < 1){ c.save(); c.translate(tLerp(F.x, B[0], u), tLerp(F.y, 8, u) - Math.sin(u * Math.PI) * 40); c.rotate((1 - u) * Math.PI * 4); c.translate(-tLerp(F.x, B[0], u), -(tLerp(F.y, 8, u) - Math.sin(u * Math.PI) * 40));
+        arBannerAt(c, tLerp(F.x, B[0], u), tLerp(F.y, 8, u) - Math.sin(u * Math.PI) * 40, tLerp(.5, 1, u * u), 0, B[0], B[1]); c.restore(); }
+      const f = st.f; if(f && SCENE.mons.includes(f) && f.task === st.w){ const h = headOf(f);
+        if(st.stage === 'strut'){ const x = Math.round(h.x + 7), y = Math.round(h.y - 6), s = 2 + (Math.sin(t * 14) > 0 ? 1 : 0); c.fillStyle = '#ff4646';
+          [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([p, q]) => { c.fillRect(x + p * s - (p < 0 ? 1 : 0), y + q - 1, 1, 2); c.fillRect(x + p - 1, y + q * s - (q < 0 ? 1 : 0), 2, 1); }); }
+        else if(st.stage === 'throw'){ c.fillStyle = 'rgba(150,200,255,.85)'; c.fillRect(Math.round(h.x - 8), Math.round(h.y - 2), 1, 3); } } }},
   // Ice (Snow): glides out onto the lake and breathes frost over it, so a ring of frost sweeps across the ice and
   // everyone near hops; then it skates figure-eights, leaving white trails
   skate: {id: 'skate', type: 'Ice',
@@ -10056,6 +10279,79 @@ const arOut = (S, t) => { const W = S.tobj && S.tobj.wisps; if(!W) return 0; con
 // the boards on stand i are mended: they slide back together in a puff of sawdust
 function arMend(S, i, t){ const T = S.tobj; if(!T.boardBreak || T.boardBreak[i] == null) return; delete T.boardBreak[i]; T.boardOrder = (T.boardOrder || []).filter(j => j !== i); T.boardFix = {...(T.boardFix || {}), [i]: t};
   const [x, y] = arenaGeo().boardStands[i]; for(let k = 0; k < 10; k++) addFx({col: k % 2 ? '#e8d8b8' : '#c8b088', x: x + rand(-10, 10), y: y - 12 + rand(-4, 4), vx: rand(-14, 14), vy: rand(-24, -6), g: 10, life: .7, size: 1}); }
+// ----- the Arena's newer type activities (Electric, Grass, Ice, Steel, Poison, Bug, Fairy, Dark): shared bits, in canvas px.
+// None of them goes into the ring (that's for the bouts): each picks the nearest open floor spot round it. Their state is
+// in the scene's tobj: current (Electric), cut and leaves (the bamboo), trophy (Ice), iron (Steel), smoke (Poison),
+// silk (Bug), cranes (Fairy), thief (Dark), and flash (extra camera flashes in the crowd: {until, rate})
+const AR_SPOTS = [[84, 118], [78, 134], [100, 86], [150, 86], [250, 86], [300, 86], [316, 118], [322, 134], [140, 166], [200, 166], [260, 166]];
+// a way round the ring to (x, y) for m (walks are straight lines, and the ring is only for the bouts): straight there, or
+// by the floor behind the ring (y 86) or in front of it (y 168), going round its left or right end. The legs after the
+// first, or null if there's no way
+function arRoute(S, m, x, y){ const mx = m.x * 1.5, my = m.y * 1.5, L = sp(76), Rt = sp(326);
+  const seg = (a, b) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3); for(let i = 1; i <= n; i++){ const k = i / n; if(!S.ok((a[0] + (b[0] - a[0]) * k) / 1.5, (a[1] + (b[1] - a[1]) * k) / 1.5, m)) return false; } return true; };
+  for(const via of [[], [[mx, 86]], [[mx, 168]], [[mx, 168], [L, 168], [L, 86]], [[mx, 168], [Rt, 168], [Rt, 86]], [[mx, 86], [L, 86], [L, 168]], [[mx, 86], [Rt, 86], [Rt, 168]]]){
+    const pts = [[mx, my], ...via, [x, y]]; if(pts.every((p, i) => !i || seg(pts[i - 1], p))) return [...via, [x, y]]; }
+  return null; }
+// send m to (x, y) along that way, for task st (its next legs kept in st.via)
+function arGoTo(S, m, x, y, st){ const r = arRoute(S, m, x, y); if(!r) return false; st.via = r.slice(1); return goPx(m, ...r[0], st); }
+// has m (on task st) got there? Sends it on its next leg when it reaches a corner
+function arThere(m, st){ if(!parkedAt(m)) return false; if(st.via && st.via.length){ goPx(m, ...st.via.shift(), st); return false; } return true; }
+// send m to the nearest open floor spot (no one standing there) it can walk to; keep(x, y) narrows the choice. Sets st.x, st.y
+function arSpot(S, m, st, keep = () => true){ const X = m.x * 1.5, Y = m.y * 1.5;
+  const pts = AR_SPOTS.map(([x, y]) => [sp(x), y]).filter(([x, y]) => x > -OX + 16 && x < SCENE_W + OX - 16 && keep(x, y) && S.ok(x / 1.5, y / 1.5, m)
+    && !SCENE.mons.some(q => q !== m && q.ready && Math.hypot(q.x * 1.5 - x, q.y * 1.5 - y) < 18)).sort((a, b) => Math.hypot(a[0] - X, a[1] - Y) - Math.hypot(b[0] - X, b[1] - Y));
+  for(const [x, y] of pts) if(arGoTo(S, m, x, y, st)){ st.x = x; st.y = y; return st; } return null; }
+// how a paper lantern sways (as the scene draws it): faster just after a drum beat
+const arLanSw = (S, t, b) => { const T = S.tobj || {}; return Math.sin(t * 1.2 + b) * .8 * (T.drumBeat && t - T.drumBeat < .5 ? 3 : 1); };
+// how bright the Electric type's current has made the lantern at x (0 to 1): it reaches each in turn along the beam
+const arLanK = (C, x, t) => tSm((t - C.at - 2.05 - Math.abs(x - C.x) / 100 * .3) / .12) * (1 - tSm((t - C.at - 6.4) / 1));
+// the bamboo groves (left of the ring, and one more on the far right of wide screens): a grove's stalks, [dx, dy, height]
+const AR_BAM = [[-8, 4, 60], [4, -4, 70], [14, 6, 54]];
+function arBamSeg(c, cx, cy, len, ang, a, cut0, cut1){ if(a <= 0 || len <= 0) return; c.save(); c.globalAlpha = Math.min(1, a); c.translate(cx, cy); c.rotate(ang);
+  const g = c.createLinearGradient(-2.4, 0, 2.4, 0); g.addColorStop(0, '#9ccc5a'); g.addColorStop(.5, '#74aa3e'); g.addColorStop(1, '#3e7226'); c.fillStyle = g; c.fillRect(-2.2, -len / 2, 4.4, len);
+  c.fillStyle = 'rgba(255,255,220,.35)'; c.fillRect(-1.4, -len / 2, .8, len); c.fillStyle = '#3a6a22'; for(let y = len / 2 - 9; y > -len / 2; y -= 9) c.fillRect(-2.6, Math.round(y), 5.2, 1);
+  c.fillStyle = '#e8f0b8'; if(cut0) c.fillRect(-2.2, len / 2 - .8, 4.4, .9); if(cut1) c.fillRect(-2.2, -len / 2, 4.4, .9); c.restore(); }
+function arTuft(c, x, y, t, a, i){ if(a <= 0) return; c.save(); c.globalAlpha = Math.min(1, a); [[-1, -.9], [1, -.6], [0, -1.3]].forEach(([d], k) => { const sw = Math.sin(t * 1.6 + i + k) * .15;
+  c.fillStyle = k % 2 ? '#5a9a34' : '#7cba46'; c.save(); c.translate(x, y); c.rotate(d * .9 + sw); c.beginPath(); c.ellipse(0, -5, 1.6, 6, 0, 0, 7); c.fill(); c.restore(); }); c.restore(); }
+// the groves as props, [y, draw] for each stalk. Once a Grass type cuts a grove (S.tobj.cut[i] = {at, side}) its stumps stand
+// and the pieces topple and lie (fading after 8 s); 10 s after the cut the stalks shoot up out of the ground again
+function arBamItems(S, t){ const out = [], C0 = (S.tobj || {}).cut || {};
+  arenaGeo().bamboo.forEach(([gx, gy], i) => { const C = C0[i];
+    AR_BAM.forEach(([dx, dy, h], j) => { const x = gx + dx, by = gy + dy, sw = Math.sin(t * 1.4 + i * 3 + j) * .015, e = C ? t - C.at - j * .05 : -1;
+      if(e < 0){ out.push([by, c => { arBamSeg(c, x, by - h / 2, h, sw, 1); arTuft(c, x, by - h, t, 1, j); }]); return; }
+      const g = tSm((e - 10) / 1.2), L = h * g, fade = 1 - tSm((e - 8) / 1.5), s = C.side * (j % 2 ? -1 : 1);
+      out.push([by, c => { if(L < h * .38) arBamSeg(c, x, by - h * .19, h * .38, 0, 1, false, true); if(L > 0){ arBamSeg(c, x, by - L / 2, L, sw * g, 1); arTuft(c, x, by - L, t, g, j); } }]);
+      if(fade > 0) [[.72, 1, 0, s], [.38, .72, .12, -s]].forEach(([u0, u1, dl, d], k) => { const len = h * (u1 - u0), f = Math.max(0, Math.min(1, (e - .1 - dl) / .7)), ang = d * Math.PI / 2 * f * f, ly = by + 3 + j * 2 + k * 3;
+        const cx = x + d * (len / 2 + 2 + k * 3) * f * f, cy = tLerp(by - h * (u0 + u1) / 2, ly - 1.5, f * f);
+        out.push([f >= 1 ? ly : by + .1, c => { arBamSeg(c, cx, cy, len, ang, fade, true, k === 1); if(!k) arTuft(c, cx + Math.sin(ang) * len / 2, cy - Math.cos(ang) * len / 2, t, fade * (1 - f * .3), j); }]); }); }); });
+  return out; }
+// the Steel type's sticks: when they're thrown (s after it braces), where stick i is (flying, bouncing off, lying), and how much of
+// stick i shows in the rack (gone from just before it's thrown until it's back)
+const AR_IRON = [1.6, 2.6, 3.6, 4.5];
+function arIronStick(I, i, t){ const th = I.at + AR_IRON[i], e = (t - th) / .35; if(e < 0) return null; const [h0, h1, L] = [I.h0, I.h1, I.land[i]];
+  if(e < 1) return {x: tLerp(h0[0], h1[0], e), y: tLerp(h0[1], h1[1], e), a: e * Math.PI * 3 + i, y0: I.gy + 1};
+  const u = Math.min(1, (t - th - .35) / .6); return {x: tLerp(h1[0], L[0], u), y: tLerp(h1[1], L[1], u) - Math.sin(u * Math.PI) * 18, a: u < 1 ? Math.PI * 3 + i + u * Math.PI * 2.2 : Math.PI * .5 + (hash2(i, 1) - .5) * .4, y0: u < 1 ? I.gy + 1 : L[1], lie: u >= 1}; }
+const arRackStick = (S, i, t) => { const I = S.tobj && S.tobj.iron; if(!I) return 1; return t < I.at + AR_IRON[i] - .25 ? 1 : I.back ? tSm((t - I.back - .4) / .5) : 0; };
+// a banner drawn somewhere else: its top middle at (x, y), scaled s, turned a (the Dark type's cape, and the banner it throws back up)
+const arBannerAt = (c, x, y, s, a, bx, col) => { c.save(); c.translate(x, y); c.rotate(a); c.scale(s, s); c.translate(-bx, -8); arBanner(c, bx, col); c.restore(); };
+// the Fairy type's paper cranes: eight panes from the high windows on screen (cols 0 and 3 of each, so not behind a lantern)
+function arPanes(){ const all = []; arBeams(-OX, SCENE_W + OX).forEach(b => { const x0 = sp(b * 100 + 22), w = sp(b * 100 + 78) - x0; if(x0 < -OX || x0 + w > SCENE_W + OX) return;
+  [[0, 0], [3, 1], [0, 1], [3, 0]].forEach(([col, row]) => all.push({x: x0 + col * w / 4, y: row ? 18.3 : 11, w: w / 4, h: 6.6})); });
+  const n = Math.min(8, all.length), out = []; for(let i = 0; i < n; i++) out.push({...all[Math.floor(i * all.length / n)], i}); return out; }
+// where crane p is (e s after the call): up out of its pane, folded, looping round the hall, and back home to flatten into its pane
+function arCrane(p, e){ const i = p.i, home = [p.x + p.w / 2, p.y + p.h / 2], L = -OX + 30, R = SCENE_W + OX - 30, ph = i * .8, T = e + 3;
+  const fly = [(L + R) / 2 + ((R - L) / 2 - 10) * Math.sin(.55 * T + ph), 56 + 26 * Math.sin(1.1 * T + ph * 1.7) + (i % 2) * 6];
+  const k = tSm((e - 1.8 - i * .08) / 1.2) * (1 - tSm((e - 7.0 - i * .06) / 1.0)), d = Math.cos(.55 * T + ph);
+  return {x: tLerp(home[0], fly[0], k), y: tLerp(home[1], fly[1], k), d: d >= 0 ? 1 : -1, k, fold: tSm((e - 1.65 - i * .08) / .35) * (1 - tSm((e - 8.05 - i * .06) / .3))}; }
+function arCranePx(c, x, y, d, f, col, s){ c.save(); c.translate(x, y); c.scale(d * s, s); c.fillStyle = col; c.beginPath(); c.moveTo(-6, -1); c.lineTo(0, 1); c.lineTo(6, -3); c.lineTo(4, 0); c.lineTo(0, 2.4); c.closePath(); c.fill();
+  c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.moveTo(0, 1); c.lineTo(-3, -5 * f); c.lineTo(2, 1); c.closePath(); c.fill(); c.fillStyle = col; c.beginPath(); c.moveTo(-1, 1); c.lineTo(1, -6 * f); c.lineTo(3, 1); c.closePath(); c.fill(); c.restore(); }
+// how far a spectator at (x, y) reaches up for a paper crane flying near (0 to 1); P: the cranes' places this frame
+const arReach = (P, x, y) => P.reduce((k, q) => { const d = Math.hypot(x - q.x, (y - q.y) * 1.5); return d < 16 ? Math.max(k, 1 - d / 16) : k; }, 0);
+// an ice trophy (plinth, stem, cup) standing at (x, y)
+function arTrophyPath(c, x, y){ c.beginPath(); c.rect(x - 9, y - 5, 18, 5); c.rect(x - 2, y - 15, 4, 10); c.moveTo(x - 6, y - 15); c.lineTo(x + 6, y - 15); c.lineTo(x + 4, y - 17); c.lineTo(x - 4, y - 17); c.closePath();
+  c.moveTo(x - 11, y - 31); c.lineTo(x + 11, y - 31); c.quadraticCurveTo(x + 10, y - 19, x + 2, y - 17); c.lineTo(x - 2, y - 17); c.quadraticCurveTo(x - 10, y - 19, x - 11, y - 31); c.closePath(); }
+// the Poison type's smoke: puffs round its middle [angle, distance, radius, delay, rise, colour]
+const AR_PUFF = Array.from({length: 22}, (_, i) => [hash2(i, 1) * 6.283, 4 + hash2(i, 2) * 26, 8 + hash2(i, 3) * 8, hash2(i, 4) * .3, .5 + hash2(i, 5), ['150,70,190', '118,56,156', '186,120,220', '96,48,130'][i % 4]]);
 // where the scene's will-o'-wisp i should be while a Bug type's web hangs between two lantern posts: {x, y, k} (k, 0 to 1:
 // how far it has turned into a light green flame on the web), or null. They fly to post A, then run back and forth along
 // the web's middle row, each a little behind the one before, until the gust comes
@@ -10136,7 +10432,7 @@ function addTypeActs(S, types, scene = []){
  ['beach', ['doodle', 'sculpt', 'bcPart', 'bcWave', 'bcCastle', 'bcNuts', 'bcPool', 'bcDetect', 'bcSun', 'bcGlass', 'bcPrank']],
  ['sunset', ['hlGust', 'kite', 'fenceSpark', 'halo', 'burrow', 'holdSun', 'shadows']],
  ['night', ['cpWood', 'swarm', 'cpBreath', 'cpStory', 'cpDouse', 'cpBloom', 'cpFrost', 'cpChop', 'cpStomp', 'cpSpiral', 'cpLights', 'cpLanterns'], ['cpStar']],
- ['rain', ['pdJump', 'lightning', 'freeze', 'mud', 'umbrella', 'pdWarm', 'pdGust', 'pdFlies', 'pdVenom', 'pdDome', 'pdStones', 'pdRod', 'pdMirror', 'pdDark', 'pdPunch']], ['arena', ['boards', 'drum', 'braziers', 'arDragon', 'arWisps', 'lift']],
+ ['rain', ['pdJump', 'lightning', 'freeze', 'mud', 'umbrella', 'pdWarm', 'pdGust', 'pdFlies', 'pdVenom', 'pdDome', 'pdStones', 'pdRod', 'pdMirror', 'pdDark', 'pdPunch']], ['arena', ['boards', 'drum', 'braziers', 'arDragon', 'arWisps', 'lift', 'arCurrent', 'arBamboo', 'arTrophy', 'arIron', 'arSmoke', 'arSilk', 'arCranes', 'arThief']],
  ['volcano', ['vcFlame', 'vcDuel', 'stomp', 'cool', 'vcPillar', 'vcForge', 'vcStorm', 'vcCatch', 'vcPunch', 'vcWisps', 'vcFumes', 'vcFrost', 'vcSprout']], ['snow', ['snRoll', 'skate', 'melt', 'snPull', 'snSparkle', 'snShake', 'snHaunt', 'snPart', 'snRoar', 'snFumes', 'snCrack']]]
   .forEach(([k, ids, sc = []]) => addTypeActs(SCENERY[k], ids.map(id => TACT[id]), sc.map(id => TACT[id])));
 // graveyard keeps its planScene activities (phase, snuff) and adds type activities alongside them

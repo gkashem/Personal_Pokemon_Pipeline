@@ -491,7 +491,7 @@ it shows a random team in a random scene; changing one keeps the other.
 | Cave | A crystal cave that fades slowly between cool blue and a mossy mint-mushroom cave, with glowing cracks in the roof, a few stalactites, clumps of glowing mushrooms and a dripping pool |
 | Volcano | A night eruption: lava bombs from the crater and three vents, two lava pools and clusters of basalt columns. Every 12 to 18 seconds the cone erupts: the scene shakes, lava bombs arc down and land glowing, lava runs down the cone and everyone hops |
 | Pond | A woodland pond in a thunderstorm: dark clouds, heavy slanted rain and lightning flickering in the clouds, a wooden shelter whose gutter pours rainwater, two lit lamp posts, and puddles and rain rings (no mushrooms) |
-| Arena | An evening dojo: dusk through high paper windows, a raised tatami ring, a crowd in silhouette on two balconies, camera flashes, paper lanterns, banners, braziers, a big drum, a weapon rack and wooden board stands |
+| Arena | An evening dojo: dusk through high paper windows, a raised tatami ring, a crowd in silhouette on two balconies, camera flashes, paper lanterns, banners, braziers, a big drum, a weapon rack, wooden board stands and a bamboo grove |
 | Graveyard | A churchyard on a foggy full-moon night: a dirt path winds in through the gate past a weeping willow, an old well and two bare trees, between gravestones and lanterns; a ruined chapel stands on the hill behind, fog rolls between the stones and two will-o'-wisps wander |
 | Peak | A stormy old battlefield on a summit above a sea of clouds: broken columns round a deep pit (its far wall drops in rock ledges and cracks into a black void, with mist part way down, faint blue sparks rising, a dim glow pulsing far below and pebbles now and then falling off the rim), an island dais on a causeway, a dragon pillar and two blue flames in iron braziers, more blue fires (braziers by both stairways, torches on four columns, two stone fire pits and a beacon on each spire), under four carved rock spires (a ruined watchtower, a stairway, a dragon head and claw marks), with a half-buried dragon skull, spears, shields, a war standard, mist and wind |
 | Swamp | One big island in a murky olive bog under a dark sky: cypress trees with hanging moss in the channels, a hut on stilts with a canoe tied to a post, lanterns, crates and a barrel, two fallen logs, and drifting mist |
@@ -818,6 +818,25 @@ it shows a random team in a random scene; changing one keeps the other.
     glows pink: the rack's own four sticks rise out of it, float over and
     circle round it, then drift back and settle into their places (the rack
     stands empty while they're away).
+    Only the bouts use the ring: every other Arena activity happens on the
+    nearest free floor spot beside it. An Electric type sends a bolt up to
+    the nearest lantern; the current runs along the roof beam, every lantern
+    flares and the windows flicker, then they pop in a white flash and drip
+    sparks. A Grass type cuts the bamboo grove by the weapon rack (or the
+    second grove on the far right of wide screens) with razor leaves; the
+    stalks topple, the stumps stay for 10 seconds, then the stalks shoot up
+    again. An Ice type builds an ice trophy beside itself with frost; it
+    glints, stands for 4 seconds, then melts. A Steel type waits until a
+    friend is free: the friend stands at the weapon rack and throws the four
+    sticks at it, each clangs off in sparks, then it poses and the sticks go
+    back. A Poison type vanishes in a smoke bomb (nearby friends cough) and
+    appears with a pose on the far side of the hall, while they look round.
+    A Bug type climbs a silk thread up to the roof beam, hangs and spins
+    while the cameras flash, then drops with a thump. A Fairy type turns
+    eight window panes into paper cranes that loop round the hall (the crowd
+    reaches for them) before flying back into their frames. A Dark type leaps
+    up, cuts down the nearest banner and struts off behind the ring wearing
+    it as a cape (a free friend chases it), then flings it back onto its hook.
 - **The newer scenes** (Graveyard, Peak, Swamp, Shrine, Quarry) are
   drawn in canvas pixels on a 400 × 180 plan. Their art and activities are in
   the `newer scenes` blocks of the template's script (`ART`, `ACT`, `planScene`).
@@ -872,8 +891,8 @@ it shows a random team in a random scene; changing one keeps the other.
   third wisp) on the widest.
 - **Arena:** on wide screens the ring widens, and the windows, lanterns and
   crowd fill the width; the braziers, drum, weapon rack, sliding doors,
-  banners and board stands spread out, with two more banners and two more
-  board stands on the widest.
+  banners and board stands spread out, with two more banners, two more
+  board stands and a second bamboo grove on the widest.
 - **Cave:** the cave holds each of its two shades (cool blue, then a mossy
   mint-mushroom cave) for 3 seconds and fades between them over 1.5 seconds;
   each shade has its own still plan (`caveBlue`, `caveMint`) and the
