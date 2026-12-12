@@ -945,9 +945,12 @@ it shows a random team in a random scene; changing one keeps the other.
   crystals, mushroom clumps, stalactites and roof cracks spread out and the
   pool widens; the widest get one more crystal, crack and mushroom clump.
 - **Pit** (called Peak before; its key is still `peak`): a Dragon type always climbs the bridge onto the island dais and roars.
-  Shockwaves ring out, pebbles fall, the clouds below are pushed back,
+  The ground shakes hard twice and the others hop twice, six shockwaves ring
+  out, the sky darkens and violet lightning forks across it, violet-blue
+  dragon energy blasts up out of the pit in a spiralling column with sparks
+  thrown over the summit, pebbles fall, the clouds below are pushed back,
   every blue fire (braziers, column torches, fire pits and spire beacons)
-  bursts up to three times its height, the
+  bursts up to four times its height and burns violet for a few seconds, the
   runes on the dais and the carved dragon's eye flare, a glow rises out of the
   pit with a rush of blue sparks, and stones fall in.
   The type activities take turns (one at a time). Most of them (all but the
@@ -962,14 +965,17 @@ it shows a random team in a random scene; changing one keeps the other.
   stays a few seconds and flies off again. For the Bug fireflies, a Bug type crosses half the time by
   weaving a strand of web from the nearest rim to the dais. It crosses back
   the same way afterwards, and the web drops into the pit. Every effect that
-  comes up out of the pit rises all round the dais, never in front of it:
-  the dais, the causeway, the dragon pillar and anyone on them stay in view.
+  comes up out of the pit rises from the bottom of it all round the dais and
+  passes in front of the dais, the dragon pillar and anyone on them, but stays
+  inside the pit: the front rim cuts it off, and anyone standing on the front
+  rim stays in front of it.
   A Normal type roars an echo boom into the pit: five rings of sound burst up
   out of it one after another, widening as they climb, dust blows off the rim
   with each one and every flame flares up a warm cream. A Fighting type
   charges a focus blast: it punches the ground, streams of orange fighting
-  energy rise from the bottom of the pit all round the dais and merge high
-  above it into a great orb that crackles and pulses while every flame leans
+  energy rise from the bottom of the pit all round the dais and merge
+  above the middle (over the heads of anyone on the dais, in front of the
+  dragon pillar) into a great orb that crackles and pulses while every flame leans
   in towards it; then the orb bursts with a shockwave across the summit (the
   ground shakes, the others hop) and the flames are thrown outward and flare
   up orange-red. A Flying type spins up a twister: a tornado rises out of the
@@ -991,11 +997,7 @@ it shows a random team in a random scene; changing one keeps the other.
   nearest spears and shields lift, fly to it and land upright in a ring
   with a clang. They stay there until another Steel type moves
   them again (or the scene changes), and after 30 seconds clatter back to
-  where they lay. A Fire type calls a fire spin: a whirling tornado of
-  flame (tongues of fire wheeling round and up a burning funnel, embers
-  falling off it) spirals up out of the pit round the dais, every flame is
-  pulled in towards it and burns orange, then it spins itself out. Another
-  Fire type activity: it breathes into a brazier and its blue fire burns
+  where they lay. A Fire type breathes into a brazier and its blue fire burns
   orange; a spark leaps over the dragon pillar (or across the stairway) to
   light its partner, and about six seconds later both flicker back to blue.
   An Electric type makes a thunder geyser: the pit fills with crackling
@@ -1008,9 +1010,12 @@ it shows a random team in a random scene; changing one keeps the other.
   green-teal light ripple up out of the pit round the dais and climb high
   into the night sky, glittering with frost motes, and every flame burns
   aurora green and stretches up towards them. A Rock type stamps on
-  the far rim and jagged stones burst up round the back of the pit, then
-  crack and crumble into the dark (the stones are the Pit's own grey-violet
-  rock). Another Rock type activity: from the front rim beside the causeway
+  the far rim and a row of jagged stones bursts up round the back of the pit
+  (the ground shakes), throwing rocks that rain down over the summit and into
+  the pit. As they crack and crumble into the dark it stamps again: a second,
+  taller and wider wave bursts up between them, with a harder shake (the
+  others hop) and more rocks raining down, then crumbles in turn (the stones
+  are the Pit's own grey-violet rock). Another Rock type activity: from the front rim beside the causeway
   it stamps and a path of five stone pillars rises out of the pit one by one;
   only the Rock type hops across them to the back rim (or the other way) and
   is free to wander off at once, while the stones sink back into the dark
