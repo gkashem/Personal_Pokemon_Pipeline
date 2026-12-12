@@ -487,7 +487,7 @@ it shows a random team in a random scene; changing one keeps the other.
 | Beach | Rolling waves, a palm tree with coconuts, towel, bucket, shells and starfish, plus a beach ball |
 | Hills | A big sun behind layered hills, a windmill, a fence line, birds flying home and swaying grass |
 | Camp | A deep hollow in tall, dark pine woods at night: a small moon high on the left, two rows of pines with moonlit edges, a thin mist drifting over the grass, fireflies, a pine standing in the clearing (more on wide screens), giant pines framing both sides, and a campfire that never goes out, with its stone ring and woodpile |
-| Snow | A frozen lake at night under teal curtains of northern lights: dark mountains run down to the snowfield, the big lake in the bottom left mirrors the lights, stars twinkle, frosted pines (snow on their tips) drop clumps of snow, a dark brown rail fence runs along the back right, a snowman in a red scarf and black hat stands on the right bank, and snow falls over it all, plus the little snowmen the Pokémon build |
+| Snow | A frozen lake at night under smooth, softly blended teal curtains of northern lights: dark mountains run down to the snowfield, the big lake in the bottom left mirrors the lights, stars twinkle, frosted pines (snow on their tips) drop clumps of snow, a dark brown rail fence runs along the back right, a snowman in a red scarf and black hat stands on the right bank, and snow falls over it all, plus the little snowmen the Pokémon build |
 | Cave | A crystal cave that fades slowly between cool blue and a mossy mint-mushroom cave, with glowing cracks in the roof, a few stalactites, clumps of glowing mushrooms and a dripping pool |
 | Volcano | A night eruption: lava bombs from the crater and three vents, two lava pools and clusters of basalt columns. Every 12 to 18 seconds the cone erupts: the scene shakes, lava bombs arc down and land glowing, lava runs down the cone and everyone hops |
 | Pond | A woodland pond in a thunderstorm: dark clouds, heavy slanted rain and lightning flickering in the clouds, a wooden shelter whose gutter pours rainwater, two lit lamp posts, and puddles and rain rings (no mushrooms) |
@@ -528,7 +528,8 @@ it shows a random team in a random scene; changing one keeps the other.
 - **Volcano type activities:** a Ground type stomps three times, sending shock
   rings across the ground and cracking it a little more at each stomp (thin
   cracks that glow, cool and fade after a few seconds), then every vent blasts lava into the air and
-  everyone hops. A Water type calls a small rain cloud over the edge of a
+  everyone hops. A Water type calls a small rain cloud (soft and dark, like
+  the Peak's storm cloud) over the edge of a
   lava pool and a short shower pours onto it: it hisses into
   steam and a crust of black rock forms, which slowly heats up and melts away
   over about 20 seconds. A Rock type stomps: a glowing crack runs out and a
@@ -686,7 +687,7 @@ it shows a random team in a random scene; changing one keeps the other.
     flash and the fire flares orange again. The others carry on as normal. A
     Every 18 to 26 seconds (a scene activity, anyone can see it) a shooting
     star falls over the trees; everyone turns to watch, then they all hop one
-    after another, each with a sparkle. A Water type calls a small rain cloud over the campfire and a short shower pours into it: it hisses and dips low,
+    after another, each with a sparkle. A Water type calls a small rain cloud (soft and dark, like the Peak's) over the campfire and a short shower pours into it: it hisses and dips low,
     steam rolls out into the mist and the fire builds back up. A Grass type
     touches the clearing pine: glowing moss creeps up it, pinecones swell and
     drop and the fireflies circle it, then it all fades. An Ice type breathes
@@ -757,11 +758,15 @@ it shows a random team in a random scene; changing one keeps the other.
     northern lights: they brighten, turn pink and violet (in the lake too) and
     swirl down towards it. A Fairy type twirls and the snow falling round it
     turns to pastel sparkles. A Fighting type kicks a pine; it shakes hard and
-    a clump of snow drops on the friend on its other side, who spins to shake
-    it off. A Ghost type drifts into the snowman in the red scarf, whose eyes
+    a clump of snow drops off it into a pile at its foot, beside the friend
+    standing on its other side, who jumps. The pile stays for 5 seconds, then
+    melts away. A Ghost type drifts into the snowman in the red scarf, whose eyes
     glow purple while it wobbles and looks about, then slips back out. A Dark
-    type hides behind a pine with only its red eyes showing, then leaps out
-    beside the nearest Pokémon in a burst of snow. A Dragon type roars: the
+    type walks to the lakeshore and parts the northern lights: rings of shadow
+    roll up from it into the sky and push the curtains apart (they bunch up
+    bright at the edges). Behind them hangs a big red moon, mirrored in the
+    lake, and the snow takes a red tinge; up to two Pokémon nearby stop and
+    stare at it. Then the curtains close and the moon is gone. A Dragon type roars: the
     view shakes and a blizzard blows for a few seconds (slanting, streaking
     snow, white gusts); the others carry on as normal. A Poison type
     breathes a purple mist that freezes into floating violet crystals, which
@@ -896,8 +901,9 @@ it shows a random team in a random scene; changing one keeps the other.
   calls up a wind that blows straight up out of the bottom of the pit:
   streaks of air rush up, dust and grit lift out of it (pebbles fall back),
   and it spreads into soft puffs at the top. Every blue flame on the summit
-  leans in toward the wind and the sea of clouds below is drawn in, then
-  it dies away. An Electric type calls
+  is blown upward with the wind (it stretches tall and thin, tongues of
+  flame break off its tip and rise, and its sparks fly higher) and the sea
+  of clouds below is drawn in, then it dies away. An Electric type calls
   the storm: the sky darkens, lightning strikes each spire beacon and then
   the orb on the dragon pillar, the last flash lights the pit far deeper
   than usual and the ground shakes. An Ice type breathes an
@@ -920,7 +926,7 @@ it shows a random team in a random scene; changing one keeps the other.
   tongues, the light dims a little, then it sinks back into the pit. A
   Grass type calls lots of thin vines (leaves, no flowers) from the bottom
   of the pit up the walls and over the rim; they sway, then sink back. A
-  Fairy type twirls at the rim: a thick stream of whitish-pink dust rises
+  Fairy type twirls at the rim: a very thick stream of whitish-pink dust rises
   from the bottom of the pit and out of it, and every blue flame on the
   summit turns the same pinkish white, then fades back to blue. A Water
   type calls the rain: a dark cloud gathers over the pit and rain pours
@@ -933,16 +939,17 @@ it shows a random team in a random scene; changing one keeps the other.
   light again. A Bug type
   weaves a web path across the pit beside the causeway from whichever rim it
   stands on, walks over it to the other rim and is free to wander off at once
-  (like every crosser), while the web drops into the pit behind it. Another Bug type activity: many glowing fireflies fly
-  up from the bottom of the pit round it, then fade. A
+  (like every crosser), while the web drops into the pit behind it. Another Bug type activity: a huge swarm of glowing
+  green fireflies wells up from the floor of the pit, filling it with green light, and rises out of it; meanwhile every
+  blue flame on the summit turns the same glowing green, then they fade back to blue. A
   Psychic type stands at the near rim
   with glowing eyes while bright rings of pink light sink down the pit wall,
   a pink glow fills the pit and pink motes rise out of it. A
   Fire type breathes into a brazier and its blue fire burns orange; a spark
   leaps over the dragon pillar (or across the stairway) to light its
   partner, and about six seconds later both flicker back to blue.
-- **Swamp:** Water types swim in the channels and Ghost types hover over
-  them. A Water type swims a stretch of the loop round the island: rings
+- **Swamp:** Water and Poison types swim in the channels and Ghost types
+  hover over them. A Water type swims a stretch of the loop round the island: rings
   spread behind it, the lily pads bob and the canoe rocks as it passes. A
   Ghost type drifts out over the water and calls up marsh lights: the water
   glows under them, the mist swirls in, the lanterns flicker green, the
@@ -950,7 +957,8 @@ it shows a random team in a random scene; changing one keeps the other.
   scatter and fade. A Poison type oozes a pool of purple sludge onto the
   bank (no pot). It bubbles, big purple bubbles swell and pop on it, its
   fumes gather into a green haze that drifts off over the water, nearby
-  reeds wilt, and it seeps away after 22 seconds, three at most. Everyone
+  reeds wilt, and it seeps away after 22 seconds, three at most. It never
+  does this while it is swimming. Everyone
   walks round it. The activities take turns (one at a time), and none of
   them affects another Pokémon; one on the far or front bank crosses to the
   island over a fallen log first.
@@ -1008,7 +1016,7 @@ it shows a random team in a random scene; changing one keeps the other.
   - **Fire:** lights the brazier by the timber stack. Sparks swirl up into
     the storm and the ground round it glows orange, then the fire burns
     down to embers. Nobody else joins in.
-  - **Water:** calls a small rain cloud over the spoil heap and a short
+  - **Water:** calls a small rain cloud (soft and dark, like the Peak's) over the spoil heap and a short
     shower pours down onto it. The dust round the heap settles, the
     grit thins out, and the heap and the ground go dark and wet, then dry
     out.

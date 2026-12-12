@@ -4384,12 +4384,19 @@ function snFence(c, x0, x1){ const n = Math.max(1, Math.round((x1 - x0) / 16)), 
     ptEll(c, x, y - h, 2, 1, '#eef4fc'); ptEll(c, x + 1, y, 3, .9, 'rgba(20,30,60,.35)'); }); }
 // northern lights hung in tall folded curtains (teal, blue and green), across the whole width; a is their strength.
 // k (0 to 1) turns them pink and violet and brighter, while a Psychic type pulls them down
-function snAurora(c, t, a, k = 0){ const x0 = -OX, x1 = 400 + OX, cols = [[80, 255, 190], [60, 210, 255], [150, 255, 160]].map((c0, i) => c0.map((v, j) => Math.round(v + ([[255, 110, 200], [190, 120, 255], [255, 150, 230]][i][j] - v) * k)).join(','));
-  a *= 1 + .6 * k; c.save(); c.globalCompositeOperation = 'lighter';
-  for(let b = 0; b < 3; b++) for(let x = x0 - 4; x < x1 + 4; x += 4){
+// The curtains are drawn one column per 4 px into a small canvas, then stretched across with smoothing on, so the
+// folds blend into each other instead of showing as hard 4 px strips. o: optional hooks for the Dark type's parted
+// lights: o.src(X) says which part of the curtains shows at X (null: none, it's the gap), o.boost(X) scales its strength
+const SN_AUR = document.createElement('canvas'), SN_AURC = SN_AUR.getContext('2d');
+function snAurora(c, t, a, k = 0, o = null){ const x0 = -OX - 8, x1 = 400 + OX + 8, n = Math.ceil((x1 - x0) / 4) + 1, HH = 112, cols = [[80, 255, 190], [60, 210, 255], [150, 255, 160]].map((c0, i) => c0.map((v, j) => Math.round(v + ([[255, 110, 200], [190, 120, 255], [255, 150, 230]][i][j] - v) * k)).join(','));
+  a *= 1 + .6 * k; if(SN_AUR.width !== n || SN_AUR.height !== HH){ SN_AUR.width = n; SN_AUR.height = HH; } const q = SN_AURC; q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, n, HH); q.globalCompositeOperation = 'lighter';
+  for(let b = 0; b < 3; b++) for(let i = 0; i < n; i++){ const X = x0 + i * 4, x = o && o.src ? o.src(X) : X; if(x === null) continue;
     const base = 4 + b * 7 + Math.sin(x * .01 + t * .2 + b * 2) * 8, h = 52 + 18 * Math.sin(x * .017 + t * .25 + b),
-      v = (.35 + .65 * Math.max(0, Math.sin(x * .16 + Math.sin(x * .03 + t * .5) * 3 + b))) * (.55 + .45 * Math.sin(x * .013 - t * .2 + b)), g = c.createLinearGradient(0, base, 0, base + h);
-    g.addColorStop(0, `rgba(${cols[b]},0)`); g.addColorStop(.88, `rgba(${cols[b]},${(a * v * .45).toFixed(3)})`); g.addColorStop(1, `rgba(${cols[b]},0)`); c.fillStyle = g; c.fillRect(x, base, 4, h); }
+      v = (.35 + .65 * Math.max(0, Math.sin(x * .16 + Math.sin(x * .03 + t * .5) * 3 + b))) * (.55 + .45 * Math.sin(x * .013 - t * .2 + b)), al = a * v * .45 * (o && o.boost ? o.boost(X) : 1);
+    if(al <= .003) continue; const g = q.createLinearGradient(0, base, 0, base + h);
+    g.addColorStop(0, `rgba(${cols[b]},0)`); g.addColorStop(.88, `rgba(${cols[b]},${Math.min(1, al).toFixed(3)})`); g.addColorStop(1, `rgba(${cols[b]},0)`); q.fillStyle = g; q.fillRect(i, base, 1, h); }
+  c.save(); c.globalCompositeOperation = 'lighter'; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+  c.drawImage(SN_AUR, .5, 0, n - 1, HH, x0 + 2, 0, (n - 1) * 4, HH);
   c.restore(); }
 // the still scenery, drawn from XL to XR: the night sky, the mountains down to the shore, the snowfield and the lake
 function snowPlan(c, XL, XR){ const W = XR - XL, h = cvHash, G = snowGeo();
@@ -4407,12 +4414,31 @@ function snowPlan(c, XL, XR){ const W = XR - XL, h = cvHash, G = snowGeo();
   const ig = c.createLinearGradient(0, cy - ry, 0, cy + ry); ig.addColorStop(0, '#12304c'); ig.addColorStop(1, '#284e76'); c.fillStyle = ig; c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, 7); c.fill();
   ptRingE(c, cx, cy, rx, ry, 'rgba(200,235,255,.6)', 1.2);
   for(let i = 0; i < 10; i++){ c.fillStyle = 'rgba(200,235,255,.25)'; c.fillRect(cx - rx * .75 + h(i, 9) * rx * 1.5, cy - ry * .6 + h(i, 8) * ry * 1.2, 10 + h(i, 7) * 22, .8); } }
-// the moving sky: twinkling stars and the lights, and the lights mirrored in the lake
-function snowAnim(c, t, k = 0){ const w = 400 + 2 * OX, G = snowGeo();
-  for(let i = 0, n = Math.round(60 * w / 400); i < n; i++){ const a = .4 + .4 * Math.sin(t * (1 + cvHash(i, 3) * 2) + i * 3); c.fillStyle = `rgba(235,240,255,${a.toFixed(2)})`; const s = cvHash(i, 7) < .12 ? 1.4 : .8; c.fillRect(-OX + cvHash(i, 4) * w, cvHash(i, 5) * 90, s, s); }
-  snAurora(c, t, 1, k);
-  const [cx, cy, rx, ry] = G.lake; c.save(); c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, 7); c.clip(); c.translate(0, 178); c.scale(1, -.84); snAurora(c, t, .5, k); c.restore();
-  ptSoft(c, cx, cy, rx, ry * .8, '90,255,190', .06 + .03 * Math.sin(t * .6)); }
+// the Dark type's parted lights: g = the half-width of the gap in the curtains (over gx), moon = how strongly the red
+// moon behind them shows (0 to 1); null when it isn't happening
+const SN_MOON_Y = 38;
+const snPartK = (S, t) => { const P = S.tobj && S.tobj.part; if(!P) return null; const a = t - P.at; if(a < 0 || a > 8.6) return null; const gm = 92 * Math.min(K, 1.4);
+  return {a, gx: P.gx, gm, g: gm * tSm((a - .6) / 2.2) * (1 - tSm((a - 6) / 1.5)), moon: tSm((a - 1.6) / 1.6) * (1 - tSm((a - 6) / 1.2))}; };
+// which part of the curtains shows at X while they are pushed apart (null: the gap), and how bright it is there (they
+// bunch up bright at the edges and fade in softly from the gap)
+function snPartHooks(Q){ if(!Q || Q.g < .5) return null; const {gx, g} = Q;
+  return {src: X => { const D = Math.abs(X - gx); if(D <= g) return null; let u = Math.max(0, D - g); for(let i = 0; i < 4; i++){ const e = g * Math.exp(-u / 170); u -= (u + e - D) / (1 - e / 170); } return gx + Math.sign(X - gx) * Math.max(0, u); },
+    boost: X => { const D = Math.abs(X - gx); return (1 + 1.3 * (g / Q.gm) * Math.exp(-(((D - g - 26) / 24) ** 2))) * tSm((D - g + 2) / 36); }}; }
+// the red moon in the gap, with a dark red glow round it (mir: its reflection in the lake, with streaks across it)
+function snMoon(c, t, Q, mir){ const k = Q.moon; if(k <= 0) return; const x = Q.gx, y = SN_MOON_Y, r = 15;
+  ptSoft(c, x, y + 4, 110, 60, '130,10,36', .55 * k); c.save(); c.globalCompositeOperation = 'lighter'; ptSoft(c, x, y, 30, 30, '255,60,50', .35 * k); c.restore();
+  const g = c.createRadialGradient(x - 4, y - 4, 2, x, y, r); g.addColorStop(0, `rgba(255,150,110,${k.toFixed(3)})`); g.addColorStop(.7, `rgba(220,50,40,${k.toFixed(3)})`); g.addColorStop(1, `rgba(150,20,30,${k.toFixed(3)})`);
+  c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+  [[-5, -3, 3], [4, 3, 2.4], [-2, 6, 1.6], [6, -5, 1.4]].forEach(([dx, dy, s]) => { c.fillStyle = `rgba(140,20,30,${(.45 * k).toFixed(3)})`; c.beginPath(); c.arc(x + dx, y + dy, s, 0, 7); c.fill(); });
+  if(mir) for(let i = 0; i < 4; i++){ c.fillStyle = `rgba(255,120,100,${(.35 * k).toFixed(3)})`; c.fillRect(x - 12 + Math.sin(t * 2 + i) * 4, y - 8 + i * 5, 24, .8); } }
+// the moving sky: twinkling stars and the lights, and the lights mirrored in the lake; Q: the Dark type's parted
+// lights (snPartK), if any
+function snowAnim(c, t, k = 0, Q = null){ const w = 400 + 2 * OX, G = snowGeo(), mk = Q ? Q.moon : 0, o = snPartHooks(Q);
+  if(mk > 0) snMoon(c, t, Q, false);
+  for(let i = 0, n = Math.round(60 * w / 400); i < n; i++){ const a = (.4 + .4 * Math.sin(t * (1 + cvHash(i, 3) * 2) + i * 3)) * (1 - .6 * mk); c.fillStyle = `rgba(235,240,255,${a.toFixed(2)})`; const s = cvHash(i, 7) < .12 ? 1.4 : .8; c.fillRect(-OX + cvHash(i, 4) * w, cvHash(i, 5) * 90, s, s); }
+  snAurora(c, t, 1, k, o);
+  const [cx, cy, rx, ry] = G.lake; c.save(); c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, 7); c.clip(); c.translate(0, 178); c.scale(1, -.84); if(mk > 0) snMoon(c, t, Q, true); snAurora(c, t, .5, k, o); c.restore();
+  ptSoft(c, cx, cy, rx, ry * .8, '90,255,190', (.06 + .03 * Math.sin(t * .6)) * (1 - .5 * mk)); }
 // a frosted pine: snow on its tip only (x, y = its foot); shake rocks it after it drops a clump
 function snPine(c, x, y, s, shake){ ptSoft(c, x + 2, y, 14 * s, 3 * s, '20,30,60', .35); c.fillStyle = '#4a3424'; c.fillRect(x - 1.4 * s, y - 7 * s, 2.8 * s, 7 * s);
   let tip; for(let k = 0; k < 4; k++){ const w = (26 - 5 * k) * s, hh = 15 * s, ty = y - 5 * s - k * 9 * s, bx = x + shake * k * .5, tx = x + shake * (k + 1) * .5, g = c.createLinearGradient(bx - w / 2, 0, bx + w / 2, 0);
@@ -4995,12 +5021,16 @@ const ART = (() => {
     // faint blue sparks drift up out of the dark (a rush of them after a roar)
     for(let i = 0, n = Math.round(16 * K + 30 * s); i < n; i++){ const p = (t * (.07 + hash(i, 71) * .06 + s * .2) + hash(71, i)) % 1, x = 200 + (hash(i, 72) - .5) * v.rx * 1.6 + Math.sin(t * 1.5 + i) * 4, y = v.y - p * 96;
       R6(c, x, y, 1, 1, `rgba(150,175,255,${(Math.sin(p * Math.PI) * .75).toFixed(2)})`); } }
-  // Bug: glowing fireflies swarm up from the bottom of the pit, blinking, and fade as they rise out of it (v: the pit's void)
-  function pkFlies(c, t, Z, v){ const F = pkFx(Z).flies; if(!F) return; const a = t - F.at; if(a < 0 || a > 9) return;
-    for(let i = 0, n = Math.round(46 * K); i < n; i++){ const e = a - .5 - hash(i, 81) * 4, life = 2.4 + hash(i, 82) * 1.6; if(e < 0 || e > life) continue;
-      const p = e / life, x = 200 + (hash(i, 83) - .5) * v.rx * 1.7 + Math.sin(t * 2.2 + i * 1.7) * (3 + 6 * p), y = v.y + 6 - p * (100 + hash(i, 84) * 50) + Math.sin(t * 3 + i) * 1.5;
-      const al = Math.min(1, e / .5) * Math.pow(1 - p, .8) * (.45 + .55 * Math.max(0, Math.sin(t * 5 + i * 2.3))), col = i % 3 ? '200,255,110' : '255,240,120';
-      glow(c, x, y, 6, col, .7 * al); R6(c, x, y, 1, 1, `rgba(240,255,190,${al.toFixed(2)})`); } }
+  // Bug: a great swarm of glowing fireflies wells up from the floor of the pit, blinking, and fades as it rises out of it
+  // (the summit's flames turn the same green meanwhile: see pkPinkK)
+  function pkFlies(c, t, Z, v){ const F = pkFx(Z).flies; if(!F) return; const a = t - F.at; if(a < 0 || a > 9.5) return; const RX = 96 * K, k = pkE((a - .3) / .8) * (1 - pkE((a - 7.4) / 1.6));
+    // a green glow fills the pit while they rise
+    glow(c, 200, 146, RX * .9, '110,255,70', .4 * k);
+    for(let i = 0, n = Math.round(460 * K); i < n; i++){ const e = a - .3 - hash(i, 81) * 6, life = 2 + hash(i, 82) * 1.8; if(e < 0 || e > life) continue;
+      const u = (hash(i, 83) - .5) * 1.7, low = 136 + 17 * Math.sqrt(Math.max(0, 1 - (u * .92) ** 2)), p = e / life,
+        x = 200 + u * RX * .92 + Math.sin(t * 2.2 + i * 1.7) * (2 + 7 * p), y = low - 2 - hash(84, i) * 6 - p * (90 + hash(i, 84) * 60) + Math.sin(t * 3 + i) * 1.5;
+      const al = Math.min(1, e / .4) * Math.pow(1 - p, .7) * (.6 + .4 * Math.max(0, Math.sin(t * 5 + i * 2.3))), col = i % 4 ? '120,255,70' : '200,255,110', sz = i % 3 ? 2 : 1;
+      if(al < .02) continue; if(i % 4 === 0) glow(c, x, y, 7, '120,255,80', .7 * al); R6(c, x, y, sz, sz, `rgba(${col},${Math.min(1, 1.2 * al).toFixed(2)})`); if(sz > 1 && i % 2) R6(c, x, y, 1, 1, `rgba(230,255,200,${al.toFixed(2)})`); } }
   function pvDaisSmooth(c){ c.fillStyle = 'rgba(0,0,0,.22)'; disc(c, 202, 141, 22, 5); const T = ['#a8a0c4', '#9a90b4', '#8a80a4', '#7a7094', '#6a6086'], SD = ['#5e5474', '#4a4262', '#3a3450'];
     for(let y = 132; y <= 145; y++) for(let x = 178; x <= 222; x++){ const kt = ((x - 200) / 19) ** 2 + ((y - 137.5) / 4) ** 2, ks = ((x - 200) / 20) ** 2 + ((y - 139.6) / 4.6) ** 2;
       if(kt <= 1) R6(c, x, y, 1, 1, kt > .8 && y < 137.5 ? T[0] : pvRamp(T, 1.8 + ((x - 200) / 19) * 1.2 + ((y - 137.5) / 4) * .7, x, y));
@@ -5085,18 +5115,25 @@ const ART = (() => {
   const PK_BLUE = ['#2e50e0', '#4a7cff', '#8cc6ff', '#f2fbff', '#c8e4ff'], PK_ORANGE = ['#c8321a', '#ff7a1e', '#ffc04a', '#fff4d0', '#ffe0a0'], PK_PINK = ['#d878b4', '#f4a6d2', '#ffd6ea', '#fffafd', '#ffe6f3'];
   let pkPal = PK_BLUE, pkBase = PK_BLUE;   // pkBase: the flames' own colour (blue, or blending to pinkish white while a Fairy type's dust is out)
   // Fairy: how far the flames have turned pinkish white (0 to 1), their palette then, and a blue light's colour then
-  const pkPinkK = (Z, t) => { const F = pkFx(Z).fairy; if(!F) return 0; const a = t - F.at; return pkE((a - .9) / 1) * (1 - pkE((a - 4.8) / 1.2)); };
-  const pkPinkPal = k => k <= 0 ? PK_BLUE : PK_BLUE.map((h, i) => rgb(hex(h).map((v, j) => v + (hex(PK_PINK[i])[j] - v) * k)));
-  const pkPinkCol = (k, col) => k <= 0 ? col : col.split(',').map((v, i) => Math.round(+v + ([255, 214, 236][i] - v) * k)).join(',');
+  // Bug: the same, to the fireflies' glowing green. pkPinkK sets which colour (pkTint) for the two helpers after it
+  const PK_GREEN = ['#3aa82a', '#6ee04a', '#b8ff86', '#f4ffe6', '#d6ffb8'];
+  let pkTint = [PK_PINK, [255, 214, 236]];
+  const pkPinkK = (Z, t) => { const F = pkFx(Z).fairy, B = pkFx(Z).flies, f = F ? pkE((t - F.at - .9) / 1) * (1 - pkE((t - F.at - 4.8) / 1.2)) : 0, b = B ? pkE((t - B.at - .6) / 1) * (1 - pkE((t - B.at - 7) / 1.5)) : 0;
+    pkTint = b > f ? [PK_GREEN, [190, 255, 130]] : [PK_PINK, [255, 214, 236]]; return Math.max(f, b); };
+  const pkPinkPal = k => k <= 0 ? PK_BLUE : PK_BLUE.map((h, i) => rgb(hex(h).map((v, j) => v + (hex(pkTint[0][i])[j] - v) * k)));
+  const pkPinkCol = (k, col) => k <= 0 ? col : col.split(',').map((v, i) => Math.round(+v + (pkTint[1][i] - v) * k)).join(',');
   // draws a fire in the current flame palette P, then goes back to blue
   const pkInPal = (P, f) => c => { pkPal = pkBase = P; f(c); pkPal = pkBase = PK_BLUE; };
   let pkOut = 0;   // Ghost: how far every flame has gone out (it's away as a wisp), set each frame
-  let pkHur = 0, pkLx = null;   // Flying: how hard the updraft out of the pit pulls the flames in toward it, set each frame (pkLx: where a small flame stands)
-  function pkFlame(c, x, yb, t, s){ const n = pkFlick(t, x), lean = (PK_WIND - 1) * 1.1 * (1 - s * .6) + Math.sin(t * 2.3 + x) * .8 + pkHur * Math.sign(200 - (pkLx ?? x)) * 10, H = (18 + n * 3.2) * (1 + 2 * s) * (1 - pkOut), wk = (1 + .45 * s) * (1 - pkOut * .6); if(H < 1) return;
+  let pkHur = 0, pkLx = null;   // Flying: how hard the updraft out of the pit blows the flames upward, set each frame (pkLx: where a small flame stands)
+  function pkFlame(c, x, yb, t, s){ const n = pkFlick(t, x), lean = ((PK_WIND - 1) * 1.1 * (1 - s * .6) + Math.sin(t * 2.3 + x) * .8) * (1 - .8 * pkHur) + pkHur * Math.sign(200 - (pkLx ?? x)) * 2, H = (18 + n * 3.2) * (1 + 2 * s) * (1 - pkOut) * (1 + 1.1 * pkHur), wk = (1 + .45 * s) * (1 - pkOut * .6) * (1 - .3 * pkHur); if(H < 1) return;
     [[-3, .58, 1.7], [3, .52, 3.1], [0, 1, 0]].forEach(([dx, sc, ph]) => { const h = Math.round(H * sc * (1 + .16 * Math.sin(t * 12 + ph))), w0 = (sc === 1 ? 7 : 4) * wk;
       for(let i = 0; i < h; i++){ const p = i / h, ww = w0 * Math.pow(1 - p, .7) * (p < .15 ? .78 + p * 1.4 : 1), off = dx * wk * (1 - p * .4) + lean * p * p + Math.sin(t * 10 + ph + i * .5) * p * 1.7;
         R6(c, x + off - ww / 2, yb - i, Math.max(1, ww), 1, p > .72 ? pkPal[0] : pkPal[1]); if(p < .86 && ww > 2) R6(c, x + off - ww * .32, yb - i, Math.max(1, ww * .64), 1, pkPal[2]); if(p < .55 && ww > 3) R6(c, x + off - ww * .16, yb - i, Math.max(1, ww * .32), 1, pkPal[3]); } });
-    R6(c, x - 4, yb, 9, 1, pkPal[4]); }
+    R6(c, x - 4, yb, 9, 1, pkPal[4]);
+    // in the updraft, tongues of flame break off the tip and are carried straight up
+    if(pkHur > .05) for(let j = 0; j < 5; j++){ const p = (t * 1.8 + j / 5 + x * .07) % 1, ty = yb - H * (.8 + p * 1.3), tw = 3 * wk * (1 - p);
+      if(tw < .6) continue; c.globalAlpha = pkHur * (1 - p); R6(c, x + Math.sin(t * 9 + j * 2) * 1.5 - tw / 2, ty, Math.max(1, tw), 2 + 2 * (1 - p), p < .4 ? pkPal[1] : pkPal[0]); c.globalAlpha = 1; } }
   // an iron brazier on three legs, coals glowing, sparks blowing off (a burst of them after a roar)
   function pkBrazier(c, x, y, t, roar, hot = 0){ const s = pkSurge(t, roar), yb = y - 16, ho = hot > .5; c.fillStyle = 'rgba(0,0,0,.25)'; disc(c, x + 1, y, 9, 2);
     c.fillStyle = '#2e2846'; line(c, x - 7, y, x - 3, y - 9); line(c, x + 7, y, x + 3, y - 9); c.fillStyle = '#5a5274'; line(c, x - 6, y, x - 2, y - 9); R6(c, x, y - 9, 1, 9, '#3a3450'); R6(c, x - 8, y, 3, 1, '#2e2846'); R6(c, x + 6, y, 3, 1, '#2e2846'); R6(c, x - 4, y - 5, 9, 1, '#4a4262');
@@ -5104,7 +5141,7 @@ const ART = (() => {
     R6(c, x - 6, y - 11, 13, 1, '#6e6484'); [-4, 0, 4].forEach(dx => R6(c, x + dx, y - 11, 1, 1, '#a8a0c4')); R6(c, x - 8, y - 14, 17, 1, '#9a90b4'); R6(c, x - 7, y - 15, 15, 1, '#1e1a30');
     for(let k = 0; k < 6; k++) R6(c, x - 6 + k * 2 + (k % 2), y - 15, 1, 1, Math.sin(t * 5 + k * 1.7) > 0 || s > .3 ? (ho ? '#ffe0a0' : '#cfe6ff') : (ho ? '#ff8a3a' : '#6a9aff'));
     pkPal = ho ? PK_ORANGE : pkBase; pkFlame(c, x, yb, t, s); pkPal = pkBase;
-    for(let i = 0, n = Math.round((8 + 16 * s) * (1 - pkOut)); i < n; i++){ const p = (t * (.7 + s * .8) + i / n + x * .013) % 1, sx = x + Math.sin(i * 2.3 + t * 2) * (3 + 6 * s) * p + (PK_WIND - 1) * p * 20 * (1 - s * .5), sy = yb - 8 - p * (30 + 50 * s);
+    for(let i = 0, n = Math.round((8 + 16 * s) * (1 - pkOut)); i < n; i++){ const p = (t * (.7 + s * .8) + i / n + x * .013) % 1, sx = x + Math.sin(i * 2.3 + t * 2) * (3 + 6 * s) * p + (PK_WIND - 1) * p * 20 * (1 - s * .5) * (1 - pkHur), sy = yb - 8 - p * (30 + 50 * s) * (1 + 1.6 * pkHur);
       R6(c, sx, sy, 1, 1, `rgba(${ho ? '255,226,170' : '232,244,255'},${(1 - p).toFixed(2)})`); R6(c, sx - (PK_WIND - 1) * .8, sy + 1, 1, 1, `rgba(${ho ? '255,140,60' : '140,190,255'},${(.5 * (1 - p)).toFixed(2)})`); } }
   // a smaller copy of the blue flame (for the torches, pits and spire beacons)
   function pkSmall(c, x, yb, t, s, k){ c.save(); c.translate(x, yb); c.scale(k, k); pkLx = x; pkFlame(c, 0, 0, t, s); pkLx = null; c.restore(); }
@@ -5316,7 +5353,7 @@ const ART = (() => {
     if(dk <= 0 && grow >= 1){ const sh = (t * .6) % 1, [x, y] = pt(sh, 0); R6(c, x - 1, y, 3, 1, 'rgba(255,255,255,.55)'); } }
   // Flying: a wind blows straight up out of the bottom of the pit (back: under everyone; front: over everyone): pale
   // streaks of air rush up across the whole pit, dust and grit lift out of it (the pebbles fall back), and at the top the
-  // air spreads into soft puffs. The summit's flames lean in toward it (pkHur) and the sea of clouds is drawn in below
+  // air spreads into soft puffs. The summit's flames are blown upward with it (pkHur) and the sea of clouds is drawn in below
   const pkWindK = (Z, t) => { const W = pkFx(Z).wind; if(!W) return 0; const a = t - W.at; return pkE((a - .6) / 1) * (1 - pkE((a - 5.6) / 1.4)); };
   function pkWindDraw(c, t, Z, front){ const W = pkFx(Z).wind; if(!W) return; const a = t - W.at, grow = pkE(a / 1.2), al = 1 - pkE((a - 5.6) / 1.4); if(grow <= 0 || al <= 0) return;
     const RX = 96 * K, yb = 150, top = yb - grow * (yb + 20), lowAt = u => 136 + 17 * Math.sqrt(Math.max(0, 1 - (u * .92) ** 2));
@@ -5338,8 +5375,12 @@ const ART = (() => {
   function pkFairyDust(c, t, Z){ const F = pkFx(Z).fairy; if(!F) return; const a = t - F.at, k = pkE((a - .6) / .8) * (1 - pkE((a - 4.6) / 1.4)); if(k <= 0) return; const RX = 96 * K;
     const from = (i, sd) => { const u = (hash(i, sd) - .5) * 1.7, low = 136 + 17 * Math.sqrt(Math.max(0, 1 - (u * .92) ** 2)); return [200 + u * RX * .92, low - 2 - hash(sd, i) * 8]; };
     for(let i = 0, n = Math.round(16 * K); i < n; i++){ const p = (t * (.1 + hash(i, 55) * .06) + hash(55, i)) % 1, [x0, y0] = from(i, 56); softBlob(c, x0 + Math.sin(t * .7 + i) * 6, y0 - p * 70, 14 + p * 16, 4 + p * 5, '255,214,236', .26 * k * Math.sin(p * Math.PI) * Math.min(1, p * 4)); }
-    for(let i = 0, n = Math.round(280 * K); i < n; i++){ const p = (t * (.14 + hash(i, 57) * .14) + hash(57, i)) % 1, [x0, y0] = from(i, 58), x = x0 + Math.sin(t * 1.3 + i) * 5 * p, y = y0 - p * (70 + hash(i, 59) * 50), al = k * Math.min(1, p * 3.5) * (1 - p);
-      R6(c, x, y, i % 4 ? 1 : 2, i % 4 ? 1 : 2, `rgba(${i % 3 ? '255,240,250' : '255,190,222'},${Math.min(1, 1.2 * al).toFixed(2)})`); if(i % 4 === 0) glow(c, x, y, 6, '255,200,230', .5 * al); } }
+    // (thousands of specks: gathered into a few paths by colour and brightness and filled once each)
+    const B = [];
+    for(let i = 0, n = Math.round(2800 * K); i < n; i++){ const p = (t * (.14 + hash(i, 57) * .14) + hash(57, i)) % 1, al = k * Math.min(1, p * 3.5) * (1 - p); if(al < .03) continue;
+      const [x0, y0] = from(i, 58), x = x0 + Math.sin(t * 1.3 + i) * 5 * p, y = y0 - p * (70 + hash(i, 59) * 50), sz = i % 4 ? 1 : 2, key = (i % 3 ? 0 : 8) + Math.min(7, Math.floor(Math.min(1, 1.2 * al) * 8));
+      (B[key] || (B[key] = new Path2D())).rect(Math.round(x), Math.round(y), sz, sz); if(i % 40 === 0) glow(c, x, y, 6, '255,200,230', .5 * al); }
+    B.forEach((P, key) => { if(!P) return; c.fillStyle = `rgba(${key < 8 ? '255,240,250' : '255,190,222'},${(((key & 7) + .5) / 8).toFixed(3)})`; c.fill(P); }); }
   // with everyone, by depth: the Steel type's spears and shields in flight and standing in their ring, and the Rock type's spikes
   function pkActItems(t, Z){ const out = [], R = pkFx(Z).rally, E = pkFx(Z).edge;
     if(Z && Z.pk && Z.pk.moved){ Z.pk.moved = Z.pk.moved.filter(o => !pkMovedArm(o, t).done);
@@ -6240,7 +6281,7 @@ const ACT = {
       return t - st.at < 6.4; },
     stop(S){ S.pk.fairy = null; }},
   // Flying (Peak): a wind blows straight up out of the bottom of the pit, carrying dust and grit; every blue flame on
-  // the summit leans in toward it and the sea of clouds below is drawn in. Then it dies away
+  // the summit is blown upward with it (tall, thin, tongues breaking off the tips) and the sea of clouds below is drawn in. Then it dies away
   pkGale: {id: 'pkGale', type: 'Flying',
     start(S, m, t){ return pkRimGo(S, m); },
     step(S, st, t){ const m = st.m;
@@ -6293,7 +6334,7 @@ const ACT = {
     stop(S, st, t){ if(S.wisps) S.wisps.end = t; st.watch.forEach(([q, w]) => { if(q.task === w) releaseTask(q); }); }},
   // Poison: oozes a pool of purple sludge onto the bank; it bubbles, then seeps away (three at most)
   sludge: {id: 'sludge', type: 'Poison',
-    start(S, m, t){ for(let k = 0; k < 14; k++){ const x = rand(24, 360), y = rand(S.yMin + 4, S.yMax - 2), ax = x + 16; if(!S.okPx(x, y, m, false) || !S.okPx(ax, y, m, false) || S.sludge.some(o => Math.hypot(o.x - ax, o.y - y) < 40)) continue;
+    start(S, m, t){ if(inWater(m)) return null; for(let k = 0; k < 14; k++){ const x = rand(24, 360), y = rand(S.yMin + 4, S.yMax - 2), ax = x + 16; if(!S.okPx(x, y, m, false) || !S.okPx(ax, y, m, false) || S.sludge.some(o => Math.hypot(o.x - ax, o.y - y) < 40)) continue;
       const st = {m, stage: 'go', at: {x: ax, y}}; if(goPx(m, x, y, st)) return st; } return null; },
     step(S, st, t){ const m = st.m; if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'ooze'; st.t0 = t; faceX(m, st.at.x / 1.5); holdAct(m, animOf(m, ['Charge', 'Shoot', 'Attack']));
       S.sludge.push({x: st.at.x, y: st.at.y, at: t}); const live = S.sludge.filter(o => !o.gone); if(live.length > 3) live[0].gone = t; return true; } return t - st.t0 < 2; }},
@@ -7340,7 +7381,7 @@ const SCENERY = {
       if(t > this.nextClump && MOTION_ON){ this.nextClump = t + rand(2.5, 5); const P = this.geo.pines, i = Math.floor(Math.random() * P.length), [x, y, s] = P[i], hh = rand(14, 30) * s; this.shake[i] = t;
         addFx({col: '#ffffff', x: x + rand(-6, 6) * s, y: y - 4 * s - hh, vy: 0, g: 170, life: Math.sqrt(2 * hh / 170), size: 2}); }
     },
-    back(c, t){ px(() => { c.drawImage(wideBg(this), -OX, -OY); snowAnim(c, t, snPullK(this, t)); }); },
+    back(c, t){ px(() => { c.drawImage(wideBg(this), -OX, -OY); snowAnim(c, t, snPullK(this, t), snPartK(this, t)); }); },
     // the pines (one a Fighting type kicked shakes hard) and the snowman (wobbling while a Ghost type haunts it), then the small snowmen the Pokémon built and the snowball being pushed, in depth order
     props(t){ const G = this.geo;
       const kick = this.tobj && this.tobj.kick;
@@ -7939,7 +7980,7 @@ const SCENERY = {
     get loop(){ return spreadPts([[70, 140], [110, 108], [230, 100], [340, 128], [300, 162], [200, 164], [100, 160]]); },
     activities: [ACT.marsh, ACT.sludge, ACT.wade, ACT.swLotus, ACT.swShock, ACT.swCanoe, ACT.swIce, ACT.swWeb, ACT.swStones, ACT.swMoss, ACT.swBranch, ACT.swGust], ripple: ['#90ac44', '#4e7020'],
     okPx(x, y, m){ if(m.ghost) return true; const free = !this.blocks.some(([bx, by, rx, ry]) => inE(x, y, bx, by, rx, ry));
-      if(ART.swWet(x, y, 4, 3) && !ART.swDry(x, y)) return !!m.water && free;
+      if(ART.swWet(x, y, 4, 3) && !ART.swDry(x, y)) return !!(m.water || m.poison) && free;   // Water and Poison types swim in the swamp
       return free && !this.sludge.some(o => !o.gone && inE(x, y, o.x, o.y, this.sr(o) + 3, this.sr(o) * .4 + 2)); },
     depth(x, y){ const X = x * 1.5, Y = y * 1.5, L = ART.swL(), B = this.bridge; if(ART.swDry(X, Y) || (B && Math.abs(X - B[0]) <= B[3] && Y >= B[1] && Y <= B[2])) return 0; const [px, py, rx, ry] = L.pool, [ix, iy, irx, iry] = L.isles[0], k = ((X - px) / rx) ** 2 + ((Y - py) / ry) ** 2;
       return k < 1 ? Math.max(0, Math.min(1, (1 - Math.sqrt(k)) * 4, (Math.hypot((X - ix) / irx, (Y - iy) / iry) - 1) * 4)) : 0; },
@@ -8049,17 +8090,17 @@ const rainPuddles = S => S.puddles.map(([x, y, w]) => [x * 1.5, y * 1.5, w * 1.5
 // the whole canvas, a point part way along a path, and where the setting sun sits (canvas px)
 const tSm = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }, tLerp = (a, b, k) => a + (b - a) * k;
 const softPx = (c, x, y, rx, ry, col, a) => { if(a <= 0 || rx <= 0) return; const g = c.createRadialGradient(x, y, 0, x, y, rx); g.addColorStop(0, `rgba(${col},${Math.min(1, a)})`); g.addColorStop(1, `rgba(${col},0)`); c.save(); c.translate(x, y); c.scale(1, ry / rx); c.translate(-x, -y); c.fillStyle = g; c.fillRect(x - rx, y - rx, 2 * rx, 2 * rx); c.restore(); };
-// a Water type's small rain cloud (canvas px): the cloud over x at yC (cl: how gathered, 0 to 1) and a heavy shower
+// a Water type's small rain cloud (canvas px), soft and dark like the Peak's: the cloud over x at yC (cl: how gathered, 0 to 1) and a heavy shower
 // from it down to yG (rn: how hard it rains, 0 to 1), with drops splashing where they land; w: the cloud's half-width
 function skyRainPx(c, x, yC, yG, t, cl, rn, w = 22){ const H = ART.hash;
   if(rn > 0){ const n = Math.round(46 * w / 22);
     for(let j = 0; j < n; j++){ const u = (t * 2.4 + H(j, 5)) % 1, xx = x + (H(j, 6) - .5) * w * 1.5 - u * 3, yy = yC + 3 + u * (yG - yC - 3); c.fillStyle = `rgba(${j % 4 ? '170,200,235' : '225,240,255'},${(.85 * rn).toFixed(2)})`; c.fillRect(Math.round(xx), Math.round(yy), 1, 3); }
     for(let j = 0; j < 10; j++){ const p = (t * 3.2 + j / 10) % 1, x0 = x + (H(j, 8) - .5) * w * 1.3; c.fillStyle = `rgba(220,238,255,${(rn * (1 - p)).toFixed(2)})`;
       c.fillRect(Math.round(x0 - p * 4), Math.round(yG - Math.sin(p * Math.PI) * 4), 1, 1); c.fillRect(Math.round(x0 + p * 4), Math.round(yG - Math.sin(p * Math.PI) * 4), 1, 1); } }
-  if(cl > 0){ softPx(c, x, yC, w * 1.7, w * .55, '50,56,70', .45 * cl);
-    for(let k = -2; k <= 2; k++){ const r = w * (.42 - Math.abs(k) * .06) * (.6 + .4 * cl), dx = k * w * .34 + Math.sin(t * .8 + k) * 1.2, dy = Math.abs(k) * 2 + Math.sin(t * 1.1 + k * 2) * .6;
-      c.globalAlpha = cl; c.fillStyle = '#4a5060'; ART.disc(c, x + dx, yC + dy, r, r * .55); c.fillStyle = '#6a7284'; ART.disc(c, x + dx - r * .2, yC + dy - r * .2, r * .6, r * .3); }
-    c.globalAlpha = 1; } }
+  // the cloud: soft dark blobs drifting slowly, like the Peak's storm cloud but only as wide as the shower
+  if(cl > 0){ const n = 5, sc = .7 + .3 * cl;
+    for(let i = 0; i < n; i++){ const u = i / (n - 1) - .5; softBlob(c, x + u * w * 1.8 * sc + Math.sin(t * .4 + i) * 2, yC - 1 + (H(i, 65) - .5) * 5 + Math.abs(u) * 3, w * 1.05 * sc, w * .38 * sc, i % 2 ? '50,56,86' : '62,68,100', .75 * cl); }
+    softBlob(c, x, yC + 1, w * 1.1 * sc, w * .3 * sc, '40,44,66', .5 * cl); } }
 const ringPx = (c, x, y, r, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.stroke(); };
 const fillAll = (c, col) => { c.fillStyle = col; c.fillRect(-OX - 2, -OY - 2, CW + 4, CH + 4); };
 const tPath = (pts, u) => { const seg = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1])); let s = Math.max(0, Math.min(1, u)) * seg.reduce((a, b) => a + b, 0);
@@ -9438,8 +9479,8 @@ const TACT = {
     step(S, st, t){ return t - st.at < 3.4; },
     every(S, t){ const P = S.tobj.sparkle; if(P && t - P.at > 6.5) S.tobj.sparkle = null; },
     glows(S, t){ const P = S.tobj.sparkle; return P ? [[P.x, P.y + 12, 40, '255,190,235', .35 * fadeIO(t, P.at, 6.5, 1.5)]] : []; }},
-  // Fighting (Snow): kicks the trunk of a pine; the tree shakes hard and a clump of snow drops on the friend
-  // standing on its other side, who wears it for a moment and then spins to shake it off
+  // Fighting (Snow): kicks the trunk of a pine; the tree shakes hard and a clump of snow drops off it into a pile at
+  // its foot, on its other side, where a friend stands and jumps; the pile stays 5 s, then melts away
   snShake: {id: 'snShake', type: 'Fighting',
     start(S, m, t){ const P = S.geo.pines;
       for(const i of P.map((p, i) => i).sort(() => Math.random() - .5)) for(const sd of [Math.random() < .5 ? -1 : 1].flatMap(v => [v, -v])){ const [x, y, s] = P[i], st = {m, i, sd, stage: 'go', at: t, w: null};
@@ -9453,19 +9494,19 @@ const TACT = {
         st.stage = 'kick'; st.at = t; faceX(m, x / 1.5); holdAct(m, animOf(m, ['Kick', 'Attack', 'Strike'])); return true; }
       if(st.stage === 'kick'){ if(t - st.at < .35) return true; st.stage = 'drop'; st.at = t; S.tobj.kick = {i: st.i, at: t};
         for(let k = 0; k < 8; k++) addFx({col: '#ffffff', x: x + rand(-8, 8) * s, y: y - rand(12, 40) * s, vy: rand(0, 20), g: 120, life: .8});
-        const h = st.v ? headOf(st.v) : {x: x - st.sd * 9, y: y - 2}; S.tobj.clump = {x0: x - st.sd * 3 * s, y0: y - 44 * s, x: h.x, y: h.y - 3, at: t, v: st.v}; return true; }
-      const C = S.tobj.clump;
-      if(st.stage === 'drop'){ if(t - st.at < .45) return true; st.stage = 'sit'; st.at = t;
-        for(let k = 0; k < 8; k++) addFx({col: '#ffffff', x: C.x + rand(-4, 4), y: C.y, vx: rand(-30, 30), vy: rand(-30, -5), g: 120, life: .5});
-        if(!st.v){ C.off = t; return false; } setAct(st.v, {kind: 'busy', anim: animOf(st.v, ['Hurt', 'Idle']), ms: Infinity}); return true; }
-      if(t - st.at < 1.4) return true; C.off = t; const v = st.v, h = headOf(v);
-      for(let k = 0; k < 14; k++) addFx({col: k % 2 ? '#ffffff' : '#dde8f6', x: h.x + rand(-5, 5), y: h.y - 2, vx: rand(-60, 60), vy: rand(-50, -10), g: 150, life: .7, size: 2});
-      releaseTask(v); st.w = null; setAct(v, {kind: 'spin', anim: 'Idle', ms: 700}); return false; },
-    stop(S, st){ if(st.w && st.w[0].task === st.w[1]) releaseTask(st.w[0]); if(S.tobj.clump && !S.tobj.clump.off) S.tobj.clump.off = S.t; },
-    every(S, t){ const C = S.tobj.clump; if(C && (C.off ? t - C.off > .05 : t - C.at > 4)) S.tobj.clump = null; },
-    over(S, c, t){ const C = S.tobj.clump; if(!C || C.off) return; const e = Math.min(1, (t - C.at) / .45), h = C.v && e >= 1 && C.v.ready ? headOf(C.v) : null,
-      x = h ? h.x : C.x0 + (C.x - C.x0) * e, y = h ? h.y - 3 : C.y0 + (C.y - C.y0) * e * e;
-      c.fillStyle = '#c8d6ea'; ART.disc(c, x, y + .5, 6, 3); c.fillStyle = '#ffffff'; ART.disc(c, x - .5, y - .5, 5, 2.4); ART.disc(c, x - 2, y - 2, 2.6, 1.8); }},
+        S.tobj.clump = {x0: x - st.sd * 3 * s, y0: y - 44 * s, x: x - st.sd * (5 * s + 3), y: y + 1, at: t}; return true; }
+      const C = S.tobj.clump; if(!C) return false; if(t - st.at < .45) return true;
+      C.land = t; for(let k = 0; k < 10; k++) addFx({col: k % 2 ? '#ffffff' : '#dde8f6', x: C.x + rand(-4, 4), y: C.y - 1, vx: rand(-40, 40), vy: rand(-40, -8), g: 140, life: .55, size: k % 3 ? 1 : 2});
+      if(st.v){ releaseTask(st.v); setAct(st.v, {kind: 'hop', anim: 'Hop', ms: 900}); st.w = null; } return false; },
+    stop(S, st){ if(st.w && st.w[0].task === st.w[1]) releaseTask(st.w[0]); const C = S.tobj.clump; if(C && !C.land) S.tobj.clump = null; },
+    every(S, t){ const C = S.tobj.clump; if(C && (C.land ? t - C.land > 6 : t - C.at > 4)) S.tobj.clump = null; },
+    // the clump falling, then the pile it leaves at the pine's foot (it sinks and fades over its last second)
+    over(S, c, t){ const C = S.tobj.clump; if(!C || C.land) return; const e = Math.min(1, (t - C.at) / .45), x = C.x0 + (C.x - C.x0) * e, y = C.y0 + (C.y - 3 - C.y0) * e * e;
+      c.fillStyle = '#c8d6ea'; ART.disc(c, x, y + .5, 6, 3); c.fillStyle = '#ffffff'; ART.disc(c, x - .5, y - .5, 5, 2.4); ART.disc(c, x - 2, y - 2, 2.6, 1.8); },
+    items(S, t){ const C = S.tobj.clump; if(!C || !C.land) return []; const k = 1 - tSm((t - C.land - 5) / 1), sq = .55 + .45 * k;
+      return [[C.y + .5, c => { c.globalAlpha = k; ptSoft(c, C.x + 1, C.y + 1, 10, 2.5, '20,30,60', .3);
+        c.fillStyle = '#c8d6ea'; ART.disc(c, C.x, C.y - 1 * sq, 8, 3.4 * sq); c.fillStyle = '#eef4fc'; ART.disc(c, C.x - .5, C.y - 2 * sq, 6.5, 2.8 * sq); c.fillStyle = '#ffffff'; ART.disc(c, C.x - 2, C.y - 3.2 * sq, 3.2, 1.8 * sq);
+        c.globalAlpha = 1; }]]; }},
   // Ghost (Snow): drifts into the snowman in the red scarf and vanishes; the snowman's eyes glow purple and it
   // wobbles and looks about (everyone near jumps), then the ghost slips back out
   snHaunt: {id: 'snHaunt', type: 'Ghost',
@@ -9479,26 +9520,36 @@ const TACT = {
     stop(S, st, t){ if(S.tobj.haunt) S.tobj.haunt.end = Math.min(S.tobj.haunt.end, t); if(st.p0 && st.stage !== 'go'){ st.m.x = st.p0[0]; st.m.y = st.p0[1]; } },
     every(S, t){ const H = S.tobj.haunt; if(H && t - H.end > .5) S.tobj.haunt = null; },
     glows(S, t){ const H = S.tobj.haunt, k = snHauntK(H, t); if(!k) return []; const [x, y] = S.geo.man; return [[x, y - 26, 22, '180,110,255', .6 * k * (.75 + .25 * Math.sin(t * 9))]]; }},
-  // Dark (Snow): hides behind a pine with only its eyes peeking out, then leaps out beside the nearest
-  // Pokémon in a burst of snow; that one jumps
-  snPounce: {id: 'snPounce', type: 'Dark',
-    start(S, m, t){ const P = S.geo.pines; for(const i of P.map((p, i) => i).sort(() => Math.random() - .5)){ const [x, y, s] = P[i], st = {m, i, stage: 'go'}; if(goPx(m, x + rand(-3, 3) * s, y - 4, st)) return st; } return null; },
-    step(S, st, t){ const m = st.m, [x, y, s] = S.geo.pines[st.i];
-      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'hide'; st.at = t; holdAct(m, 'Idle'); S.tobj.peek = {x: x + 7 * s, y: y - 14 * s, at: t}; return true; }
-      if(st.stage === 'hide'){ m.alpha = Math.max(0, 1 - (t - st.at) / .6); if(t - st.at < 5) return true;
-        const vs = SCENE.mons.filter(q => q !== m && q.ready && !q.z && !q.task && !inWater(q)).sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y));
-        for(const v of vs) for(const sd of [v.x < m.x ? 1 : -1].flatMap(d => [d, -d])){ const to = {x: v.x + sd * 9, y: v.y}; if(!S.ok(to.x, to.y, m)) continue;
-          S.tobj.peek = null; m.alpha = 1; st.v = v; st.stage = 'leap'; st.at = t; setAct(m, {kind: 'fly', anim: animOf(m, ['Hop', 'Walk']), from: {x: m.x, y: m.y}, to, peak: Math.min(m.y, to.y) - 10, ms: 650}); return true; }
-        return t - st.at < 9; }
-      if(!st.hit){ if(!parkedAt(m)) return true; st.hit = t; const X = m.x * 1.5, Y = m.y * 1.5; faceX(m, st.v.x); holdAct(m, animOf(m, ['Pose', 'Idle']));
-        for(let k = 0; k < 16; k++) addFx({col: k % 2 ? '#ffffff' : '#dde8f6', x: X + rand(-6, 6), y: Y - 4, vx: rand(-60, 60), vy: rand(-60, -15), g: 150, life: .7, size: 2});
-        S.tobj.boo = {v: st.v, at: t}; if(taskFree(st.v)) setAct(st.v, {kind: 'hop', anim: 'Hop', ms: 900}); hopAll(m, X, Y, 60); }
-      return t - st.hit < 1; },
-    stop(S){ S.tobj.peek = null; },
-    every(S, t){ if(S.tobj.boo && t - S.tobj.boo.at > 1.2) S.tobj.boo = null; },
-    over(S, c, t){ const P = S.tobj.peek, B = S.tobj.boo;
-      if(P && t - P.at > .8 && Math.floor(t * 1.5) % 4){ const x = Math.round(P.x), y = Math.round(P.y); ptSoft(c, x, y, 5, 3, '255,80,90', .35); c.fillStyle = '#ff4a5a'; c.fillRect(x - 2, y, 1, 1); c.fillRect(x + 1, y, 1, 1); }
-      if(B && B.v.ready){ const h = headOf(B.v), x = Math.round(h.x), y = Math.round(h.y) - 12; c.fillStyle = '#ffffff'; c.fillRect(x - 1, y - 6, 2, 5); c.fillRect(x - 1, y, 2, 2); } }},
+  // Dark (Snow): walks to the lakeshore; rings of shadow roll up from it into the sky and push the curtains of the
+  // northern lights apart (they bunch up bright at the edges). Behind them hangs a big red moon, mirrored in the lake,
+  // and the snow takes a red tinge; up to two Pokémon nearby stop and stare. Then the curtains close and the moon is
+  // gone (snPartK says how far it has got; snowAnim draws the gap and the moon)
+  snPart: {id: 'snPart', type: 'Dark',
+    start(S, m, t){ const [cx, cy, rx, ry] = S.geo.lake, st = {m, stage: 'go', gx: cx + rx * .45, watch: []};
+      for(let k = 0; k < 10; k++){ const a = rand(-1.25, -.35), x = cx + Math.cos(a) * (rx + rand(8, 18)), y = cy + Math.sin(a) * (ry + rand(5, 9)); if(y >= 106 && goPx(m, x, y, st)) return st; }
+      return null; },
+    step(S, st, t){ const m = st.m;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'part'; st.at = t; faceX(m, st.gx / 1.5); holdAct(m, animOf(m, ['Attack', 'Charge', 'Shoot'])); S.tobj.part = {at: t, gx: st.gx, m, x: m.x * 1.5, y: m.y * 1.5}; return true; }
+      const a = t - st.at;
+      if(!st.posed && a > 2.6){ st.posed = true; holdAct(m, animOf(m, ['Pose', 'Idle'])); }
+      if(!st.rest && a > 4){ st.rest = true; holdAct(m, animOf(m, ['Idle'])); }
+      if(!st.looked && a > 3){ st.looked = true;   // up to two nearby Pokémon stop and stare at the moon
+        SCENE.mons.filter(q => q !== m && q.ready && taskFree(q) && !q.z && !inWater(q)).sort((p, q) => Math.hypot(p.x - m.x, p.y - m.y) - Math.hypot(q.x - m.x, q.y - m.y)).slice(0, 2)
+          .forEach(q => { const w = {watch: true}; q.task = w; holdAct(q, animOf(q, ['Idle'])); faceX(q, st.gx / 1.5); st.watch.push([q, w]); }); S.tobj.part.watch = st.watch.map(([q]) => q); }
+      if(a > 7.4 && st.watch.length){ st.watch.forEach(([q, w]) => { if(q.task === w) releaseTask(q); }); st.watch = []; }
+      return a < 8; },
+    stop(S, st){ st.watch.forEach(([q, w]) => { if(q.task === w) releaseTask(q); }); st.watch = []; },
+    every(S, t){ if(S.tobj.part && t - S.tobj.part.at > 8.6) S.tobj.part = null; },
+    // the rings: on the snow round it, and arcs rolling up into the sky over the gap
+    under(S, c, t){ const P = S.tobj.part; if(!P) return; [.4, 1.1, 1.8].forEach(s => { const e = t - P.at - s; if(e < 0 || e > 1.4) return; const k = e / 1.4;
+        ptRingE(c, P.x, P.y, 6 + k * 70, 2 + k * 18, `rgba(150,90,220,${(.7 * (1 - k)).toFixed(2)})`, 1);
+        c.beginPath(); c.arc(P.gx, 88 - k * 30, 10 + k * 150, Math.PI * 1.05, Math.PI * 1.95); c.strokeStyle = `rgba(16,6,28,${(.9 * (1 - k)).toFixed(2)})`; c.lineWidth = 5; c.stroke();
+        c.strokeStyle = `rgba(190,130,255,${(.8 * (1 - k)).toFixed(2)})`; c.lineWidth = 1.2; c.stroke(); }); },
+    over(S, c, t){ const P = S.tobj.part, Q = snPartK(S, t); if(!P || !Q) return;
+      if(Q.moon > 0){ c.fillStyle = `rgba(110,10,30,${(.16 * Q.moon).toFixed(3)})`; c.fillRect(-OX, -OY, CW, CH); }
+      const e = t - P.at; if(e > 3.1 && e < 5.6) (P.watch || []).forEach(q => { if(!q.ready) return; const h = headOf(q), x = Math.round(h.x), y = Math.round(h.y) - 12, al = Math.min(1, (5.6 - e) / .4);
+        c.fillStyle = `rgba(255,255,255,${al.toFixed(2)})`; c.fillRect(x - 1, y - 6, 2, 5); c.fillRect(x - 1, y, 2, 2); }); },
+    glows(S, t){ const Q = snPartK(S, t); return Q && Q.moon > 0 ? [[Q.gx, SN_MOON_Y, 40, '255,60,50', .25 * Q.moon]] : []; }},
   // Dragon (Snow): roars; the view shakes and for a few seconds the snow becomes a driving blizzard with white
   // gusts (see the scene's front); the others carry on as normal
   snRoar: {id: 'snRoar', type: 'Dragon',
@@ -10163,7 +10214,7 @@ function addTypeActs(S, types, scene = []){
  ['sunset', ['hlGust', 'kite', 'fenceSpark', 'halo', 'burrow', 'holdSun', 'shadows']],
  ['night', ['cpWood', 'swarm', 'cpBreath', 'cpStory', 'cpDouse', 'cpBloom', 'cpFrost', 'cpChop', 'cpStomp', 'cpSpiral', 'cpLights', 'cpLanterns'], ['cpStar']],
  ['rain', ['pdJump', 'lightning', 'freeze', 'mud', 'umbrella', 'pdWarm', 'pdGust', 'pdFlies', 'pdVenom', 'pdDome', 'pdStones', 'pdRod', 'pdMirror', 'pdDark', 'pdPunch']], ['arena', ['boards', 'drum', 'braziers', 'arDragon', 'arWisps', 'lift']],
- ['volcano', ['vcFlame', 'vcDuel', 'stomp', 'cool', 'vcPillar', 'vcForge', 'vcStorm', 'vcCatch', 'vcPunch', 'vcWisps', 'vcFumes', 'vcFrost', 'vcSprout']], ['snow', ['snRoll', 'skate', 'melt', 'snPull', 'snSparkle', 'snShake', 'snHaunt', 'snPounce', 'snRoar', 'snFumes', 'snCrack']]]
+ ['volcano', ['vcFlame', 'vcDuel', 'stomp', 'cool', 'vcPillar', 'vcForge', 'vcStorm', 'vcCatch', 'vcPunch', 'vcWisps', 'vcFumes', 'vcFrost', 'vcSprout']], ['snow', ['snRoll', 'skate', 'melt', 'snPull', 'snSparkle', 'snShake', 'snHaunt', 'snPart', 'snRoar', 'snFumes', 'snCrack']]]
   .forEach(([k, ids, sc = []]) => addTypeActs(SCENERY[k], ids.map(id => TACT[id]), sc.map(id => TACT[id])));
 // graveyard keeps its planScene activities (phase, snuff) and adds type activities alongside them
 (function(S){
@@ -10516,7 +10567,7 @@ function startScene(){
 function placeMon(m){ Object.assign(m, {z: 0}, scenePoint(m), {dir: Math.floor(Math.random() * 8)}); nextAct(m); }
 function showSceneTeam(){
   const team = SCENE.mons = sceneMembers(sceneSel.value).map(ref => ({ref, x: 0, y: 0, z: 0, dir: 0, t: 0, zs: [], half: 16, ready: false,
-    fly: typesOf(ref.name).includes('Flying'), water: typesOf(ref.name).includes('Water'), seaOnly: SEA_ONLY.includes(ref.name.split('-')[0]),
+    fly: typesOf(ref.name).includes('Flying'), water: typesOf(ref.name).includes('Water'), poison: typesOf(ref.name).includes('Poison'), seaOnly: SEA_ONLY.includes(ref.name.split('-')[0]),
     fire: typesOf(ref.name).includes('Fire'), crust: ['Ground', 'Rock'].some(t => typesOf(ref.name).includes(t)),
     types: typesOf(ref.name), ghost: typesOf(ref.name).includes('Ghost'), ice: typesOf(ref.name).includes('Ice'), snorlax: ref.name.split('-')[0] === 'Snorlax',
     grass: typesOf(ref.name).includes('Grass'), bug: typesOf(ref.name).includes('Bug')}));
