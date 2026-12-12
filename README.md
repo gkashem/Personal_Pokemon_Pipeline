@@ -529,9 +529,9 @@ it shows a random team in a random scene; changing one keeps the other.
   rings across the ground and cracking it a little more at each stomp (thin
   cracks that glow, cool and fade after a few seconds), then every vent blasts lava into the air and
   everyone hops. A Water type calls a small rain cloud (soft and dark, like
-  the Pit's storm cloud) over the edge of a
+  the Pit's storm cloud) high over the edge of a
   lava pool and a short shower pours onto it: it hisses into
-  steam and a crust of black rock forms, which slowly heats up and melts away
+  steam and a ragged, lopsided crust of black rock forms, which slowly heats up and melts away
   over about 20 seconds. A Rock type stomps: a glowing crack runs out and a
   red-hot basalt pillar bursts up out of the ground, then at once cracks along
   its glowing seams and blows apart into red-hot chunks that tumble down round
@@ -584,6 +584,14 @@ it shows a random team in a random scene; changing one keeps the other.
   never more than 15%). Snorlax naps at that chance for 5 to 9 seconds. Any
   other Pokémon naps at a quarter of it, for 2.5 to 4.5 seconds, and only
   while no other one (Snorlax aside) is asleep. Nobody naps while swimming.
+- **No one stands on top of another.** Where a Pokémon wanders to, stops to
+  meet another, or is sent for an activity is checked against the part of the
+  screen each other one's sprite covers (where it stands, or where it's
+  walking to); one left standing over another steps aside to the nearest free
+  spot. Passing in front of one while walking is fine.
+- **Sharper sprites.** The scene canvas has two real pixels for each of its
+  own (400 x 180 drawn at 800 x 360), so scaled sprites keep even pixels and
+  soft shapes come out finer; sprites are placed to the half pixel.
 - **Flying types** sometimes fly across the sky to land somewhere else.
 - **Water types** can wade into the sea at the Beach and swim in the pond in
   the Pond. Pokémon that can't walk on land, like Gyarados, stay in the water
@@ -714,7 +722,7 @@ it shows a random team in a random scene; changing one keeps the other.
     flash and the fire flares orange again. The others carry on as normal. A
     Every 18 to 26 seconds (a scene activity, anyone can see it) a shooting
     star falls over the trees; everyone turns to watch, then they all hop one
-    after another, each with a sparkle. A Water type calls a small rain cloud (soft and dark, like the Pit's) over the campfire and a short shower pours into it: it hisses and goes right
+    after another, each with a sparkle. A Water type calls a small rain cloud (soft and dark, like the Pit's) high over the campfire and a short shower pours into it: it hisses and goes right
     out for a moment (its light with it), steam rolls out into the mist, then the fire flickers back and builds up again. A Grass type
     touches the clearing pine: glowing moss creeps up it, pinecones swell and
     drop and the fireflies circle it, then it all fades. An Ice type breathes
@@ -943,7 +951,7 @@ it shows a random team in a random scene; changing one keeps the other.
   runes on the dais and the carved dragon's eye flare, a glow rises out of the
   pit with a rush of blue sparks, and stones fall in.
   The type activities take turns (one at a time). Most of them (all but the
-  Fire braziers and pillars, the Bug web path and the Rock stepping stones) are done about 3 times in 4 from the
+  Fire braziers, the Electric storm, the Steel arms rally, the Bug web path and the Rock stepping stones) are done about 3 times in 4 from the
   dais in the middle of the pit (one on the front rim walks round the rim
   and up a stairway to get there, then walks back off), otherwise from the
   rim. A Flying type flies straight onto the dais instead of walking, and
@@ -953,72 +961,91 @@ it shows a random team in a random scene; changing one keeps the other.
   sometimes lands on the dais (when nobody is on it and no activity needs it),
   stays a few seconds and flies off again. For the Bug fireflies, a Bug type crosses half the time by
   weaving a strand of web from the nearest rim to the dais. It crosses back
-  the same way afterwards, and the web drops into the pit. A Flying type
-  calls up a wind that blows straight up out of the bottom of the pit:
-  streaks of air rush up, dust and grit lift out of it (pebbles fall back),
-  a storm of white feathers bursts up out of the bottom of the pit and spins
-  on up right out of view (none fall back), and it spreads into soft puffs at the top. Every blue flame on the summit
-  is blown upward with the wind (it stretches tall and thin, tongues of
-  flame break off its tip and rise, and its sparks fly higher) and the sea
-  of clouds below is drawn in, then it dies away. An Electric type calls
-  the storm: the sky darkens, lightning strikes each spire beacon and then
-  the orb on the dragon pillar, the last flash lights the pit far deeper
-  than usual and the ground shakes. An Ice type breathes an
-  icy wind over the pit from the near rim: frost creeps
-  all the way round the rim and down the pit's inner walls (each ledge
-  rimed white), then it shatters into fine ice dust that drifts up out of
-  the pit and fades; a cold glow fills the pit and icicles hang under each
-  ledge. Nothing spiky rises above the pit. No mist or steam rises out of
-  the pit. A Steel type rallies the arms: the
+  the same way afterwards, and the web drops into the pit. Every effect that
+  comes up out of the pit rises all round the dais, never in front of it:
+  the dais, the causeway, the dragon pillar and anyone on them stay in view.
+  A Normal type roars an echo boom into the pit: five rings of sound burst up
+  out of it one after another, widening as they climb, dust blows off the rim
+  with each one and every flame flares up a warm cream. A Fighting type
+  charges a focus blast: it punches the ground, streams of orange fighting
+  energy rise from the bottom of the pit all round the dais and merge high
+  above it into a great orb that crackles and pulses while every flame leans
+  in towards it; then the orb bursts with a shockwave across the summit (the
+  ground shakes, the others hop) and the flames are thrown outward and flare
+  up orange-red. A Flying type spins up a twister: a tornado rises out of the
+  pit round the dais and towers into the sky with grit whirling in it, every
+  flame is pulled in towards it and stretches tall, then it lifts off and
+  spins away out of view. A Poison type makes green sludge fill the pit, then
+  five green toxic geysers erupt from it one after another round the dais,
+  raining drops over the summit, and every flame turns toxic green. A Ground
+  type calls up earth power: glowing cracks run up the pit walls all the way
+  round, eight bursts of molten earth blast up out of the pit (the ground
+  jolts with each) and the flames flare ember red. A Ghost type raises a
+  spirit vortex: a towering column of pale spirits spirals up out of the pit
+  round the dais and spins away into the sky, and the flames stretch up after
+  them, burning ghost green. A Steel type calls a magnet storm: iron shards
+  whirl up out of the pit, crackling with blue-white sparks, every flame is
+  pulled hard towards the pit and turns steel silver, then the shards snap
+  into a spinning ring and drop back in. Steel's other activity rallies the
+  arms (never from the dais): the
   nearest spears and shields lift, fly to it and land upright in a ring
-  with a clang. From the rim they stay there until another Steel type moves
+  with a clang. They stay there until another Steel type moves
   them again (or the scene changes), and after 30 seconds clatter back to
-  where they lay; from the dais they go back to where they lay 3 seconds
-  after it's done. A Rock type stamps on
+  where they lay. A Fire type calls a fire spin: a whirling tornado of
+  flame (tongues of fire wheeling round and up a burning funnel, embers
+  falling off it) spirals up out of the pit round the dais, every flame is
+  pulled in towards it and burns orange, then it spins itself out. Another
+  Fire type activity: it breathes into a brazier and its blue fire burns
+  orange; a spark leaps over the dragon pillar (or across the stairway) to
+  light its partner, and about six seconds later both flicker back to blue.
+  An Electric type makes a thunder geyser: the pit fills with crackling
+  yellow plasma, bolt after bolt of lightning shoots up out of it, and a last
+  surge leaps from the rim to every flame at once, which bursts up electric
+  yellow. Electric's other activity calls the storm (never from the dais):
+  the sky darkens, lightning strikes each spire beacon and then the orb on
+  the dragon pillar, the last flash lights the pit far deeper than usual and
+  the ground shakes. An Ice type calls an aurora: shimmering curtains of
+  green-teal light ripple up out of the pit round the dais and climb high
+  into the night sky, glittering with frost motes, and every flame burns
+  aurora green and stretches up towards them. A Rock type stamps on
   the far rim and jagged stones burst up round the back of the pit, then
   crack and crumble into the dark (the stones are the Pit's own grey-violet
   rock). Another Rock type activity: from the front rim beside the causeway
   it stamps and a path of five stone pillars rises out of the pit one by one;
   only the Rock type hops across them to the back rim (or the other way) and
   is free to wander off at once, while the stones sink back into the dark
-  behind it. A Dark type turns the pit into a dark whirlpool: purple spiral
-  arms turn in towards a black middle, dust, grit and blue sparks from all
-  over the summit spiral down into it, the light dims and every flame on the
-  summit burns pitch black; then it lets go with a pulse of air (the ground
-  shakes) and the flames turn blue again. A
-  Grass type calls lots of thin vines (leaves, no flowers) from the bottom
-  of the pit up the walls and over the rim; they sway, then sink back. A
+  behind it. A Dark type turns the pit into a strong dark whirlpool: nine
+  thick purple spiral arms spin fast in towards a black middle, dust, grit
+  and blue sparks from all over the summit spiral down into it, the summit
+  goes much darker, the ground rumbles, every flame leans in towards the pit
+  and burns pitch black; then it lets go with a double pulse of air (a hard
+  shake, the others hop) and the flames turn blue again. A Grass type calls
+  lots of thin vines (leaves, no flowers) from the bottom of the pit up the
+  walls and over the rim; while they are still out a spore geyser bursts up
+  out of the pit (a shake, the others hop): glowing green spores fountain up
+  and shower over the summit, small glowing sprouts spring up where they
+  land and every flame burns leaf green; then the vines sink back. A
   Fairy type casts a dazzling gleam: light fills the pit from the bottom up
   and pink crystals push up out of its walls all the way round the rim. With
   a flash (the ground shakes and the others hop), a beam of light shoots from
   the pit to every flame on the summit at once, and each one flares up and
   burns magenta-white. A second flash follows, then the crystals sink, the
-  light drains away and the flames turn blue again. A Water
-  type calls the rain: a dark cloud gathers over the pit and rain pours
-  down into it, the pit fills with water from the bottom up (drops ringing
-  its surface), then the water drains away down the pit and is gone. A
-  Poison type makes green ooze bubble up from the bottom of the pit and
-  fill it, fuming, then it sinks back down and fades away. A Ghost type
-  calls every blue flame on the summit out as a wisp: the wisps fly to the
-  pit, spin twice round it, then fly back to their places and the flames
-  light again. Meanwhile a violet mist rises in the pit and seven pale
-  wailing faces drift up out of the bottom of it one after another. A Bug type
+  light drains away and the flames turn blue again. A Water type calls the
+  rain: a big dark cloud gathers over the pit and heavy rain pours down into
+  it, the pit fills with water from the bottom up (drops ringing its
+  surface), then the water spins hard into a whirlpool (seven foaming arms
+  round a dark eye, the ground rumbling) before it sinks back down the pit
+  and is gone. A Bug type
   weaves a web path across the pit beside the causeway from whichever rim it
   stands on, walks over it to the other rim and is free to wander off at once
   (like every crosser), while the web drops into the pit behind it. Another Bug type activity: a huge swarm of glowing
   green fireflies wells up from the floor of the pit, filling it with green light, and rises out of it; meanwhile every
   blue flame on the summit turns the same glowing green, then they fade back to blue. A
   Psychic type stands at the near rim
-  with glowing eyes while bright rings of pink light sink down the pit wall,
-  a pink glow fills the pit and pink motes rise out of it. A
-  Fire type breathes into a brazier and its blue fire burns orange; a spark
-  leaps over the dragon pillar (or across the stairway) to light its
-  partner, and about six seconds later both flicker back to blue. Another
-  Fire type activity: a deep orange glow builds far down the pit, the ground
-  shakes (the others hop) and two great pillars of fire roar up out of it on
-  each side of the island, raining embers; every flame on the summit
-  (braziers, torches, fire pits and spire beacons) burns the same orange
-  until the pillars die down, then they fade back to blue.
+  with glowing eyes while bright rings of pink light sink down the pit wall
+  and a pink glow fills the pit; then pink mind waves pulse up out of the
+  pit and roll out across the whole summit, ring after ring, and every flame
+  ripples as each one passes and burns pink.
 - **Swamp:** Water and Poison types swim in the channels and Ghost types
   hover over them. A Water type swims a stretch of the loop round the island: rings
   spread behind it, the lily pads bob and the canoe rocks as it passes. A
@@ -1118,7 +1145,7 @@ it shows a random team in a random scene; changing one keeps the other.
   - **Fire:** lights the brazier by the timber stack. Sparks swirl up into
     the storm and the ground round it glows orange, then the fire burns
     down to embers. Nobody else joins in.
-  - **Water:** calls a small rain cloud (soft and dark, like the Pit's) over the spoil heap and a short
+  - **Water:** calls a small rain cloud (soft and dark, like the Pit's) high over the spoil heap and a short
     shower pours down onto it. The dust round the heap settles, the
     grit thins out, and the heap and the ground go dark and wet, then dry
     out.
