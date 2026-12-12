@@ -551,7 +551,12 @@ it shows a random team in a random scene; changing one keeps the other.
   flinches and coughs. An Ice type freezes a patch of ground, which hisses
   into steam and melts in seconds, and it gets a sweat drop. A Grass type
   grows a sprout from a crack in the rock; it buds pink, then wilts,
-  smoulders and burns away.
+  smoulders and burns away. A Dragon type roars at the sky where it stands (the view
+  shakes a little) and a meteor shower answers: violet, blue and white
+  streaks and a few fireballs pour across the whole night sky for about six
+  seconds, going down behind the ridge and the cone, and the sky and the ash
+  plume glow violet. Everyone else who is idle stops where it is and turns to
+  watch until the shower is over.
 - **Hills:** every 12 to 18 seconds a Flying type beats its wings and a gust
   rolls across: the long grass bends flat, petals whirl up and the windmill
   spins fast for a few seconds.

@@ -7852,6 +7852,7 @@ const SCENERY = {
     },
     back(c, t){
       skyGrad(c, 0, 44, ['#050307', '#0a0508', '#14070a', '#24090b', '#3c0e0e', '#5a1610']);
+      px(() => (this.activities || []).forEach(A => A.sky && A.sky(this, c, t)));   // type activities in the sky (behind the ridge and the cone)
       scaled(c, () => { c.fillStyle = '#1c0c0d'; c.beginPath(); c.moveTo(-XU, 46); for(let x = -XU; x <= BW + XU + 4; x += 4) c.lineTo(x, 38 - Math.sin(x / 26 + 2) * 3 - Math.sin(x / 9) * 1.2); c.lineTo(BW + XU, 46); c.fill(); });
       // smoke lit red from below, then the volcano
       const vx = 70 - SXU, ek = eruptK(t, this.erupt), VX = vx * U;   // VX: the crater in canvas px
@@ -9583,6 +9584,32 @@ const TACT = {
       const sm = vcTri(a, 6.2, .6, 8.4, .8); if(sm > 0) for(let i = 0; i < 6; i++){ const q = (t * .6 + i / 6) % 1; ptSoft(c, x + 7 + Math.sin(q * 5 + i) * 2, y - 8 - q * 22, 2 + q * 5, 2 + q * 4, '140,130,126', .45 * sm * (1 - q)); }   // it smoulders
       const em = vcTri(a, 7, .3, 8.2, .8); if(em > 0){ c.fillStyle = `rgba(255,150,50,${em.toFixed(2)})`; c.fillRect(Math.round(x + 7), Math.round(y - 7), 1, 1); c.fillStyle = `rgba(255,220,98,${(em * (Math.sin(t * 9) > 0 ? 1 : .4)).toFixed(2)})`; c.fillRect(Math.round(x + 6), Math.round(y - 6), 1, 1); } },
     glows(S, t){ const P = S.tobj.sprout; if(!P) return []; const a = t - P.at; return [[P.x, P.y - 6, 26, '130,255,120', .35 * vcTri(a, 1.1, .6, 4.6, 1.2)], [P.x + 7, P.y - 7, 12, '255,140,50', .5 * vcTri(a, 7, .3, 8.2, .8)]]; }},
+  // Dragon (Volcano): rears up where it stands and roars at the sky (a small shake); a meteor shower answers: violet,
+  // blue and white streaks, a few bright fireballs among them, pour across the whole night sky for about six seconds
+  // behind the ridge and the cone (drawn in the scene's sky, see sky below), and the sky and the ash plume glow violet.
+  // Everyone else who is idle or wandering stops where it is and turns to watch until the shower is over
+  vcMeteor: {id: 'vcMeteor', type: 'Dragon',
+    start(S, m, t){ const st = {m, at: t, watch: []}; m.task = st; setAct(m, {kind: 'idle', anim: 'Idle', ms: Infinity}); const x = m.x * 1.5; faceX(m, (x < 200 ? x + 60 : x - 60) / 1.5);
+      S.tobj.meteor = {m, at: t, seed: 10 + Math.floor(Math.random() * 40) * 7, n: Math.round(190 * cpW() / 400)}; return st; },
+    step(S, st, t){ const m = st.m, a = t - st.at; vcPose(m, st, a, [[0, ['Idle']], [.2, ['Roar', 'Pose', 'Charge', 'Idle']], [1.6, ['Idle']]]);
+      if(vcOnce(st, 'roar', a > .35)) pkShake(1.5, 500);
+      if(vcOnce(st, 'look', a > 1.5)) SCENE.mons.filter(q => q !== m && taskFree(q)).forEach(q => { const w = {watch: true}; q.task = w; setAct(q, {kind: 'idle', anim: 'Idle', ms: Infinity}); faceX(q, (q.x * 1.5 < 200 ? q.x * 1.5 + 60 : q.x * 1.5 - 60) / 1.5); st.watch.push([q, w]); });
+      if(a > 8.6){ qaLetGo(st); return false; } return true; },
+    stop(S, st){ qaLetGo(st); },
+    every(S, t){ const M = S.tobj.meteor; if(M && t - M.at > 9.4) S.tobj.meteor = null; },
+    env: a => vcTri(a, .8, 1, 7.2, 1.4),
+    // meteor i: [when, x, y, ux, uy, speed, how long it shows, a fireball?, colour]; they slope down to the left
+    met(M, i){ const h = k => cvHash(i, M.seed + k), g = Math.PI - (.5 + (h(0) - .5) * .2);
+      return [1 + 6.2 * (i + h(3) * .8) / M.n, -OX + 40 + h(4) * (cpW() + 40), -OY - 10 + h(5) * 24, Math.cos(g), Math.sin(g), 230 + h(1) * 160, .5 + h(6) * .45, h(2) < .18, TACT.cpMeteor.COL[i % 4]]; },
+    // drawn just after the sky gradient, so the ridge, the smoke and the cone cover the meteors as they go down
+    sky(S, c, t){ const M = S.tobj.meteor; if(!M) return; const a = t - M.at, k = this.env(a); if(k <= 0) return;
+      ptFill(c, -OX, 400 + OX, -OY, 68, [`rgba(120,90,220,${(.2 * k).toFixed(3)})`, `rgba(120,90,220,${(.1 * k).toFixed(3)})`, 'rgba(120,90,220,0)']);
+      for(let i = 0; i < M.n; i++){ const [at, x, y, ux, uy, v, life, big, col] = this.met(M, i), e = a - at; if(e < 0 || e > life) continue; const u = e / life, d = v * e;
+        TACT.cpMeteor.streak(c, x + ux * d, y + uy * d, ux, uy, (big ? 50 : 30) * (.5 + u), col, Math.sin(u * Math.PI) ** .7 * (big ? 1 : .9), big ? 1.8 : 1, big ? 8 : 4); } },
+    // the roar: rings rolling out of its mouth
+    over(S, c, t){ const M = S.tobj.meteor; if(!M || !M.m.ready) return; const e = t - M.at - .3; if(e < 0 || e > 1.2) return; const f = qaFrom(M.m);
+      for(let r = 0; r < 3; r++){ const k = (e * 1.4 + r * .3) % 1; c.strokeStyle = `rgba(210,190,255,${(.55 * (1 - k) * (1 - e / 1.2)).toFixed(2)})`; c.lineWidth = 1; c.beginPath(); c.arc(f.x, f.y, 4 + k * 22, -Math.PI * .9, -Math.PI * .1); c.stroke(); } },
+    glows(S, t){ const M = S.tobj.meteor; if(!M) return []; const k = this.env(t - M.at); return [[200, 20, 190 * Math.max(1, cpW() / 400), '150,130,255', .14 * k], [vcCrater()[0] + 20, 0, 60, '190,150,255', .2 * k]]; }},
   // Psychic (Arena): stands by the weapon rack on the far left and glows pink; the four sticks rise out of the rack,
   // float over and circle round it, then drift back and settle into their places in the rack
   lift: {id: 'lift', type: 'Psychic',
@@ -11025,7 +11052,7 @@ function addTypeActs(S, types, scene = []){
  ['sunset', ['hlGust', 'kite', 'fenceSpark', 'halo', 'burrow', 'holdSun', 'shadows', 'hlLantern', 'hlFlowers', 'hlDusk', 'hlCloudDragon', 'hlNight', 'hlGlint']],
  ['night', ['cpWood', 'swarm', 'cpBreath', 'cpStory', 'cpDouse', 'cpBloom', 'cpFrost', 'cpChop', 'cpStomp', 'cpSpiral', 'cpLights', 'cpLanterns', 'cpMeteor'], ['cpStar']],
  ['rain', ['pdJump', 'lightning', 'freeze', 'mud', 'umbrella', 'pdWarm', 'pdGust', 'pdFlies', 'pdVenom', 'pdDome', 'pdStones', 'pdRod', 'pdMirror', 'pdDark', 'pdPunch']], ['arena', ['boards', 'drum', 'braziers', 'arDragon', 'arRain', 'arWisps', 'lift', 'arCurrent', 'arBamboo', 'arTrophy', 'arIron', 'arSmoke', 'arSilk', 'arCranes', 'arThief']],
- ['volcano', ['vcFlame', 'vcDuel', 'stomp', 'cool', 'vcPillar', 'vcForge', 'vcStorm', 'vcCatch', 'vcPunch', 'vcWisps', 'vcFumes', 'vcFrost', 'vcSprout']], ['snow', ['snRoll', 'skate', 'melt', 'snPull', 'snSparkle', 'snShake', 'snHaunt', 'snPart', 'snRoar', 'snFumes', 'snCrack']]]
+ ['volcano', ['vcFlame', 'vcDuel', 'stomp', 'cool', 'vcPillar', 'vcForge', 'vcStorm', 'vcCatch', 'vcPunch', 'vcWisps', 'vcFumes', 'vcFrost', 'vcSprout', 'vcMeteor']], ['snow', ['snRoll', 'skate', 'melt', 'snPull', 'snSparkle', 'snShake', 'snHaunt', 'snPart', 'snRoar', 'snFumes', 'snCrack']]]
   .forEach(([k, ids, sc = []]) => addTypeActs(SCENERY[k], ids.map(id => TACT[id]), sc.map(id => TACT[id])));
 // graveyard keeps its planScene activities (phase, snuff) and adds type activities alongside them
 (function(S){
