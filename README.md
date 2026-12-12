@@ -1039,27 +1039,58 @@ it shows a random team in a random scene; changing one keeps the other.
   - **Flying:** flies low along the front channel; the mist parts, the water
     ripples in its wake, then it lands on the island.
   - The pokéball fishing line is gone. There is no Ground activity here.
-- **Shrine:** a Psychic type makes pebbles lift, circle it and settle
-  in a ring. Leaves swirl round it, the basin's water lifts in a spiral
-  and the prayer plaques sway. A Steel type swings into the bell: it rings
-  in waves, a gust of leaves blows out from it, the charms and plaques
-  flutter, the maple sways, the lanterns flare and everyone hops. A Fairy
-  type twirls in sparkles: flowers bloom round it and along the stepping
-  stones, the maple's leaves light up, the stone lanterns glow pink and a
-  rainbow arcs over. The activities take turns (one at a time). A Ghost
-  type stands before the roped tree: the clearing dims, the lanterns
-  flicker blue, three wisps float out of it and circle the tree while the
-  prayer plaques rattle and everyone jumps, then the wisps sink into the
-  shrine. A Water type ladles water at the basin and it brims over: a
-  shiny stream runs down to the front with leaves floating on it, and two
-  friends come to drink. A Flying type flies up into a maple and shakes it:
-  the leaves pour down and stay on the ground a while, up to three others
-  run under it and each gets a leaf on its head. An Ice type spreads frost
-  across the leaf carpet from where it stands: the basin freezes over,
-  everyone's breath puffs white, someone slips, and then it all thaws. A
-  Dark type brings on dusk: the light shafts fade, the clearing turns deep
-  orange, then violet, the lanterns and the shrine glow, fireflies come
-  out and the others fall asleep until the light comes back.
+- **Shrine:** every type but Fire, Grass, Poison and Bug has an activity, and
+  they take turns (one at a time). The leaves they use are the clearing's own
+  golds (no red ones).
+  - **Psychic:** pebbles lift, circle it and settle in a ring. Leaves swirl
+    round it, the basin's water lifts in a spiral and the prayer plaques sway.
+  - **Steel:** swings into the bell: it rings in waves, a gust of leaves
+    blows out from it, the charms and plaques flutter, the maple sways, the
+    lanterns flare and everyone hops.
+  - **Fairy:** a pink ring of light spreads over the ground round it; the
+    fallen leaves inside it light up pink one by one, lift off and float up
+    through the shafts of light like little lanterns, and fade among the
+    treetops, while the stone lanterns glow pink. (It replaces the old
+    blooms and rainbow.)
+  - **Ghost:** stands before the roped tree: the clearing dims, the lanterns
+    flicker blue, three wisps float out of it and circle the tree while the
+    prayer plaques rattle and everyone jumps, then the wisps sink into the
+    shrine.
+  - **Water:** ladles water at the basin and it brims over: a shiny stream
+    runs down to the front with leaves floating on it, and two friends come
+    to drink.
+  - **Flying:** flies up into a maple and shakes it: the leaves pour down and
+    stay on the ground a while, up to three others run under it and each gets
+    a leaf on its head.
+  - **Ice:** spreads frost across the leaf carpet from where it stands: the
+    basin freezes over, everyone's breath puffs white, someone slips, and
+    then it all thaws.
+  - **Dark:** brings on dusk: the light shafts fade, the clearing turns deep
+    orange, then violet, the lanterns and the shrine glow, fireflies come out
+    and the others fall asleep until the light comes back.
+  - **Normal:** sweeps the fallen leaves beside it into a heap, then takes a
+    run and jumps right into it; the leaves burst out and flutter down and it
+    climbs back out. The flattened heap stays about 15 s, then fades.
+  - **Electric:** shoots a spark up at the sacred rope on the great tree; the
+    current runs along it, the white paper streamers crackle and glow, then
+    bolts jump down into the two stone lanterns, which blaze yellow-white for
+    a while.
+  - **Fighting:** leaves drift down round it and it strikes each one out of
+    the air, splitting it in two; then a last stamping blow sends a ring
+    through the ground (the view shakes) that throws up the leaves round it.
+  - **Ground:** stamps three times; each stamp sends a ripple through the
+    ground and the fallen leaves jump up as it passes (the view shakes, more
+    on the third). The other Pokémon take no notice.
+  - **Rock:** lifts flat stones out of the ground one by one and stacks them
+    into a cairn beside it; the top one wobbles until it settles and a leaf
+    drifts down onto it. The cairn stands about 15 s (nobody walks through
+    it), then fades.
+  - **Dragon:** a whirl of fallen leaves gathers at the roots of the great
+    tree and becomes a long golden dragon, which coils up round the trunk
+    (behind it and in front), circles the top and roars (the view shakes),
+    then bursts back into leaves that rain down.
+  - Only the Steel, Ghost, Water, Flying, Ice and Dark activities
+    involve the other Pokémon.
 - **Quarry:** every type but Dark has an activity, and they take turns
   (one at a time). None of them shows any text.
   - **Ground:** digs down and a bulge races under the floor, leaving a

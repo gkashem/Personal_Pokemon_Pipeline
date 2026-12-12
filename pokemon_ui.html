@@ -4608,7 +4608,7 @@ const ART = (() => {
       const g = c.createRadialGradient(bx, by, 0, bx, by, 26); g.addColorStop(0, `rgba(200,210,225,${((under ? .32 : .16) * clr[3]).toFixed(3)})`); g.addColorStop(1, 'rgba(200,210,225,0)');
       c.save(); c.translate(bx, by); c.scale(1, 7 / 26); c.translate(-bx, -by); c.fillStyle = g; c.fillRect(bx - 26, by - 26, 52, 52); c.restore(); } }
   function graveLantern(c, x, y, i, S){ const lit = graveLit(S, i); c.fillStyle = '#2a2a32'; c.fillRect(x - 1, y - 16, 3, 16); c.fillRect(x - 4, y - 24, 9, 8); c.fillStyle = lit ? '#ffd67a' : '#3a3a44'; c.fillRect(x - 3, y - 23, 7, 6); }
-  function stoneLantern(c, x, y, S){ c.fillStyle = '#8e918c'; c.fillRect(x - 4, y - 3, 9, 3); c.fillRect(x - 1, y - 10, 3, 7); c.fillRect(x - 4, y - 18, 9, 8); c.fillStyle = S.fairyGlow && S.t - S.fairyGlow < 6 ? '#ffc8f0' : S.ring && S.t - S.ring < 1.2 ? '#fff4c0' : '#ffd67a'; c.fillRect(x - 2, y - 16, 5, 4); c.fillStyle = '#5e615c'; c.fillRect(x - 6, y - 20, 13, 2); }
+  function stoneLantern(c, x, y, S){ c.fillStyle = '#8e918c'; c.fillRect(x - 4, y - 3, 9, 3); c.fillRect(x - 1, y - 10, 3, 7); c.fillRect(x - 4, y - 18, 9, 8); c.fillStyle = S.lit && S.lit(x) > .3 ? '#fffbe6' : S.fairyGlow && S.t - S.fairyGlow < 6 ? '#ffc8f0' : S.ring && S.t - S.ring < 1.2 ? '#fff4c0' : '#ffd67a'; c.fillRect(x - 2, y - 16, 5, 4); c.fillStyle = '#5e615c'; c.fillRect(x - 6, y - 20, 13, 2); }
   function bellFrame(c, x, y, S){ const a = S.ring ? S.t - S.ring : 9, sw = a < 2.5 ? Math.sin(a * 9) * (1 - a / 2.5) * 3 : 0;
     c.fillStyle = 'rgba(0,0,0,.25)'; disc(c, x, y, 13, 2); c.fillStyle = '#6a3a24'; c.fillRect(x - 11, y - 28, 3, 28); c.fillRect(x + 9, y - 28, 3, 28); c.fillStyle = '#3a3448'; c.fillRect(x - 14, y - 31, 29, 3); c.fillStyle = '#d8402e'; c.fillRect(x - 12, y - 28, 25, 2);
     c.fillStyle = '#3a2a20'; c.fillRect(x, y - 26, 1, 3); for(let i = 0; i < 11; i++){ const w = 3 + Math.round(i * .45); c.fillStyle = i === 10 ? '#8a5a24' : '#b8863a'; c.fillRect(Math.round(x - w + sw * i / 10), y - 23 + i, 2 * w + 1, 1); } c.fillStyle = '#e0b060'; c.fillRect(Math.round(x - 2 + sw * .5), y - 20, 1, 5); }
@@ -4815,7 +4815,7 @@ const ART = (() => {
     c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(x - 13, y - 1, 28, 2); c.fillStyle = '#5a3e28'; c.fillRect(x - 12, y - 16, 2, 16); c.fillRect(x + 11, y - 16, 2, 16); c.fillStyle = '#8a6a44'; c.fillRect(x - 12, y - 14, 25, 1); c.fillRect(x - 12, y - 8, 25, 1);
     [-14, -8].forEach((ry, r) => { for(let k = 0; k < 8; k++){ const f = Math.round(Math.sin(t * 14 + k * 1.7 + r) * 1.4 * g); c.fillStyle = '#ffffff'; c.fillRect(x - 10 + k * 3, y + ry - 1 + f, 2, 2); c.fillStyle = '#e0dcd0'; c.fillRect(x - 10 + k * 3, y + ry + 1, 1, 1 + Math.round(g)); } }); }
   // the great golden maple: it sways in the bell's gust, shakes hard when a Flying type shakes it (shake 0 to 1),
-  // and its leaves light up after the Fairy's sparkle (burst 0 to 1)
+  // and its leaves can light up (burst 0 to 1, unused now)
   function shMaple(c, x, y, s, t, burst, sway, shake = 0){ const R = v => Math.round(v * s), [l0, l1, l2, l3] = SH_GOLD, sx = Math.round(Math.sin(t * 7) * sway + Math.sin(t * 46) * 1.6 * shake);
     c.fillStyle = 'rgba(0,0,0,.22)'; disc(c, x + 2, y, R(16), 3); c.fillStyle = '#3a2a20'; c.fillRect(x - R(3), y - R(24), R(6) + 1, R(24)); c.fillStyle = '#5a4232'; c.fillRect(x - R(3), y - R(24), 2, R(24));
     c.fillStyle = '#3a2a20'; line(c, x, y - R(18), x - R(10), y - R(28)); line(c, x + 1, y - R(20), x + R(11), y - R(30));
@@ -6386,17 +6386,6 @@ const ACT = {
         S.gust = t; SCENE.mons.forEach(q => { if(q !== m && q.ready && !q.task && !q.z && q.act && ['idle', 'walk'].includes(q.act.kind)) setAct(q, {kind: 'hop', anim: 'Hop', ms: 900}); });
         for(let k = 0; k < 70; k++){ const a = rand(-Math.PI, 0), v = rand(30, 90); SCENE.fx.push({col: pickOne(ART.SH_LEAF), x: bx + rand(-10, 10), y: by - 20 + rand(-6, 6), vx: Math.cos(a) * v + (bx < 200 ? 30 : -30), vy: Math.sin(a) * v * .5, g: 10, at: t, life: rand(2.5, 4), size: 2}); } }
       return t - st.at < 1.8; }},
-  // Fairy: twirls in a spiral of sparkles; flowers bloom round it and along the stepping stones, the maple's
-  // leaves light up, the lanterns glow pink and a rainbow arcs over
-  sparkle: {id: 'sparkle', type: 'Fairy',
-    start(S, m, t){ const st = {m, at: t}; m.task = st; setAct(m, {kind: 'spin', anim: animOf(m, ['Pose', 'Idle']), ms: Infinity}); return st; },
-    step(S, st, t){ const m = st.m, X = m.x * 1.5, Y = m.y * 1.5;
-      if(t - st.at < 2.4){ const a = t * 8; SCENE.fx.push({col: pickOne(['#ffc8f0', '#c8e0ff', '#fff8c8']), x: X + Math.cos(a) * 10, y: Y - 8 + Math.sin(a) * 4, vx: 0, vy: -14, at: t, life: .8}); return true; }
-      S.bow = {x: X, y: Y - 30, at: t}; S.fairyGlow = t;
-      const FL = ['#f0c040', '#f08a30', '#ffffff', '#e05a40'], [fx, y0, y1, hw] = ART.SH_PATH;
-      for(let k = 0; k < 8; k++) S.blooms.push({x: X + rand(-24, 24), y: Y + rand(-6, 6), at: t, col: pickOne(FL)});
-      for(let y = y0 + 4; y < y1; y += 9) for(const d of [-1, 1]) S.blooms.push({x: fx(y) + d * (hw(y) + 3 + rand(0, 3)), y, at: t + (y - y0) * .02, col: pickOne(FL)});
-      S.blooms = S.blooms.slice(-70); return false; }},
   // Ghost (Shrine): stands before the roped tree; the clearing dims and the lanterns flicker blue, three wisps float out
   // of it and circle the tree while the prayer plaques rattle and everyone jumps, then the wisps sink into the shrine
   shWisps: {id: 'shWisps', type: 'Ghost',
@@ -6465,6 +6454,84 @@ const ACT = {
       if(!st.woke && a > 6.9){ st.woke = true; st.sleepers.forEach(q => { if(q.ready && !q.task) setAct(q, {kind: 'hop', anim: 'Hop', ms: 900}); }); }
       return a < 7.8; },
     stop(S){ S.sh.dusk = null; }},
+  // Normal (Shrine): sweeps the fallen leaves beside it into a heap, then takes a run and jumps right into it; the leaves
+  // burst out and flutter down, it climbs back out, and the flattened heap stays a while
+  shHeap: {id: 'shHeap', type: 'Normal',
+    start(S, m, t){ for(let k = 0; k < 16; k++){ const d = Math.random() < .5 ? -1 : 1, p = shxSpot(S, m, 100 - OX * .6, 310 + OX * .6, 136, 166, [[-d * 22, 3], [-d * 38, 3], [-d * 54, 3], [-d * 14, 4], [d * 16, 0]], 1); if(!p) continue;
+      const st = {m, stage: 'go', P: p, d, sx: p[0] - d * 38}; if(goPx(m, st.sx, p[1] + 3, st)) return st; } return null; },
+    step(S, st, t){ const m = st.m, [px, py] = st.P, d = st.d, an = n => { const A = animOf(m, n); if(A !== st.anim){ st.anim = A; holdAct(m, A); } };
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'sweep'; st.at = t; S.sh.heap = shxHeapState(t, px, py, d); return true; }
+      const a = t - st.at, x0 = st.sx + Math.sin(3 * 2.1) * 16;
+      if(a < 3){ const k = a * 2.1, x = st.sx + Math.sin(k) * 16; m.x = x / 1.5; faceX(m, (x + Math.cos(k) * 30) / 1.5); an(['Walk', 'Idle']); return true; }
+      if(a < 3.4){ m.x = x0 / 1.5; faceX(m, px / 1.5); an(['Idle']); return true; }
+      if(a < 4.1){ const k = shE((a - 3.4) / .7); m.x = (x0 + (px - x0) * k) / 1.5; m.y = (py + 3 - 2 * k) / 1.5; m.z = Math.sin(k * Math.PI) * 17; an(['Hop', 'Idle']); return true; }
+      const H = S.sh.heap; if(H && !H.jump){ H.jump = t; pkShake(1, 260); }
+      if(a < 5.3){ m.x = px / 1.5; m.y = (py + 1) / 1.5; m.z = 0; an(['Idle']); return true; }
+      if(a < 5.8){ const k = (a - 5.3) / .5; m.x = (px - d * 14 * shE(k)) / 1.5; m.y = (py + 1 + 3 * shE(k)) / 1.5; m.z = Math.sin(k * Math.PI) * 7; faceX(m, (px - d * 30) / 1.5); an(['Hop', 'Idle']); return true; }
+      m.x = (px - d * 14) / 1.5; m.y = (py + 4) / 1.5; m.z = 0; an(['Idle']); return a < 6.3; },
+    // cut short in or over the heap: out of it, onto the spot beside it
+    stop(S, st, t){ const m = st.m; m.z = 0; if(st.stage === 'go' || t - st.at < 3.4) return; const [px, py] = st.P; m.x = (px - st.d * 14) / 1.5; m.y = (py + 4) / 1.5; const H = S.sh.heap; if(H && !H.jump) H.jump = t; }},
+  // Electric (Shrine): shoots a spark up at the sacred rope on the great tree; the current runs along it, the white zigzag
+  // paper streamers crackle and glow, then bolts jump down into the two stone lanterns, which blaze yellow-white a while
+  shSpark: {id: 'shSpark', type: 'Electric',
+    start(S, m, t){ const st = {m, stage: 'go'}; for(let k = 0; k < 12; k++){ const x = 200 + (Math.random() < .5 ? -1 : 1) * rand(18, 44), y = rand(132, 150); if(S.ok(x / 1.5, y / 1.5, m) && goPx(m, x, y, st)) return st; } return null; },
+    step(S, st, t){ const m = st.m;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'spark'; st.at = t; faceX(m, 200 / 1.5); holdAct(m, animOf(m, ['Charge', 'Idle'])); S.sh.spark = {at: t, m, lan: S.lanterns.slice(0, 2).sort((p, q) => p[0] - q[0])}; return true; }
+      const a = t - st.at; if(!st.shot && a > .6){ st.shot = true; holdAct(m, animOf(m, ['Shoot', 'Attack', 'Charge'])); } if(!st.rest && a > 1.4){ st.rest = true; holdAct(m, animOf(m, ['Pose', 'Idle'])); }
+      return a < 4.2; }},
+  // Fighting (Shrine): leaves drift down round it and it strikes each one out of the air, splitting it in two; then a last
+  // stamping blow sends a ring through the ground that throws up the leaves all round it
+  shKata: {id: 'shKata', type: 'Fighting',
+    start(S, m, t){ const st = {m, stage: 'go'}; for(let k = 0; k < 12; k++){ const p = shxSpot(S, m, 90 - OX * .6, 320 + OX * .6, 138, 166, [[-18, 0], [18, 0]], 1); if(p && goPx(m, ...p, st)) return st; } return null; },
+    step(S, st, t){ const m = st.m;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'kata'; st.at = t; st.k = -1; S.sh.kata = {at: t, m, x: m.x * 1.5, y: m.y * 1.5, h: Math.min(40, tallOf(m))}; return true; }
+      const a = t - st.at, K = S.sh.kata, i = SHX_KATA.findIndex(s => a < s + .35);
+      if(i >= 0 && a > SHX_KATA[i] - 1) faceX(m, (K.x + (i % 2 ? 20 : -20)) / 1.5);
+      const want = i >= 0 && a > SHX_KATA[i] - .15 ? 'hit' + i : a > SHX_KO + .6 ? 'pose' : a > SHX_KO - .1 ? 'ko' : a > SHX_KO - .4 ? 'ready' : 'idle';
+      if(want !== st.k){ st.k = want; holdAct(m, animOf(m, want === 'pose' ? ['Pose', 'Idle'] : want === 'ready' ? ['Charge', 'Idle'] : want === 'idle' ? ['Idle'] : ['Attack', 'Strike', 'Shoot'])); }
+      if(!st.shook && a > SHX_KO){ st.shook = true; pkShake(2, 400); }
+      return a < 7; }},
+  // Ground (Shrine): stamps three times; each stamp sends a ripple rolling out through the ground and the fallen leaves
+  // jump up as it passes under them; the third, biggest stamp shakes the view. The others take no notice
+  shRipple: {id: 'shRipple', type: 'Ground',
+    start(S, m, t){ const st = {m, stage: 'go'}; for(let k = 0; k < 12; k++){ const p = shxSpot(S, m, 70 - OX * .6, 330 + OX * .6, 138, 168, [], 1); if(p && goPx(m, ...p, st)) return st; } return null; },
+    step(S, st, t){ const m = st.m;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'stamp'; st.at = t; st.k = -1; S.sh.ripple = {at: t, x: m.x * 1.5, y: m.y * 1.5}; return true; }
+      const a = t - st.at, s = SHX_STAMP.find(([at]) => a > at - .45 && a < at);
+      m.z = s ? Math.sin((a - s[0] + .45) / .45 * Math.PI) * (s[1] > 10 ? 8 : 5) : 0;
+      const k = SHX_STAMP.findIndex(([at]) => a > at - .45 && a < at + .3); if(k !== st.k){ st.k = k; holdAct(m, animOf(m, k >= 0 ? ['Hop', 'Attack', 'Idle'] : ['Idle'])); }
+      SHX_STAMP.forEach(([at, amp], j) => { if(a > at && !st['s' + j]){ st['s' + j] = true; pkShake(amp > 10 ? 2 : 1, amp > 10 ? 450 : 300); } });
+      return a < 4.6; },
+    stop(S, st){ st.m.z = 0; }},
+  // Rock (Shrine): lifts flat stones out of the ground one by one and stacks them into a cairn beside it; the top one
+  // wobbles until it settles, a leaf drifts down onto the top, and the cairn stands a while before it fades
+  shCairn: {id: 'shCairn', type: 'Rock',
+    start(S, m, t){ for(let k = 0; k < 16; k++){ const d = Math.random() < .5 ? -1 : 1, p = shxSpot(S, m, 70 - OX * .6, 330 + OX * .6, 146, 170, [[-15, 0], [15, 0], [-d * 24, 3], [d * 24, 3], [d * 36, -6]], 1); if(!p) continue;
+      const st = {m, stage: 'go', C: p, d}; if(goPx(m, p[0] + d * 36, p[1] - 6, st)) return st; } return null; },
+    step(S, st, t){ const m = st.m, [cx, cy] = st.C;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'stack'; st.at = t; faceX(m, cx / 1.5); holdAct(m, animOf(m, ['Charge', 'Pose', 'Idle']));
+        const O = S.sh.cairn; if(O && O.end > t) O.end = t; S.sh.cairn = {at: t, x: cx, y: cy, d: st.d, end: t + 7.6 + SHX_KEEP}; return true; }
+      const a = t - st.at; if(!st.rest && a > 5.6){ st.rest = true; holdAct(m, animOf(m, ['Idle'])); } if(!st.pose && a > 7){ st.pose = true; holdAct(m, animOf(m, ['Pose', 'Idle'])); }
+      return a < 7.6; }},
+  // Dragon (Shrine): a whirl of fallen leaves gathers at the roots of the great tree and becomes a long golden dragon,
+  // which coils up round the trunk (behind it and in front), circles the top and roars, then bursts back into leaves
+  shDragon: {id: 'shDragon', type: 'Dragon',
+    start(S, m, t){ const st = {m, stage: 'go'}; for(let k = 0; k < 12; k++){ const p = shxSpot(S, m, 110 - OX * .3, 290 + OX * .3, 140, 166, [], 1); if(p && Math.abs(p[0] - 200) > 30 && goPx(m, ...p, st)) return st; } return null; },
+    step(S, st, t){ const m = st.m;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'call'; st.at = t; st.k = ''; faceX(m, 200 / 1.5); S.sh.dragon = {at: t, m, x: m.x * 1.5, y: m.y * 1.5}; return true; }
+      const a = t - st.at, want = a < .4 ? 'Idle' : a < 2 ? 'Charge' : a < 3 ? 'Pose' : a < 5.3 ? 'Idle' : a < 6 ? 'Roar' : 'Idle';
+      if(want !== st.k){ st.k = want; holdAct(m, animOf(m, want === 'Charge' ? ['Charge', 'Idle'] : want === 'Pose' ? ['Pose', 'Idle'] : want === 'Roar' ? ['Shoot', 'Attack', 'Idle'] : ['Idle'])); }
+      if(!st.roar && a > 5.35){ st.roar = true; pkShake(2, 600); } if(!st.boom && a > SHX_DBURST){ st.boom = true; pkShake(1, 300); }
+      return a < 6.6; }},
+  // Fairy (Shrine): a pink ring of light spreads over the ground round it; the fallen leaves inside it light up pink one
+  // by one, lift off and float slowly up through the shafts of light like little lanterns, and fade among the treetops,
+  // while the stone lanterns glow pink
+  shLant: {id: 'shLant', type: 'Fairy',
+    start(S, m, t){ const st = {m, stage: 'go'}; for(let k = 0; k < 12; k++){ const p = shxSpot(S, m, 70 - OX * .6, 320 + OX * .6, 140, 168, [], 1); if(p && goPx(m, ...p, st)) return st; } return null; },
+    step(S, st, t){ const m = st.m;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'glow'; st.at = t; holdAct(m, animOf(m, ['Pose', 'Charge', 'Idle'])); S.sh.lant = {at: t, x: m.x * 1.5, y: m.y * 1.5}; S.fairyGlow = t + 1.4; return true; }
+      const a = t - st.at; if(!st.rest && a > 1.6){ st.rest = true; holdAct(m, animOf(m, ['Idle'])); }
+      return a < 3.2; }},
   // Ground: digs down in a spray of dirt; a bulge races along under the floor, then it bursts up somewhere else
   tunnel: {id: 'tunnel', type: 'Ground',
     start(S, m, t){ const p = scenePoint(m); if(Math.hypot(p.x - m.x, p.y - m.y) < 30) return null; const st = {m, p, at: t, stage: 'dig'}; m.task = st; holdAct(m, animOf(m, ['Attack', 'Strike', 'Charge'])); return st; },
@@ -6870,11 +6937,10 @@ function qaKeptPx(c, kind, i, x, y, t){
   if(p > .5){ c.fillStyle = `rgba(255,255,255,${(.8 * (p - .5) * 2).toFixed(2)})`; c.fillRect(x - 9, y - 12, 6, 1); c.fillRect(x - 9, y - 11, 2, 1); }
   if(p > .95){ const e = t - o.at, g = (e % 3) / 3; if(g < .1) qaStar(c, x + (Math.floor(e / 3) % 2 ? 6 : -6), y - 9, 2, `rgba(255,255,255,${(1 - g / .1).toFixed(2)})`); }   // a glint now and then
   if(o && t > o.end && t < o.end + 1.4) for(let j = 0; j < 16; j++){ const q = ((t - o.end) * .9 + j / 16) % 1; c.fillStyle = `rgba(210,170,120,${(.8 * (1 - q)).toFixed(2)})`; c.fillRect(Math.round(x - 40 + q * 70 + ART.hash(j, 9) * 10), Math.round(y - 24 + ART.hash(9, j) * 20 + q * 6), 2, 1); } }   // a gust dusts it over
-// the shrines' shared bits: lanterns, the bell, pebble rings, blooms and the rainbow
+// the shrines' shared bits: lanterns, the bell and pebble rings
 const shrineOk = (S, x, y) => ![...S.lanterns.map(([a, b]) => [a, b, 7, 3]), [S.bell[0], S.bell[1], 14, 4], ...S.blocks].some(([bx, by, rx, ry]) => inE(x, y, bx, by, rx, ry));
 function shrineUnder(S, c, t){
-  S.rings = S.rings.filter(o => t - o.at < 22); S.blooms = S.blooms.filter(o => t - o.at < 16);
-  S.blooms.forEach(o => { if(t < o.at) return; const g = Math.min(1, (t - o.at) / .5), h = Math.round(4 * g); c.fillStyle = '#4f9a3c'; c.fillRect(Math.round(o.x), Math.round(o.y) - h, 1, h); c.fillStyle = o.col; c.fillRect(Math.round(o.x) - 1, Math.round(o.y) - h - 2, 3, 2); });
+  S.rings = S.rings.filter(o => t - o.at < 22);
   shrineActUnder(S, c, t);
 }
 function shrineFront(S, c, t){
@@ -6883,11 +6949,9 @@ function shrineFront(S, c, t){
   if(S.psy && t - S.psy.at < 3.4){ const a = t - S.psy.at, k = Math.sin(Math.min(1, a / 3.4) * Math.PI); ART.glow(c, S.psy.x, S.psy.y - 8, 40, '230,120,255', .3 * k);   // a swirl of leaves round the Psychic
     for(let i = 0; i < 22; i++){ const ang = i / 22 * Math.PI * 2 + a * (2 + (i % 3) * .4), r = 18 + (i % 4) * 6 - a * 2; c.globalAlpha = k; c.fillStyle = ART.SH_LEAF[i % 3]; c.fillRect(Math.round(S.psy.x + Math.cos(ang) * r), Math.round(S.psy.y - 6 - (i % 5) * 4 * k + Math.sin(ang) * r * .3), 2, 1); c.globalAlpha = 1; } }
   if(S.ring && t - S.ring < 2.4){ const a = t - S.ring, [bx, by] = S.bell; for(let k = 0; k < 3; k++){ const p = a - k * .4; if(p > 0 && p < 1.6){ c.fillStyle = `rgba(255,230,170,${(.8 * (1 - p / 1.6)).toFixed(2)})`; ART.ring(c, bx, by - 18, 8 + p * 50, 5 + p * 26, 40); } } }
-  const B = S.bow; if(B && t - B.at < 5){ const a = t - B.at, al = Math.min(1, a / .5) * (a > 3.5 ? 1 - (a - 3.5) / 1.5 : 1);
-    ['#f8a0b0', '#f8c890', '#f8f0a0', '#a8e8a8', '#a8c8f8', '#c8a8f0'].forEach((col, i) => { c.fillStyle = col; c.globalAlpha = al * .85; for(let k = 0; k <= 40; k++){ const ang = Math.PI + k / 40 * Math.PI; c.fillRect(Math.round(B.x + Math.cos(ang) * (26 - i)), Math.round(B.y + 14 + Math.sin(ang) * (18 - i * .7)), 1, 1); } }); c.globalAlpha = 1; }
   shrineActFront(S, c, t);
 }
-const shrineState = () => ({rings: [], blooms: [], bow: null, ring: 0, fairyGlow: -99, psy: null, gust: 0, sh: {}});
+const shrineState = () => ({rings: [], ring: 0, fairyGlow: -99, psy: null, gust: 0, sh: {}});
 const shrineLanternGlow = (S, x, y) => { const flare = S.ring && S.t - S.ring < 1.2; return [x, y - 14, flare ? 34 : 24, S.t - S.fairyGlow < 6 ? '255,150,220' : '255,214,122', (flare ? .6 : .4) * (1 - shWispK(S, S.t))]; };
 // ----- the Shrine's type activities: what each one draws (their state is in the scene's sh: wisps, purify, shake, pile, frost, dusk) -----
 const shE = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
@@ -6922,7 +6986,7 @@ function shFrostLayer(){ if(shFrostOX !== OX){ shFrostOX = OX; const w = 400 + 2
     for(let i = 0, n = Math.round(900 * w / 400); i < n; i++){ const x = Math.floor(ART.hash(i, 51) * w), y = Math.floor(96 + ART.hash(51, i) * 84); g.fillStyle = i % 3 ? `rgba(255,255,255,${(.25 + .5 * (y - 96) / 84).toFixed(2)})` : 'rgba(200,232,255,.6)'; g.fillRect(x, y, i % 4 ? 1 : 2, 1); }
     shFrostC = cv; } return shFrostC; }
 // under everyone: the stream, the leaves shaken from the maple, and the frost
-function shrineActUnder(S, c, t){ const H = S.sh;
+function shrineActUnder(S, c, t){ const H = S.sh; shxUnder(S, c, t);
   if(H.purify) shStream(c, H.purify, t);
   if(H.pile){ const a = t - H.pile.at; if(a > 10) H.pile = null; else { c.globalAlpha = Math.min(1, (10 - a) / 1.5); H.pile.leaves.forEach(f => { if(a - f.at >= f.dur){ c.fillStyle = f.col; c.fillRect(Math.round(f.x1), Math.round(f.y1), 2, 1); } }); c.globalAlpha = 1; } }
   if(H.frost){ const F = H.frost, a = t - F.at, k = 1 - shE((a - 5.8) / 1.4), big = 1.3 * (300 + OX), R = shE((a - .3) / 1.9) * big; if(R <= 0 || k <= 0) return;
@@ -6936,7 +7000,7 @@ function shBasinFx(c, x, y, S, t){ const P = S.sh.purify, F = S.sh.frost;
     for(let i = 0; i < 6; i++){ const p = (t * 1.6 + i / 6) % 1; c.fillStyle = `rgba(225,244,255,${(.7 * k).toFixed(2)})`; c.fillRect(x - 10 + i * 4, y - 7 + Math.round(p * 6), 1, 2); } } }
   if(F){ const a = t - F.at, ice = shE((a - 1.1) / .5) * (1 - shE((a - 5.8) / 1.4)); if(ice > 0){ c.globalAlpha = ice; c.fillStyle = '#e4f4ff'; c.fillRect(x - 11, y - 7, 22, 2); c.fillStyle = '#b4d8f4'; c.fillRect(x - 6, y - 7, 1, 1); c.fillRect(x - 5, y - 6, 3, 1); c.fillRect(x + 4, y - 7, 2, 1); c.globalAlpha = 1; } } }
 // over everyone: the tints and the glows that shine through them, the wisps, the ladle, falling leaves, breath, the fireflies
-function shrineActFront(S, c, t){ const H = S.sh, glow = ART.glow;
+function shrineActFront(S, c, t){ const H = S.sh, glow = ART.glow; shxFront(S, c, t);
   if(H.wisps){ const W = H.wisps, a = t - W.at, k = shWispK(S, t);
     if(k > 0){ shFull(c, `rgba(24,16,52,${(.4 * k).toFixed(3)})`); S.lanterns.forEach(([x, y], i) => { const f = ART.hash(Math.floor(t * 12), i) > .25 ? 1 : .35; softBlob(c, x, y - 14, 30, 30, '18,14,40', .45 * k); glow(c, x, y - 14, 24, '120,170,255', .45 * k * f); glow(c, x, y - 14, 7, '210,235,255', .8 * k * f); }); }
     if(a < 5){ const h = headOf(W.m), q = Math.min(1, a * 3, (5 - a) * 2); softBlob(c, h.x, h.y + 6, 16, 15, '150,110,210', .4 * q); glow(c, h.x, h.y, 5, '216,200,255', .4 * q); }
@@ -6972,6 +7036,171 @@ function shrineActFront(S, c, t){ const H = S.sh, glow = ART.glow;
     if(a < 7.4){ const h = headOf(D.m), q = Math.min(1, a * 3, (7.4 - a) * 2); softBlob(c, h.x, h.y + 6, 16, 15, '40,20,60', .5 * q); glow(c, h.x, h.y, 6, '255,190,90', .35 * q); } } }
 
 
+// ----- the Shrine's newer type activities: Normal heap, Electric spark, Fighting kata, Ground ripple, Rock cairn, Dragon
+// leaf dragon and Fairy leaf lanterns. Their state is in the scene's sh too (heap, spark, kata, ripple, cairn, dragon, lant).
+// Every leaf they use is one of the clearing's own golds -----
+const SHX_GOLD = ['#a86a10', '#d09a20', '#f0c030', '#f8e070'], SHX_LEAF = ['#d09a20', '#f0c030', '#f8e070'];
+const SHX_KEEP = 15;   // the heap and the cairn stay this long (s) after the activity, then fade
+const shxCl = v => Math.max(0, Math.min(1, v));
+const shxTri = (a, a0, f0, a1, f1) => shE((a - a0) / f0) * (1 - shE((a - a1) / f1));
+const shxRgba = (rgb, a) => `rgba(${rgb},${shxCl(a).toFixed(3)})`;
+const shxDot = (c, x, y, col, w = 1, h = 1) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), w, h); };
+const shxDisc = (c, x, y, rx, ry, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, Math.max(.1, rx), Math.max(.1, ry), 0, 0, Math.PI * 2); c.fill(); };
+// a free spot (canvas px) between x0..x1, y0..y1, clear of the stepping stones, with the spots at offs round it clear too
+function shxSpot(S, m, x0, x1, y0, y1, offs, tries = 16){ const [f, py0] = ART.SH_PATH;
+  for(let k = 0; k < tries; k++){ const x = rand(x0, x1), y = rand(y0, y1); if(y > py0 - 4 && Math.abs(x - f(y)) < 24) continue;
+    if([[0, 0], ...offs].every(([dx, dy]) => S.ok((x + dx) / 1.5, (y + dy) / 1.5, m))) return [x, y]; } return null; }
+// a little maple leaf (s 1 is about 6 px across), and one fluttering down (it flips as it spins)
+const SHX_MAPLE = [[0, -3.2], [.9, -1.2], [3, -1.8], [2.1, .3], [2.8, 2], [.4, 1.2], [0, 3], [-.4, 1.2], [-2.8, 2], [-2.1, .3], [-3, -1.8], [-.9, -1.2]];
+function shxLeaf(c, x, y, rot, col, a = 1, s = 1, flip = 1){ if(a <= .01) return; c.save(); c.translate(x, y); c.rotate(rot); c.scale(s * flip, s); c.globalAlpha = shxCl(a);
+  c.fillStyle = col; c.beginPath(); SHX_MAPLE.forEach(([px, py], i) => i ? c.lineTo(px, py) : c.moveTo(px, py)); c.closePath(); c.fill();
+  if(s >= 1){ c.strokeStyle = 'rgba(130,80,10,.85)'; c.lineWidth = .7 / s; c.stroke(); } c.restore(); }   // (big ones get a darker edge, to stand out from the carpet)
+const shxFlutter = (c, x, y, t, i, col, a = 1, s = 1) => shxLeaf(c, x, y, Math.sin(t * 2.4 + i) * 1.1 + i, col, a, s, Math.cos(t * 3 + i * 1.7) > 0 ? 1 : -.6);
+// a leaf popped out from (x0, y0) at (vx, vy) for .35 s, then drifting down to the ground at gy: [x, y, landed]
+function shxFall(x0, y0, vx, vy, e, gy, i){ const p = Math.min(e, .35); let x = x0 + vx * p, y = y0 + vy * p;
+  if(e > .35){ const u = e - .35; x += Math.sin(u * 2.2 + i) * 6 + u * 4; y += u * (13 + ART.hash(i, 9) * 6); } return y >= gy ? [x, gy, 1] : [x, y, 0]; }
+// a heap of fallen leaves centred on (x, y), h tall and w wide
+function shxHeapPx(c, x, y, w, h, a = 1, seed = 3){ if(h <= .3 || a <= 0) return; const H = ART.hash; c.save(); c.globalAlpha = a;
+  c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(x + 1, y, w * .55, 2.4, 0, 0, Math.PI * 2); c.fill();
+  shxDisc(c, x, y - h * .35, w * .5, h * .55 + 1, SHX_GOLD[0]); shxDisc(c, x - 1, y - h * .5, w * .42, h * .5, SHX_GOLD[1]); shxDisc(c, x - 2, y - h * .65, w * .3, h * .35, SHX_GOLD[2]);
+  for(let i = 0, n = Math.round(w * h * .35); i < n; i++){ const u = H(i, seed) * 2 - 1, v = H(seed, i); shxDot(c, x + u * w * .45, y - v * h * Math.sqrt(1 - u * u) - .5, SHX_GOLD[i % 4], 2, 1); } c.restore(); }
+
+// Normal: the leaves it sweeps in (src), the ones that burst out when it lands (burst) and how big the heap is
+function shxHeapState(t, x, y, d){ const H = ART.hash, s = Math.floor(rand(0, 999)), src = [], burst = [];
+  for(let i = 0; src.length < 56 && i < 200; i++){ const lx = x - d * (10 + H(i, s) * 80), ly = y + (H(s, i) - .5) * 30; if(Math.hypot(lx - x, (ly - y) * 2) > 18) src.push({x: lx, y: ly, ta: .6 + H(i, s + 1) * 2.4, col: SHX_LEAF[i % 3], j: i}); }
+  for(let i = 0; i < 100; i++){ const a = -Math.PI / 2 + (H(i, s + 2) - .5) * 2.6, v = 60 + H(i, s + 3) * 110; burst.push({vx: Math.cos(a) * v * 1.2, vy: Math.sin(a) * v, gy: Math.max(110, Math.min(178, y + (H(i, s + 4) - .5) * 44)), col: SHX_LEAF[i % 3], dl: H(i, s + 5) * .12}); }
+  return {at: t, x, y, d, src, burst, jump: null}; }
+const shxHeapEnd = (Hp) => (Hp.jump || Hp.at + 4.1) + SHX_KEEP;
+const shxHeapFade = (Hp, t) => 1 - shE((t - shxHeapEnd(Hp)) / 1.5);
+const shxHeapItem = (Hp, t) => { const a = t - Hp.at, j = Hp.jump ? t - Hp.jump : -1; return j < 0 ? [30, 3 + 9 * shxCl((a - .6) / 2.6)] : [30 + 16 * shE(j / .4), 2 + 3 * (1 - shE(j / .4))]; };
+
+// Electric: how bright the rope and each lantern are
+const shxRopeK = a => shxTri(a, 1.0, .2, 4.6, 1);
+const shxLanK = (a, i) => shxTri(a, 2.4 + i * .35, .15, 5.8, 1.4);
+const SHX_SHIDE = [182, 194, 206, 218];
+// the Electric type's lantern blaze for the lantern at x (0 to 1)
+const shxLit = (S, x) => { const P = S.sh.spark; if(!P) return 0; const i = P.lan.findIndex(p => Math.abs(p[0] - x) < 1); return i < 0 ? 0 : shxLanK(S.t - P.at, i); };
+
+// Fighting: when it strikes, and where each leaf meets its strike
+const SHX_KATA = [1.2, 2.0, 2.7, 3.3, 3.9, 4.5], SHX_KO = 5.6;
+const shxKataPt = (K, i) => [K.x + (i % 2 ? 14 : -14), K.y - K.h * .55 - (i % 3) * 4];
+const shxKataRing = K => { if(!K.ring){ const H = ART.hash, s = Math.round(K.x); K.ring = Array.from({length: 60}, (_, i) => { const a = H(i, s) * Math.PI * 2, r = 18 + H(s, i) * 30; return {x: K.x + Math.cos(a) * r, y: K.y + Math.sin(a) * r * .35, col: SHX_LEAF[i % 3], v: 40 + H(i, s + 1) * 40}; }); } return K.ring; };
+
+// Ground: the stamps [when, how hard], and how far the leaf at (x, y) is lifted a s in
+const SHX_STAMP = [[1.0, 6], [2.3, 8], [3.7, 15]], SHX_WAVE = 95;
+const shxLift = (R, x, y, a) => SHX_STAMP.reduce((s, [at, amp]) => { const r = (a - at) * SHX_WAVE; if(r < 0) return s; const d = Math.hypot(x - R.x, (y - R.y) / .35); return s + amp * Math.exp(-(((d - r) / 9) ** 2)) * Math.max(0, 1 - r / 520); }, 0);
+
+// Rock: the cairn's stones [rx, ry, colour, light], when each lands and how high its base is
+const SHX_STONES = [[13, 4.6, '#8a8578', '#a8a294'], [10.6, 4.1, '#7a766c', '#9a958a'], [8.6, 3.7, '#948e80', '#b0aa9c'], [6.6, 3.2, '#7e7a70', '#a09a8e'], [4.6, 2.7, '#9a958a', '#c0baa8']];
+const shxStoneT = i => 1.0 + i * 1.05, shxStoneY = (C, i) => SHX_STONES.slice(0, i).reduce((y, s) => y - s[1] * 2 + .6, C.y);
+function shxCairnPx(c, C, t){ const a = t - C.at, fade = 1 - shE((t - C.end) / 1.5); if(fade <= 0) return; c.save(); c.globalAlpha = fade;
+  c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(C.x + 1, C.y + 1, 15, 3.4, 0, 0, Math.PI * 2); c.fill();
+  SHX_STONES.forEach(([rx, ry, c0, c1], i) => { const e = a - shxStoneT(i); if(e < 0) return; const gx = C.x + (i % 2 ? 22 : -24) * C.d, gy = C.y + 3, base = shxStoneY(C, i) - ry; let x, y, rot = 0;
+    if(e < .9){ const k = shE(e / .9); x = gx + (C.x - gx) * k; y = gy + (base - gy) * k - Math.sin(k * Math.PI) * 16; rot = (1 - k) * (i % 2 ? .5 : -.5); }
+    else { x = C.x; y = base; const b = e - .9; if(b < .3) y -= Math.sin(b / .3 * Math.PI) * 1.5; }
+    if(i === 4 && e > .9) rot = Math.sin((e - .9) * 9) * .3 * Math.max(0, 1 - (e - .9) / 1.6);
+    c.save(); c.translate(x, y + ry); c.rotate(rot); c.translate(-x, -(y + ry)); shxDisc(c, x, y, rx, ry, c0); shxDisc(c, x - rx * .2, y - ry * .35, rx * .7, ry * .5, c1);
+    if(i === 0){ shxDot(c, x - 10, y + 1, '#7a8a40', 6, 1); shxDot(c, x + 4, y + 2, '#8a9a48', 4, 1); shxDot(c, x - 8, y + 2, '#6a7a38', 3, 1); } c.restore(); });
+  const lf = a - 7.6; if(lf > 0){ const top = shxStoneY(C, 5) - 1, [x, y, g] = shxFall(C.x + 30 * C.d, C.y - 70, -8 * C.d, 0, lf, top, 3); shxLeaf(c, g ? C.x + 1 : x, g ? top : y, g ? .4 : Math.sin(t * 2.4) * 1.1, SHX_LEAF[1], 1, .6); }
+  c.restore(); }
+
+// Dragon: its body follows a helix up the great tree; seg(j) is where segment j is (0 the head) and how far in front
+const SHX_NSEG = 64, SHX_SEGU = .011, SHX_DBURST = 6.1;
+const shxDU = a => a < 2 ? -1 : (a - 2) / 3.2;
+const shxHelix = u => { u = Math.max(0, u); const g = u * 4 * Math.PI - Math.PI * .5; return [200 + Math.cos(g) * 36, 112 - Math.min(u, 1) * 94, Math.sin(g)]; };
+const shxSeg = (j, a) => shxHelix(shxDU(a) - j * SHX_SEGU);
+function shxDragonHead(c, x, y, dir, dep, roar){ const s = 1.25 * (.9 + .12 * dep); c.save(); c.translate(x, y); c.scale(dir * s, s);
+  c.fillStyle = SHX_GOLD[0]; for(let k = 0; k < 4; k++) c.fillRect(-7 - k * 1.5, -4 + k, 3, 2);
+  shxDisc(c, 0, 0, 6, 4.4, SHX_GOLD[1]); shxDisc(c, 5, 1, 4.5, 2.6, SHX_GOLD[2]); shxDisc(c, -1, -1.5, 3.5, 2, SHX_GOLD[3]);
+  c.strokeStyle = SHX_GOLD[0]; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-2, -3.5); c.lineTo(-6, -9); c.moveTo(1, -3.5); c.lineTo(-1, -9.5); c.stroke();
+  if(roar > 0){ c.fillStyle = '#5a2a10'; c.beginPath(); c.moveTo(4, 1.5); c.lineTo(10, 1 - 2 * roar); c.lineTo(10, 3 + 2 * roar); c.closePath(); c.fill(); }
+  c.fillStyle = '#2a1408'; c.fillRect(1, -2, 2, 1.6); c.restore(); }
+function shxDragon(c, D, t, front){ const a = t - D.at; if(a < 2 || a > SHX_DBURST) return; const roar = shxTri(a, 5.3, .15, 5.9, .2), u0 = shxDU(a);
+  for(let j = SHX_NSEG - 1; j >= 0; j--){ if(u0 - j * SHX_SEGU < 0) continue; const [x, y, d] = shxSeg(j, a); if((d >= 0) !== front) continue; const w = Math.sin(t * 6 + j) * .8;
+    if(j === 0){ const [x2] = shxSeg(0, a - .05); shxDragonHead(c, x, y + w, x >= x2 ? 1 : -1, d, roar); continue; }
+    const r = (5.2 - j * .05) * (.9 + .12 * d); shxDisc(c, x, y + w, r, r * .8, j % 6 < 2 ? SHX_GOLD[1] : j % 6 < 4 ? SHX_GOLD[2] : SHX_GOLD[0]); shxDisc(c, x - .8, y + w - .8, r * .55, r * .4, SHX_GOLD[3]);
+    if(j % 4 === 0 && j < SHX_NSEG - 6) shxDot(c, x - 1, y + w - r - 1, SHX_GOLD[0], 2, 2); } }
+const shxDragonLeaves = D => { if(!D.leaves){ const H = ART.hash; D.leaves = Array.from({length: SHX_NSEG * 3}, (_, i) => ({j: i % SHX_NSEG, ox: (H(i, 81) - .5) * 9, oy: (H(i, 82) - .5) * 7, gy: 118 + H(i, 83) * 58, col: SHX_LEAF[i % 3]})); } return D.leaves; };
+const shxDragonLeaf = (D, l, i, a) => { const [x0, y0] = shxSeg(l.j, SHX_DBURST); return shxFall(x0 + l.ox, y0 + l.oy, (x0 - 200) * .8 + l.ox * 4, -20 + l.oy * 4, a - SHX_DBURST, l.gy, i); };
+
+// Fairy: the leaves round it that light up and float away like lanterns
+const shxLantLeaves = L => { if(!L.leaves){ const H = ART.hash, s = Math.round(L.x); L.leaves = Array.from({length: 26}, (_, i) => { const g = H(i, s) * Math.PI * 2, r = 10 + H(s, i) * 62; return {x: L.x + Math.cos(g) * r, y: L.y + Math.sin(g) * r * .32, at: .7 + r / 50, up: 1.3 + H(i, s + 1) * .6, top: 16 + H(i, s + 2) * 50, dx: (H(i, s + 3) - .3) * 90, col: SHX_LEAF[i % 3]}; }); } return L.leaves; };
+const shxLantPos = (l, a, t, i) => { const e = a - l.at - l.up; if(e < 0) return [l.x, l.y, 0]; const k = 1 - Math.exp(-e / 2.4); return [l.x + l.dx * k + Math.sin(t * 1.1 + i) * 5 * k, l.y + (l.top - l.y) * k, k]; };
+
+// with the props (sorted by y): the heap and the cairn
+function shxItems(S, t){ const H = S.sh, L = [];
+  if(H.heap){ const Hp = H.heap; if(t > shxHeapEnd(Hp) + 1.5) H.heap = null; else L.push([Hp.y, c => { const [w, h] = shxHeapItem(Hp, t); shxHeapPx(c, Hp.x, Hp.y, w, h, shxHeapFade(Hp, t)); }]); }
+  if(H.cairn){ const C = H.cairn; if(t > C.end + 1.5) H.cairn = null; else L.push([C.y, c => shxCairnPx(c, C, t)]); }
+  return L; }
+// the cairn is in the way while it stands
+const shxBlocks = S => S.sh && S.sh.cairn ? [[S.sh.cairn.x, S.sh.cairn.y, 14, 4]] : [];
+
+// under everyone: the leaves swept in and the ones settled round the heap, the ripples, the fallen leaves of the kata and
+// the dragon, the dragon's coils behind the tree, the Fairy's ring of light
+function shxUnder(S, c, t){ const H = S.sh, glow = ART.glow;
+  if(H.heap){ const Hp = H.heap, a = t - Hp.at, f = shxHeapFade(Hp, t);
+    Hp.src.forEach(l => { const e = (a - l.ta) / .8; if(e > 1) return; const k = shE(shxCl(e)), x = l.x + (Hp.x + (ART.hash(l.j, 7) - .5) * 14 - l.x) * k, y = l.y + (Hp.y - 2 - l.y) * k - Math.abs(Math.sin(k * Math.PI * 2)) * 3;
+      c.globalAlpha = a < .4 ? shE(a / .4) : 1; shxDot(c, x, y, l.col, 2, 1); shxDot(c, x + 1, y + 1, l.col); c.globalAlpha = 1; });
+    if(Hp.jump){ c.globalAlpha = f; Hp.burst.forEach((l, i) => { const [x, y, g] = shxFall(Hp.x, Hp.y - 6, l.vx, l.vy, t - Hp.jump - l.dl, l.gy, i); if(g) shxDot(c, x, y, l.col, 2, 1); }); c.globalAlpha = 1; } }
+  if(H.ripple){ const R = H.ripple, a = t - R.at; if(a > 10) H.ripple = null; else {
+    SHX_STAMP.forEach(([at, amp]) => { const r = (a - at) * SHX_WAVE; if(r < 0 || r > 520) return; c.strokeStyle = shxRgba('120,90,40', .35 * Math.min(1, amp / 7) * (1 - r / 520)); c.lineWidth = 2; c.beginPath(); c.ellipse(R.x, R.y, r, r * .35, 0, 0, Math.PI * 2); c.stroke();
+      c.strokeStyle = shxRgba('255,240,180', .25 * (1 - r / 520)); c.lineWidth = 1; c.beginPath(); c.ellipse(R.x, R.y - 1.5, r, r * .35, 0, 0, Math.PI * 2); c.stroke(); });
+    const w = 400 + 2 * OX, n = Math.round(900 * w / 400); for(let i = 0; i < n; i++){ const x = -OX + ART.hash(i, 51) * w, y = 116 + ART.hash(i, 52) * 64, h = shxLift(R, x, y, a); if(h < .6) continue;
+      c.fillStyle = 'rgba(60,40,10,.25)'; c.fillRect(Math.round(x), Math.round(y) + 1, 3, 1); const col = SHX_LEAF[i % 3]; shxDot(c, x, y - h, col, 3, 1); shxDot(c, x + 1, y - h - 1, col); } } }
+  if(H.kata){ const K = H.kata, a = t - K.at, e = a - SHX_KO; if(a > 10) H.kata = null; else if(e > 0){ const f = 1 - shE((a - 8.4) / 1);
+    shxKataRing(K).forEach((l, i) => { const d = Math.hypot(l.x - K.x, (l.y - K.y) / .35), s = e - d / 90; if(s < 0) return; const [x, y, g] = shxFall(l.x, l.y, (l.x - K.x) * .6, -l.v, s, l.y, i); if(g){ c.globalAlpha = f; shxDot(c, x, y, l.col, 2, 1); c.globalAlpha = 1; } }); } }
+  if(H.dragon){ const D = H.dragon, a = t - D.at; if(a > 10.6) H.dragon = null; else {
+    const g = shxTri(a, .5, .6, 2.2, .4); if(g > 0) for(let i = 0; i < 40; i++){ const e = ((a - .5) * .8 + i / 40) % 1, ang = i * 2.4 + e * 8, r = (1 - e) * 70 + 4; c.globalAlpha = g; shxDot(c, 200 + Math.cos(ang) * r, 114 + Math.sin(ang) * r * .3 - e * 6, SHX_LEAF[i % 3], 2, 1); c.globalAlpha = 1; }
+    c.save(); c.beginPath(); c.rect(-OX - 10, -OY - 10, CW + 20, CH + 20); c.rect(224, 0, -48, 104); c.clip('evenodd'); shxDragon(c, D, t, false); c.restore();
+    if(a > SHX_DBURST){ c.globalAlpha = 1 - shE((a - 9.3) / 1); shxDragonLeaves(D).forEach((l, i) => { const [x, y, gd] = shxDragonLeaf(D, l, i, a); if(gd) shxDot(c, x, y, l.col, 2, 1); }); c.globalAlpha = 1; } } }
+  if(H.lant){ const L = H.lant, e = t - L.at - .4; if(e > 0 && e < 2.2){ const r = e * 40, k = 1 - e / 2.2; c.strokeStyle = shxRgba('255,170,220', .7 * k); c.lineWidth = 1.5; c.beginPath(); c.ellipse(L.x, L.y, r, r * .32, 0, 0, Math.PI * 2); c.stroke(); softBlob(c, L.x, L.y, r, r * .32, '255,180,225', .2 * k); } } }
+
+// over everyone: the heap round it as it lands, the bursting leaves, the sparks and bolts, the kata's leaves and strikes,
+// the stamps' dust, the dragon in front of the tree and its falling leaves, the leaf lanterns
+function shxFront(S, c, t){ const H = S.sh, glow = ART.glow;
+  if(H.heap && H.heap.jump){ const Hp = H.heap, j = t - Hp.jump, f = shxHeapFade(Hp, t);
+    if(j < 1.5){ c.save(); c.beginPath(); c.rect(Hp.x - 40, Hp.y - 9, 80, 20); c.clip(); shxHeapPx(c, Hp.x, Hp.y + 4, 40, 12, 1 - shE((j - 1.2) / .3), 7); c.restore(); }
+    Hp.burst.forEach((l, i) => { const e = j - l.dl; if(e < 0) return; const [x, y, g] = shxFall(Hp.x, Hp.y - 6, l.vx, l.vy, e, l.gy, i); if(!g) shxFlutter(c, x, y, t, i, l.col, f, .6 + ART.hash(i, 10) * .3); }); }
+  if(H.spark){ const P = H.spark, a = t - P.at; if(a > 7.6) H.spark = null; else { const m = P.m, f = Math.floor(t * 18), rk = shxRopeK(a), hd = headOf(m);
+    if(a < .8) for(let i = 0; i < 3; i++) qaBolt(c, hd.x + (ART.hash(i, f) - .5) * 20, hd.y + ART.hash(f, i) * 20, hd.x + (ART.hash(i + 4, f) - .5) * 20, hd.y + ART.hash(f, i + 4) * 20, f + i, .9, 6);
+    if(a > .6 && a < .95) qaBolt(c, hd.x, hd.y, 200, 56, f, 1, 14);
+    if(rk > 0){ c.fillStyle = shxRgba('255,240,140', .55 * rk); c.fillRect(176, 52, 48, 4); glow(c, 200, 56, 40, '255,230,120', .35 * rk);
+      for(let j = 0; j < 2; j++){ const x = 176 + ((a * 1.4 + j * .5) % 1) * 48; glow(c, x, 54, 8, '255,255,200', .8 * rk); c.fillStyle = shxRgba('255,255,255', rk); c.fillRect(Math.round(x) - 1, 53, 3, 2); }
+      SHX_SHIDE.forEach((x, i) => { const fl = .6 + .4 * Math.sin(t * 20 + i * 3); c.fillStyle = shxRgba('255,250,170', rk * fl); c.fillRect(x, 56, 3, 3); c.fillRect(x + 1, 59, 3, 3); glow(c, x + 2, 59, 7, '255,240,140', .5 * rk * fl);
+        if(i < 3 && ART.hash(i, f) > .45) qaBolt(c, x + 3, 58, SHX_SHIDE[i + 1], 58, f + i * 7, rk, 4); }); }
+    P.lan.forEach(([x, y], i) => { const s = 2.4 + i * .35, ly = y - 15; if(a > s - .12 && a < s + .2) qaBolt(c, i ? 222 : 178, 56, x, ly, f + i * 13, 1, 16);
+      const k = shxLanK(a, i); if(k > 0) for(let j = 0; j < 2; j++) if(ART.hash(j + i * 2, f) > .5) qaBolt(c, x, ly, x + (ART.hash(j, f + 3) - .5) * 22, ly + (ART.hash(f, j + 5) - .5) * 14, f + j * 3, .8 * k, 5); });
+    if((a > .6 && a < .72) || (a > 2.4 && a < 2.5) || (a > 2.75 && a < 2.85)) shFull(c, 'rgba(255,250,220,.22)'); } }
+  if(H.kata){ const K = H.kata, a = t - K.at;
+    SHX_KATA.forEach((s, i) => { const [px, py] = shxKataPt(K, i), e = a - s, col = i % 2 ? SHX_LEAF[1] : SHX_LEAF[0];
+      if(e < 0 && e > -2.4){ const u = -e; shxFlutter(c, px + Math.sin(u * 2.4 + i) * 6 * Math.min(1, u), py - u * 30, t, i, col, shE((2.4 - u) / .4), 1.25); }
+      if(e >= 0 && e < 1.6){ const al = 1 - shE((e - 1) / .6); [-1, 1].forEach(d => { const x = px + d * (6 + e * 18), y = py - 6 * e + 30 * e * e; c.save(); c.beginPath(); c.rect(d > 0 ? x : x - 6, y - 6, 6, 12); c.clip(); shxLeaf(c, x - d * .5, y, e * 9 * d + i, col, al, 1.25); c.restore(); });
+        if(e < .25){ const k = 1 - e / .25; qaStar(c, px, py, Math.round(2 + 4 * k), shxRgba('255,250,220', k)); glow(c, px, py, 10, '255,240,200', .6 * k); } } });
+    const e = a - SHX_KO; if(e > 0){ const f = 1 - shE((a - 8.4) / 1);
+      if(e < .7){ c.strokeStyle = shxRgba('255,240,200', .8 * (1 - e / .7)); c.lineWidth = 1.5; c.beginPath(); c.ellipse(K.x, K.y, 10 + e * 90, (10 + e * 90) * .35, 0, 0, Math.PI * 2); c.stroke(); }
+      shxKataRing(K).forEach((l, i) => { const d = Math.hypot(l.x - K.x, (l.y - K.y) / .35), s = e - d / 90; if(s < 0) return; const [x, y, g] = shxFall(l.x, l.y, (l.x - K.x) * .6, -l.v, s, l.y, i); if(!g) shxFlutter(c, x, y, t, i, l.col, f, .6); });
+      if(e < .5) for(let j = 0; j < 14; j++){ const g = j / 14 * Math.PI * 2, r = 6 + e * 50; softBlob(c, K.x + Math.cos(g) * r, K.y + Math.sin(g) * r * .35, 4, 2.5, '230,215,170', .5 * (1 - e / .5)); } } }
+  if(H.ripple){ const R = H.ripple, a = t - R.at; SHX_STAMP.forEach(([at, amp]) => { const e = a - at; if(e > 0 && e < .5) for(let j = 0; j < 12; j++){ const g = j / 12 * Math.PI * 2, r = 6 + e * 30; softBlob(c, R.x + Math.cos(g) * r, R.y + Math.sin(g) * r * .35, 4 + e * 6, 2.5 + e * 3, '210,180,120', .55 * (1 - e / .5) * amp / 13 + .15); } }); }
+  if(H.cairn){ const C = H.cairn, a = t - C.at;
+    SHX_STONES.forEach((s, i) => { const e = a - shxStoneT(i); if(e < 0 || e > .5) return; const gx = C.x + (i % 2 ? 22 : -24) * C.d; for(let j = 0; j < 8; j++){ const g = j / 8 * Math.PI * 2; softBlob(c, gx + Math.cos(g) * (3 + e * 14), C.y + 3 + Math.sin(g) * (1 + e * 4), 3, 2, '200,180,140', .6 * (1 - e / .5)); } });
+    const g = shxTri(a, 7.0, .2, 7.4, .4); if(g > 0) qaStar(c, C.x + 2, shxStoneY(C, 5) - 2, 3, shxRgba('255,250,220', g)); }
+  if(H.dragon){ const D = H.dragon, a = t - D.at, hd = headOf(D.m);
+    if(a > .4 && a < 2.2) for(let i = 0; i < 10; i++){ const e = ((a - .4) * 1.1 + i / 10) % 1; qaStar(c, hd.x + (200 - hd.x) * e, hd.y + (112 - hd.y) * e - Math.sin(e * Math.PI) * 12, i % 3 ? 0 : 1, shxRgba('255,220,120', 1 - e * .5)); }
+    shxDragon(c, D, t, true);
+    if(a > 5.3 && a < 6.1){ const [x, y] = shxSeg(0, a); for(let j = 0; j < 3; j++){ const e = ((a - 5.3) * 2 + j / 3) % 1; c.strokeStyle = shxRgba('255,240,190', .7 * (1 - e)); c.lineWidth = 1; c.beginPath(); c.ellipse(x, y, 6 + e * 30, 4 + e * 16, 0, 0, Math.PI * 2); c.stroke(); } }
+    if(a > SHX_DBURST){ const f = 1 - shE((a - 9.3) / 1); shxDragonLeaves(D).forEach((l, i) => { const [x, y, g] = shxDragonLeaf(D, l, i, a); if(!g) shxFlutter(c, x, y, t, i, l.col, f, .6); }); } }
+  if(H.lant){ const L = H.lant, a = t - L.at; if(a > 10.2) H.lant = null; else { const fade = 1 - shE((a - 9) / 1);
+    shxLantLeaves(L).forEach((l, i) => { if(a < l.at) return; const g = shE((a - l.at) / .4), [x, y, k] = shxLantPos(l, a, t, i), al = g * (1 - shE((k - .82) / .16)) * fade, tw = .7 + .3 * Math.sin(t * 4 + i * 1.7);
+      glow(c, x, y, 6 + 2 * tw, '255,150,210', .3 * al * tw); shxLeaf(c, x, y, k ? Math.sin(t * 1.3 + i) * .6 : i, k ? '#ffb4dc' : l.col, al, .55 + .25 * k); if(a - l.at < .5 || k > 0) shxDot(c, x - .5, y - .5, shxRgba('255,255,255', al * tw));
+      if(k > .2 && ART.hash(i, Math.floor(t * 3)) > .7) qaStar(c, x + (ART.hash(i, 96) - .5) * 8, y + 5, 1, shxRgba('255,200,235', al)); });
+    const pk = shxTri(a, 1, 1, 8, 1.6); if(pk > 0) for(let j = 0, n = Math.round(16 * (400 + 2 * OX) / 400); j < n; j++){ const e = (t * .15 + ART.hash(j, 97)) % 1, al = pk * Math.sin(e * Math.PI) * .8; if(al > .05) qaStar(c, -OX + ART.hash(j, 98) * (400 + 2 * OX), 170 - e * 160, 0, shxRgba(j % 2 ? '255,200,235' : '230,210,255', al)); } } } }
+// their soft lights
+function shxGlows(S, t){ const H = S.sh, L = [];
+  if(H.spark){ const a = t - H.spark.at; H.spark.lan.forEach(([x, y], i) => L.push([x, y - 14, 30, '255,245,180', .4 * shxLanK(a, i)])); L.push([200, 56, 36, '255,230,120', .45 * shxRopeK(a)]); }
+  if(H.cairn){ const C = H.cairn; L.push([C.x, C.y - 12, 20, '255,220,160', .35 * shxTri(t - C.at, .8, .4, 5.8, .8)]); }
+  if(H.dragon){ const a = t - H.dragon.at; if(a > 2 && a < SHX_DBURST + .3){ const [x, y] = shxSeg(0, Math.min(a, SHX_DBURST)); L.push([x, y, 30, '255,200,90', .45 + .3 * shxTri(a, 5.3, .15, 5.9, .2)]); } }
+  if(H.lant){ const L0 = H.lant; L.push([L0.x, L0.y - 10, 34, '255,160,220', .25 * shxTri(t - L0.at, .4, .4, 2.6, .8)]); }
+  return L.filter(g => g[4] > .003); }
 // ----- the Swamp's type activities (as well as the Ghost marsh lights, Poison sludge and Water swim above) -----
 // Each one walks to its spot, then runs on its own clock T (seconds, counted as if it set off at 0: it arrives at T = at).
 // Its art comes through the scene's hooks: under (on the ground and water), items ([y, draw], with the props), over (on top),
@@ -8037,26 +8266,26 @@ const SCENERY = {
   // Shrine: a forest clearing in golden autumn, carpeted in fallen leaves, at the roots of a giant tree
   // tied with a sacred rope. Stepping stones lead in from the front right to a small stone shrine, with
   // a water basin, a rack of prayer plaques, paper charms, a great golden maple, shafts of light and motes.
-  // Its activities take turns: Psychic pebbles, Steel bell, Fairy blooms, Ghost wisps, Water purify, Flying
-  // shake the maple, Ice first frost and Dark dusk.
+  // Its activities take turns: Psychic pebbles, Steel bell, Fairy leaf lanterns, Ghost wisps, Water purify, Flying
+  // shake the maple, Ice first frost, Dark dusk, Normal leaf heap, Electric rope spark, Fighting leaf kata, Ground
+  // leaf ripple, Rock cairn and Dragon leaf dragon.
   shrine: planScene({key: 'shrine', sky: '#e4bc6c', yMin: 108, yMax: 172, sleep: .12, ...shrineState(),
     // the hokora stays in the middle; its two lanterns and the rest spread out on wide screens (the big maple out to the
     // side), with more on the widest
     get lanterns(){ return spreadPts([[150, 122], [252, 122]], [[580, 22, 134], [700, 382, 140]]); }, get bell(){ return [sp(376), 160]; },
     get basin(){ return [sp(124), 142]; }, get ema(){ return [sp(346), 120]; }, get charms(){ return spreadPts([[150, 170]], [[520, 300, 172]]); },
     get maples(){ return [[58 - SX, 152, 1.3], ...spreadPts([], [[470, 334, 176, .8], [640, 6, 118, .7]])]; }, get maple(){ return this.maples[0]; },
-    get blocks(){ return [[200, 112, 24, 5], [168, 110, 10, 3], [234, 110, 10, 3], [...this.basin, 15, 4], [...this.ema, 17, 3], ...this.charms.map(([x, y]) => [x, y, 14, 3]), ...this.maples.map(([x, y, s]) => [x, y, Math.round(7 * s), 3])]; },
-    activities: [ACT.stones, ACT.bell, ACT.sparkle, ACT.shWisps, ACT.shPurify, ACT.shShake, ACT.shFrost, ACT.shDusk],
+    get blocks(){ return [[200, 112, 24, 5], [168, 110, 10, 3], [234, 110, 10, 3], [...this.basin, 15, 4], [...this.ema, 17, 3], ...this.charms.map(([x, y]) => [x, y, 14, 3]), ...this.maples.map(([x, y, s]) => [x, y, Math.round(7 * s), 3]), ...shxBlocks(this)]; },
+    activities: [ACT.stones, ACT.bell, ACT.shLant, ACT.shWisps, ACT.shPurify, ACT.shShake, ACT.shFrost, ACT.shDusk, ACT.shHeap, ACT.shSpark, ACT.shKata, ACT.shRipple, ACT.shCairn, ACT.shDragon],
     okPx(x, y){ return shrineOk(this, x, y); },
     shaftK(t){ return shShaftK(this, t); }, rattle(t){ return shRattle(this, t); },
     clear(){ Object.assign(this, shrineState()); },
-    burst(t){ return this.fairyGlow > 0 ? Math.max(0, 1 - (t - this.fairyGlow) / 6) : 0; },   // the maple's glow after the Fairy's sparkle
+    lit(x){ return shxLit(this, x); },   // how bright the Electric type has made the lantern at x
     anim(c, t){ ART.shrineGroveAnim(c, t, this, OX); shrineUnder(this, c, t); },
     items(t){ const [bx, by] = this.basin, [ex, ey] = this.ema, sway = this.gust ? Math.max(0, 1 - (t - this.gust) / 2) : 0;
       return [[112, c => ART.hokora(c, 200, 112)], ...this.lanterns.map(([x, y]) => [y, c => ART.stoneLantern(c, x, y, this)]), [this.bell[1], c => ART.bellFrame(c, this.bell[0], this.bell[1], this)],
-        [by, c => { ART.shBasin(c, bx, by, this, t); shBasinFx(c, bx, by, this, t); }], [ey, c => ART.shEma(c, ex, ey, this, t)], ...this.charms.map(([cx, cy]) => [cy, c => ART.shCharms(c, cx, cy, this, t)]), ...this.maples.map(([mx, my, ms], i) => [my, c => ART.shMaple(c, mx, my, ms, t, this.burst(t), sway, shShakeK(this, t, i))])]; },
-    lights(t){ const L = [...this.lanterns.map(([x, y]) => shrineLanternGlow(this, x, y)), [200, 101, 12, '255,214,122', .4]], b = this.burst(t);
-      if(b > 0) this.maples.forEach(([mx, my, ms]) => L.push([mx, my - 34 * ms, 30 * ms, '255,210,90', .35 * b])); return L; },
+        [by, c => { ART.shBasin(c, bx, by, this, t); shBasinFx(c, bx, by, this, t); }], [ey, c => ART.shEma(c, ex, ey, this, t)], ...this.charms.map(([cx, cy]) => [cy, c => ART.shCharms(c, cx, cy, this, t)]), ...this.maples.map(([mx, my, ms], i) => [my, c => ART.shMaple(c, mx, my, ms, t, 0, sway, shShakeK(this, t, i))]), ...shxItems(this, t)]; },
+    lights(t){ return [...this.lanterns.map(([x, y]) => shrineLanternGlow(this, x, y)), [200, 101, 12, '255,214,122', .4], ...shxGlows(this, t)]; },
     front(c, t){ px(() => shrineFront(this, c, t)); }}),
   // Quarry: a quarry in a golden dust storm: an old timber-framed mine tunnel, boarded up, in the hillside,
   // scaffolding on the fresh-cut face, a tall derrick, a stone saw, a brazier, stacks of cut stone and a spoil heap.
