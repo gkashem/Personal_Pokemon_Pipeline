@@ -4015,9 +4015,9 @@ const arInv = X => 200 + (X - 200) / K;   // sp undone, not held to the plan
 const arBeams = (XL, XR) => { const out = []; for(let i = Math.floor(arInv(XL) / 100) - 1; i <= Math.ceil(arInv(XR) / 100) + 1; i++) out.push(i); return out; };
 // the ring's sides at row y (it widens with the spread), and the props round it
 const arRing = y => { const k = (y - 92) / 58; return [sp(110 - 30 * k), sp(290 + 30 * k)]; };
-function arenaGeo(){ return {rack: [sp(22), 100], braziers: [[sp(60), 100], [sp(338), 100]], drum: [sp(350), 128], doors: [sp(29), sp(371)],
+function arenaGeo(){ return {rack: [sp(22), 100], braziers: [[sp(60), 100]], drum: [sp(350), 128], doors: [sp(29), sp(371)],
   boardStands: spreadPts([[58, 170], [344, 172]], [[640, 20, 150], [640, 380, 150]]), banners: spreadPts([[44, '#b8282a'], [356, '#28408a']], [[640, 100, '#2a6a4a'], [640, 300, '#8a5a1a']]),
-  bamboo: spreadPts([[48, 136]], [[700, 388, 122]])}; }
+  bamboo: [[sp(326), 98], [sp(352), 105]]}; }   // two clumps of bamboo stand where a second brazier once did
 // the still dojo, drawn from XL to XR
 function arenaPlan(c, XL, XR){ const W = XR - XL, G = arenaGeo();
   const fill = (y0, y1, stops) => { const g = c.createLinearGradient(0, y0, 0, y1); stops.forEach((s, i) => g.addColorStop(i / (stops.length - 1), s)); c.fillStyle = g; c.fillRect(XL, y0, W, y1 - y0); };
@@ -4122,10 +4122,11 @@ function campAnim(c, t, star){ const w = 400 + 2 * OX, [mx, my, mr] = campGeo().
     c.strokeStyle = g; c.lineWidth = 1.3; c.lineCap = 'round'; c.beginPath(); c.moveTo(hx, hy); c.lineTo(hx - star.dx / n * len, hy - star.dy / n * len); c.stroke(); c.lineCap = 'butt';
     c.save(); c.globalCompositeOperation = 'lighter'; ptSoft(c, hx, hy, 8, 8, '255,248,220', .9 * fade); c.restore(); } } }
 // the campfire (x, y = its middle): back stones, ash, crossed logs, flame tongues, front stones. hk = how high it burns
-// (1 calm, up to about 2.5 roaring), blue (0 to 1) = turned low and blue for a ghost story
-const CP_OUT = ['255,92,30', '70,110,255'], CP_MID = ['255,160,50', '120,170,255'], CP_CORE = ['255,236,160', '220,240,255'];
+// (1 calm, up to about 2.5 roaring), blue (0 to 1) = turned low and blue for a ghost story, ff (0 to 1) = turned the
+// fireflies' yellow-green once a Bug type's fireflies fly into it
+const CP_OUT = ['255,92,30', '70,110,255', '150,220,40'], CP_MID = ['255,160,50', '120,170,255', '200,255,90'], CP_CORE = ['255,236,160', '220,240,255', '240,255,190'];   // orange, a ghost story's blue, the fireflies' yellow-green
 function cpStone(c, x, y, i){ const g = c.createLinearGradient(0, y - 2.5, 0, y + 2); g.addColorStop(0, i % 2 ? '#8a8478' : '#7a766e'); g.addColorStop(1, '#3e3a34'); ptEll(c, x, y, 3.3, 2.3, g); }
-function cpFire(c, px, py, t, hk, blue){ const st = [], col = p => mixRgb(p[0], p[1], blue); for(let i = 0; i < 11; i++){ const a = i / 11 * Math.PI * 2 + .2; st.push([px + Math.cos(a) * 16, py + Math.sin(a) * 5.5, i]); }
+function cpFire(c, px, py, t, hk, blue, ff = 0){ const st = [], col = p => mixRgb(mixRgb(p[0], p[1], blue), p[2], ff); for(let i = 0; i < 11; i++){ const a = i / 11 * Math.PI * 2 + .2; st.push([px + Math.cos(a) * 16, py + Math.sin(a) * 5.5, i]); }
   ptSoft(c, px, py + 1, 22, 6, '0,0,0', .4); st.filter(s => s[1] <= py).forEach(s => cpStone(c, ...s));
   ptEll(c, px, py, 12, 4, '#241a14'); ptSoft(c, px, py - .5, 10, 3, col(CP_OUT), .7);
   [-.38, .38].forEach(a => { c.save(); c.translate(px, py - 2); c.rotate(a); const g = c.createLinearGradient(0, -1.8, 0, 1.8); g.addColorStop(0, '#8a5a34'); g.addColorStop(1, '#3e2614'); c.fillStyle = g; c.fillRect(-10, -1.7, 20, 3.4); ptEll(c, -10, 0, 1.2, 1.7, '#c8a070'); ptEll(c, 10, 0, 1.2, 1.7, '#c8a070'); c.restore(); });
@@ -4139,15 +4140,25 @@ function cpFire(c, px, py, t, hk, blue){ const st = [], col = p => mixRgb(p[0], 
 // the woodpile beside the fire: up to five logs, three below and two on top
 function cpPile(c, x, y, n){ if(!n) return; ptSoft(c, x, y + 1, 10, 2.5, '0,0,0', .35);
   for(let i = 0; i < n; i++){ const row = i < 3 ? 0 : 1, lx = x - 5 + (row ? i - 3 : i) * 4.4 + row * 2.2, ly = y - row * 3.4, g = c.createLinearGradient(0, ly - 3.4, 0, ly); g.addColorStop(0, '#8a5a34'); g.addColorStop(1, '#4a2e18'); ptEll(c, lx, ly - 1.7, 2.2, 1.7, g); ptEll(c, lx - .4, ly - 1.9, 1.2, 1, '#c8a070'); } }
-// over everything: drifting mist, the fire's sparks, fireflies and the giant framing pines (hk, blue as for cpFire)
-function campFront(c, t, hk, blue){ const w = 400 + 2 * OX, [fx, fy] = campGeo().fire;
+// a Bug type's firefly swirl (S.tobj.swirl = {m, at, until}): the Camp's own fireflies gather and swirl round it (K, how far
+// they've come from their places), fly into the campfire (into), which turns their yellow-green and rises (green), then
+// fly back to their places. If it's cut short they head straight home
+function cpSwirl(S, t){ const W = S.tobj && S.tobj.swirl; if(!W || !W.m.ready) return null; const e = t - W.at, home = Math.min(W.at + 6.8, W.until);
+  return {m: W.m, K: tSm(e / 1.2) * (1 - tSm((t - home) / 1.6)), into: W.until > W.at + 3.6 ? tSm((e - 3.6) / 1) : 0, green: W.until > W.at + 4.4 ? tSm((e - 4.3) / .5) * (1 - tSm((e - 6.2) / 1.4)) : 0}; }
+// over everything: drifting mist, the fire's sparks, fireflies and the giant framing pines (hk, blue as for cpFire; sw: a
+// Bug type's firefly swirl, from cpSwirl)
+function campFront(c, t, hk, blue, sw){ const w = 400 + 2 * OX, [fx, fy] = campGeo().fire;
   for(let i = 0, n = Math.ceil(6 * w / 400); i < n; i++){ const x = -OX + ((i * 97 + t * 4) % (w + 120)) - 60; ptSoft(c, x, 122 + (i % 3) * 16, 64, 7, '150,170,215', .07 + .03 * Math.sin(t * .4 + i)); }
   c.save(); c.globalCompositeOperation = 'lighter';
   for(let i = 0, n = 6 + Math.round(10 * (hk - 1)); i < n; i++){ const p = (.8 * t + i / n) % 1, x = fx + Math.sin(9 * i + 3 * t) * (5 + 8 * (hk - 1)) * p, y = fy - 12 - (40 + 25 * (hk - 1)) * p, a = 1 - p, sc = mixRgb('255,190,90', '150,190,255', blue);
     ptSoft(c, x, y, 3, 3, sc, .5 * a); c.fillStyle = `rgba(${sc},${a.toFixed(2)})`; c.fillRect(x - .5, y - .5, 1, 1); }
   for(let i = 0, n = Math.round(26 * w / 400); i < n; i++){ const ph = cvHash(i, 7) * 6.28, fa = .3 + cvHash(i, 8) * .4, fb = .4 + cvHash(i, 9) * .5, x = -OX + cvHash(i, 1) * w + Math.sin(t * fa * .6 + ph) * 14 + Math.sin(t * .23 + ph * 3) * 6,
       y = 94 + cvHash(i, 2) * 74 + Math.sin(t * fb * .7 + ph * 2) * 7, a = .1 + .9 * Math.max(0, Math.sin(t * (1 + .4 * fb) + ph * 7)) ** 3;
-    if(a < .05) continue; ptSoft(c, x, y, 6, 6, '200,255,120', .6 * a); c.fillStyle = `rgba(240,255,190,${a.toFixed(2)})`; c.fillRect(x - .5, y - .5, 1, 1); }
+    let X = x, Y = y, A = a;
+    if(sw && sw.K > 0){ const m = sw.m, ang = t * (1.2 + (i % 3) * .3) + i * .52, r = 12 + (i % 4) * 4 + (i % 7), sx = m.x * 1.5 + Math.cos(ang) * r, sy = m.y * 1.5 - tallOf(m) * .45 + Math.sin(ang * 1.3) * r * .45,
+        ex = fx + (cvHash(i, 3) - .5) * 10, ey = fy - 6 - cvHash(i, 4) * 8, tx = tLerp(sx, ex, sw.into), ty = tLerp(sy, ey, sw.into) - Math.sin(sw.into * Math.PI) * 18;
+      X = tLerp(x, tx, sw.K); Y = tLerp(y, ty, sw.K); A = tLerp(a, .7 + .3 * Math.sin(t * 6 + i), sw.K) * (1 - .95 * sw.into * sw.K); }
+    if(A < .05) continue; ptSoft(c, X, Y, 6, 6, '200,255,120', .6 * A); c.fillStyle = `rgba(240,255,190,${A.toFixed(2)})`; c.fillRect(X - .5, Y - .5, 1, 1); }
   c.restore();
   cpPine(c, 2 - OX, 182, 172, '#07110e', ['255,150,80', 1, .28], .32); cpPine(c, 398 + OX, 182, 166, '#07110e', ['255,150,80', -1, .28], .32); }
 const cpShake = (amp, ms) => { if(MOTION_ON && sceneCanvas.animate) sceneCanvas.animate([{transform: `translate(${amp}px,${amp / 2}px)`}, {transform: `translate(${-amp}px,${-amp / 2}px)`}, {transform: 'none'}], {duration: ms}); };
@@ -7325,17 +7336,18 @@ const SCENERY = {
       return (m && m.ghost) || !inE(X, Y, fx, fy + 1, 21, 7.5); },
     spot(){ return {x: rand(32 - OX, 368 + OX) / 1.5, y: rand(120, 176) / 1.5}; },
     // how high the fire burns (1 calm; a stick makes it flare, a Fire type's breath makes it roar) and how blue (a ghost story)
-    fireK(t){ const fl = t >= this.flareAt ? Math.max(0, 1 - (t - this.flareAt) / 2.5) : 0, e = t - ((this.tobj && this.tobj.roar) ?? -99), ro = e < 0 ? 0 : e < .3 ? e / .3 : e < 3.5 ? 1 : Math.max(0, 1 - (e - 3.5) / 1.5); return (1 + .8 * fl + 1.3 * ro) * cpMods(this, t).fire; },
+    fireK(t){ const fl = t >= this.flareAt ? Math.max(0, 1 - (t - this.flareAt) / 2.5) : 0, e = t - ((this.tobj && this.tobj.roar) ?? -99), ro = e < 0 ? 0 : e < .3 ? e / .3 : e < 3.5 ? 1 : Math.max(0, 1 - (e - 3.5) / 1.5); const sw = cpSwirl(this, t); return (1 + .8 * fl + 1.3 * ro + (sw ? 1.1 * sw.green : 0)) * cpMods(this, t).fire; },
     blueK(t){ const S = this.tobj && this.tobj.story; return S ? Math.max(0, Math.min(1, (t - S.at) / 1.5, 1 - (t - S.end) / .4)) : 0; },
     back(c, t){ px(() => { c.drawImage(wideBg(this), -OX, -OY); campAnim(c, t, this.tobj && this.tobj.star); }); },
     // the campfire and woodpile, and the pines in the clearing, in depth order; the fire stays bright while the night darkens the rest
     // (a type activity can jolt the stone ring, dx / dy, and make the pines sway: see cpMods)
     props(t){ const G = this.geo, [fx, fy] = G.fire, hk = this.fireK(t), b = this.blueK(t), M = cpMods(this, t);
-      return [[fy, c => cpFire(c, fx + M.dx, fy + M.dy, t, hk, b)], [G.pile[1], c => cpPile(c, ...G.pile, this.sticks)], ...G.pines.map(([x, y, h], j) => [y, c => { c.save(); if(M.sway){ c.translate(x, y); c.transform(1, 0, M.sway * Math.sin(t * 2.6 + j), 1, 0, 0); c.translate(-x, -y); }
+      const sw = cpSwirl(this, t);
+      return [[fy, c => cpFire(c, fx + M.dx, fy + M.dy, t, hk, b, sw ? sw.green : 0)], [G.pile[1], c => cpPile(c, ...G.pile, this.sticks)], ...G.pines.map(([x, y, h], j) => [y, c => { c.save(); if(M.sway){ c.translate(x, y); c.transform(1, 0, M.sway * Math.sin(t * 2.6 + j), 1, 0, 0); c.translate(-x, -y); }
         cpPine(c, x, y, h, '#0c1a17', ['255,150,80', Math.sign(fx - x) || 1, .3], .36); c.restore(); }])]
         .map(([y, d]) => ({y: y / 1.5, plain: true, draw: g => px(() => d(g))})); },
-    lights(t){ const [fx, fy] = this.geo.fire, hk = this.fireK(t), b = this.blueK(t), lamp = cpMods(this, t).lamp, r = (84 + 4 * Math.sin(t * 11) + 3 * Math.sin(t * 7.3)) * (1 + .32 * (hk - 1)) * (1 - .25 * b) * (.6 + .4 * lamp);
-      return [[fx, fy - 10, r, mixRgb('255,150,60', '110,150,255', b), Math.max(.05, .55 * (1 - .3 * b) + .12 * (hk - 1)) * lamp], [fx, fy - 8, 14 * hk, mixRgb('255,236,160', '220,240,255', b), .4 * lamp], [this.geo.moon[0], 22, 40, '200,212,255', .15]]; },
+    lights(t){ const [fx, fy] = this.geo.fire, hk = this.fireK(t), b = this.blueK(t), lamp = cpMods(this, t).lamp, sw = cpSwirl(this, t), ff = sw ? sw.green : 0, r = (84 + 4 * Math.sin(t * 11) + 3 * Math.sin(t * 7.3)) * (1 + .32 * (hk - 1)) * (1 - .25 * b) * (.6 + .4 * lamp);
+      return [[fx, fy - 10, r, mixRgb(mixRgb('255,150,60', '110,150,255', b), '170,255,90', ff), Math.max(.05, .55 * (1 - .3 * b) + .12 * (hk - 1)) * lamp], [fx, fy - 8, 14 * hk, mixRgb(mixRgb('255,236,160', '220,240,255', b), '230,255,170', ff), .4 * lamp], [this.geo.moon[0], 22, 40, '200,212,255', .15]]; },
     // the woodpile grows as Normal types toss sticks on the fire (cpWood); flareAt = when the last one flared up.
     // qa: the running type activities' state (see the Camp's type activities)
     sticks: 2, flareAt: -99, qa: {},
@@ -7343,7 +7355,7 @@ const SCENERY = {
     // mist, sparks, fireflies and the framing pines over everything, and the stick being carried to the fire
     front(c, t){
       px(() => {
-        campFront(c, t, this.fireK(t), this.blueK(t));
+        campFront(c, t, this.fireK(t), this.blueK(t), cpSwirl(this, t));
         SCENE.mons.forEach(m => { if(m.carry !== 'stick') return; const sx = [1, 2, 3].includes(m.dir) ? 1 : [5, 6, 7].includes(m.dir) ? -1 : 1, x = m.x * 1.5 + sx * 4, y = m.y * 1.5 - tallOf(m) * .4;
           c.save(); c.translate(x, y); c.rotate(-.35 * sx); const g = c.createLinearGradient(0, -1.3, 0, 1.3); g.addColorStop(0, '#8a5a34'); g.addColorStop(1, '#4a2e18'); c.fillStyle = g; c.fillRect(-1, -1.2, 12 * sx, 2.4); c.restore(); });
       });
@@ -7876,7 +7888,7 @@ const SCENERY = {
         .map(([y, d]) => ({y: y / 1.5, plain: true, draw: g => px(() => d(g))})); },
     lights(t){ const T = this.tobj || {}, W0 = this.winner;
       return [...this.lanterns().map(([x, y], i) => [x, y, 34 + 2 * Math.sin(t * 1.3 + i), AR.lamp, .45]),
-        ...this.geo.braziers.map(([x, y], i) => { const h = Math.min(1.6, arHot(this, i, t)); return [x, y - 24, 30 + 14 * h + 3 * Math.sin(t * 9 + i), mixRgb('255,160,70', '110,160,255', arBlue(this, i, t)), (.3 + .25 * h) * (1 - arOut(this, t))]; }),
+        ...this.geo.braziers.map(([x, y], i) => { const h = Math.min(2.6, arHot(this, i, t)); return [x, y - 24 - 4 * Math.max(0, h - 1), 30 + 14 * h + 3 * Math.sin(t * 9 + i), mixRgb('255,160,70', '110,160,255', arBlue(this, i, t)), (.3 + .25 * h) * (1 - arOut(this, t))]; }),
         ...this.impacts.map(o => [o.x, o.y, o.big ? 26 : 14, '255,230,160', .8 * (1 - (t - o.at) / .5)]),
         ...(W0 && t - W0.at < 2 ? [[W0.m.x * 1.5, W0.m.y * 1.5 - 10, 24, '255,220,120', .6 * (1 - (t - W0.at) / 2)]] : [])]; },
     // the warm dusk beams from the windows, the impact rings and bursts, a big blow's flash, and dust in the ring
@@ -8675,13 +8687,21 @@ const TACT = {
       const a = t - st.at, K = this.pos(st, t), G = S.gust;
       if(G && !st.soar && a > 1.6){ const f = (G.x0 + G.dir * (t - G.at) * 100) * 1.5; if(Math.abs(f - K.x) < 30){ st.soar = t; } }
       if(!st.soar && !st.breeze && a > 4.5 && !G && !S.flap){ st.breeze = true; S.gust = {x0: st.dir > 0 ? -XU - 30 : BW + XU + 30, dir: st.dir, at: t}; S.windTill = t + 5; }
-      if(!st.reel && (st.soar ? t - st.soar > 3.4 : a > 12)) st.reel = t;
-      return !(st.reel && t - st.reel > 1.1); },
+      // at the end a gust snatches it: the string snaps and the kite blows away, tumbling off over the hills
+      if(!st.snap && (st.soar ? t - st.soar > 3.4 : a > 12)){ st.snap = t; const K = this.pos(st, t); S.tobj.loose = {x: K.x, y: K.y, d: st.dir, at: t}; S.tobj.kite = null; holdAct(m, animOf(m, ['Hurt', 'Idle'])); }
+      return !(st.snap && t - st.snap > 1.4); },
     stop(S){ S.tobj.kite = null; },
+    every(S, t){ const L = S.tobj.loose; if(L && t - L.at > 5) S.tobj.loose = null; },
     pos(st, t){ const h = headOf(st.m), d = st.dir, hx = h.x + d * 7, hy = h.y + 6, r = tSm((t - st.at) / 1.6) * (st.reel ? 1 - tSm((t - st.reel) / 1) : 1),
       s = st.soar ? tSm((t - st.soar) / .6) * (1 - tSm((t - st.soar - 1.6) / 1.6)) : 0, bx = hx + d * (64 + Math.sin(t * 1.7) * 5), by = 48 + Math.sin(t * 2.3) * 4;
       return {x: tLerp(hx, tLerp(bx, hx + d * 100, s), r), y: tLerp(hy, tLerp(by, 20, s), r), r, s, hx, hy}; },
-    over(S, c, t){ const st = S.tobj.kite; if(!st || !st.m.ready) return; const K = this.pos(st, t), z = .45 + .55 * K.r, x = K.x, y = K.y, d = st.dir;
+    loose(S, c, t){ const L = S.tobj.loose; if(!L) return; const e = t - L.at, d = L.d, x = L.x + d * (50 * e + 16 * e * e), y = Math.max(8, L.y) - 5 * e + Math.sin(e * 4) * 5, a = 1 - tSm((e - 3.6) / 1);
+      c.save(); c.globalAlpha = a; c.strokeStyle = 'rgba(255,250,235,.6)'; c.lineWidth = .7; c.beginPath(); c.moveTo(x, y + 8); c.quadraticCurveTo(x - d * 10, y + 24, x - d * (16 + Math.sin(t * 5) * 4), y + 34); c.stroke();
+      c.translate(x, y); c.rotate(Math.sin(e * 5) * .7 + d * e * .6);
+      for(let k = 1; k <= 4; k++){ c.fillStyle = k % 2 ? '#f8d040' : '#e05050'; c.fillRect(Math.round(-d * k * 2 - 1), Math.round(10 + k * 5 + Math.sin(t * 9 + k) * 2), 2, 2); }
+      c.fillStyle = '#e05050'; c.beginPath(); c.moveTo(0, -8); c.lineTo(0, 10); c.lineTo(-7, 0); c.closePath(); c.fill(); c.fillStyle = '#f8d040'; c.beginPath(); c.moveTo(0, -8); c.lineTo(7, 0); c.lineTo(0, 10); c.closePath(); c.fill();
+      c.strokeStyle = 'rgba(60,30,20,.6)'; c.lineWidth = .7; c.beginPath(); c.moveTo(0, -8); c.lineTo(0, 10); c.moveTo(-7, 0); c.lineTo(7, 0); c.stroke(); c.restore(); },
+    over(S, c, t){ this.loose(S, c, t); const st = S.tobj.kite; if(!st || !st.m.ready) return; const K = this.pos(st, t), z = .45 + .55 * K.r, x = K.x, y = K.y, d = st.dir;
       c.strokeStyle = 'rgba(255,250,235,.75)'; c.lineWidth = .8; c.beginPath(); c.moveTo(K.hx, K.hy); c.quadraticCurveTo((K.hx + x) / 2 + d * 6, (K.hy + y) / 2 + 16 * (1 - K.s) * K.r, x, y + 8 * z); c.stroke();
       for(let k = 1; k <= 4; k++){ c.fillStyle = k % 2 ? '#f8d040' : '#e05050'; c.fillRect(Math.round(x - d * (k * 3 * z + K.s * k * 1.5) - 1), Math.round(y + 10 * z + k * 5 * z + Math.sin(t * 7 + k) * 1.5), 2, 2); }
       const tri = (pts, col) => { c.fillStyle = col; c.beginPath(); pts.forEach(([px0, py0], i) => i ? c.lineTo(px0, py0) : c.moveTo(px0, py0)); c.closePath(); c.fill(); };
@@ -8773,16 +8793,172 @@ const TACT = {
     under(S, c, t){ const o = S.tobj.shade; if(!o) return; const k = this.k(o, t); if(k <= 0) return;
       SCENE.mons.forEach(q => { if(!q.ready || q.under) return; const a = .42 * k * (q.alpha ?? 1); if(a <= .01) return; const x = q.x * 1.5, y = q.y * 1.5, [dx, dy] = this.dir(x, y), L = 14 + 46 * k;
         c.save(); c.translate(x, y); c.rotate(Math.atan2(dy, dx)); c.fillStyle = `rgba(30,18,50,${a.toFixed(3)})`; c.beginPath(); c.ellipse(L * .42, 0, L * .42, 4, 0, 0, Math.PI * 2); c.fill(); c.beginPath(); c.ellipse(L * .82, 0, L * .16, 5, 0, 0, Math.PI * 2); c.fill(); c.restore(); }); }},
-  // Bug (Camp): Bug types always glow softly at night (glows); on its go the fireflies gather round one of them in a
-  // swirling cloud for 8 s
+  // ----- the Hills' newer type activities (Fire, Grass, Poison, Dragon, Dark, Steel, Fairy): shared bits (canvas px) -----
+  // Each walks to a spot (spot(S, m) -> {x, y}, or anywhere), faces fx(S, m), strikes the poses in anims and is free
+  // again after leave s (its friends hop at hop s). What it set off lives in S.tobj[id] ({at, m, X, Y, h, ...begin()})
+  // for life s, and each draw hook gets T, the seconds since it began, and that state O.
+  ...(() => {
+    const H = (a, b) => ART.hash(a, b), PI = Math.PI, cl = v => Math.max(0, Math.min(1, v)), A = (rgb, a) => `rgba(${rgb},${cl(a).toFixed(3)})`;
+    const tri = (a, a0, f0, a1, f1) => tSm((a - a0) / f0) * (1 - tSm((a - a1) / f1));
+    const dot = (c, x, y, col, w = 1, h = 1) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), w, h); };
+    const twinkle = (c, x, y, s, a, col = '255,255,255') => { if(a > 0) qaStar(c, x, y, s, A(col, a)); };
+    const skyFill = (c, cols, a) => { const g = c.createLinearGradient(0, 0, 0, 108); cols.forEach((col, i) => g.addColorStop(i / (cols.length - 1), col)); c.globalAlpha = a; c.fillStyle = g; c.fillRect(-OX - 2, -OY - 2, CW + 4, OY + 114); c.globalAlpha = 1; };
+    function hlAct(o){ const Q = Object.assign({
+      start(S, m, t){ if(S.tobj[this.id]) return null; const p = this.spot ? this.spot(S, m) : spotFor(S, m, 0); if(!p) return null; const st = {m, stage: 'go', t0: t}; return goPx(m, p.x, p.y, st) ? st : null; },
+      step(S, st, t){ const m = st.m;
+        if(st.stage === 'go'){ if(!parkedAt(m)) return t - st.t0 < 25; st.stage = 'act'; st.at = t; if(this.fx) faceX(m, this.fx(S, m) / 1.5);
+          S.tobj[this.id] = Object.assign({at: t, m, X: m.x * 1.5, Y: m.y * 1.5, h: tallOf(m)}, this.begin ? this.begin(S, m, t) : {}); return true; }
+        const a = t - st.at, O = S.tobj[this.id]; vcPose(m, st, a, this.anims);
+        if(this.hop != null && vcOnce(st, 'hop', a > this.hop)) hopAll(m, m.x * 1.5, m.y * 1.5, 120);
+        if(O && this.act) this.act(S, O, a, st, t); return a < this.leave; },
+      every(S, t){ const O = S.tobj[this.id]; if(O && t - O.at > this.life) S.tobj[this.id] = null; },
+    }, o);
+      ['skyPre', 'sky', 'fence', 'under', 'over'].forEach(k => { const f = o[k]; if(f) Q[k] = function(S, c, t){ const O = S.tobj[this.id]; if(O) f.call(this, S, c, t, t - O.at, O); }; });
+      ['items', 'glows'].forEach(k => { const f = o[k]; if(f) Q[k] = function(S, t){ const O = S.tobj[this.id]; return O ? f.call(this, S, t, t - O.at, O) : []; }; });
+      return Q; }
+
+    // Fire (Hills): breathes a little flame into a paper lantern at its feet; the lantern fills, glows and lifts off,
+    // then floats up over the hills towards the sun, swaying and getting smaller, sparks dripping from it
+    const lanPos = (O, T, t) => { const p = cl((T - 1.9) / 7), e = 1 - (1 - p) * (1 - p), [x0, y0] = O.L;
+      return [x0 + (O.sx + 30 - x0) * .8 * p + Math.sin(t * 1.3) * 5 * p, y0 - 124 * e, 1.5 - .95 * p]; };
+    function lantern(c, x, y, s, f, a, t){ if(a <= 0) return; const w0 = 7 * s, w1 = 5 * s, h = 11 * s * (.45 + .55 * f);
+      c.save(); c.globalAlpha = a; ART.glow(c, x, y - h * .4, 12 * s, '255,190,100', .6 * f);
+      const g = c.createLinearGradient(0, y - h, 0, y); g.addColorStop(0, '#ffeab0'); g.addColorStop(.55, f > .2 ? '#ffc070' : '#e8c8a0'); g.addColorStop(1, f > .2 ? '#ff8a3a' : '#c8a080');
+      c.fillStyle = g; c.beginPath(); c.moveTo(x - w0 / 2, y - h); c.quadraticCurveTo(x, y - h - 2 * s, x + w0 / 2, y - h); c.lineTo(x + w1 / 2, y); c.lineTo(x - w1 / 2, y); c.closePath(); c.fill();
+      c.fillStyle = 'rgba(150,60,30,.6)'; c.fillRect(x - w1 / 2, y - 1, w1, 1); c.fillRect(x - w0 / 2 + .5, y - h * .55, w0 - 1, .7);
+      if(f > .3){ c.fillStyle = A('255,255,220', f * (.8 + .2 * Math.sin(t * 17))); c.beginPath(); c.ellipse(x, y - 1.5, 1.4 * s, 2 * s, 0, 0, 7); c.fill(); }
+      c.restore(); }
+    const lanAt = (O, T, t) => T < 1.9 ? [...O.L, 1.5] : lanPos(O, T, t);
+    const hlLantern = hlAct({id: 'hlLantern', type: 'Fire', leave: 3, hop: 2.1, life: 9.4,
+      anims: [[0, ['Idle']], [.4, ['Shoot', 'Charge', 'Idle']], [1.7, ['Idle']], [2.0, ['Hop', 'Idle']], [2.8, ['Idle']]],
+      spot(S, m){ return spotFor(S, m, 24, (x, y) => y > 122 && x + 30 < 400 + OX); },
+      fx(S, m){ return m.x * 1.5 + 10; },
+      begin(S, m){ return {L: [m.x * 1.5 + 20, m.y * 1.5 - 4], sx: hillSun()[0]}; },
+      over(S, c, t, T, O){ if(T > .5 && T < 1.8){ const mx = O.X + 9, my = O.Y - O.h * .55;
+          for(let i = 0; i < 10; i++){ const e = (T * 2.6 + i / 10) % 1; dot(c, tLerp(mx, O.L[0], e) + Math.sin(e * 9 + i) * 1.5, tLerp(my, O.L[1] - 6, e) - Math.sin(e * PI) * 3, A(i % 3 ? '255,170,60' : '255,240,160', 1 - e * .6), 2, 1); } }
+        const f = tSm((T - .6) / 1.1), [x, y, s] = lanAt(O, T, t), a = tSm(T / .4) * (1 - tSm((T - 8.3) / .8));
+        lantern(c, x, y, s, f, a, t);
+        if(T > 1.9) for(let i = 0; i < 5; i++){ const e = (T * .9 + i / 5) % 1, [lx, ly] = lanPos(O, T - e * .8, t); dot(c, lx + (H(i, 3) - .5) * 4, ly + 2 + e * 10, A('255,200,120', (1 - e) * a * .9)); } },
+      glows(S, t, T, O){ const f = tSm((T - .6) / 1.1), [x, y, s] = lanAt(O, T, t), a = 1 - tSm((T - 8.3) / .8); return f > 0 ? [[x, y - 5, 26 * s, '255,180,90', .4 * f * a]] : []; }});
+
+    // Grass (Hills): a green ripple runs out through the grass and a row of sunflowers shoots up along the back of the
+    // field, nearest first; their heads open and all turn to face the setting sun, nodding, while pollen drifts up.
+    // Then they fold and sink back
+    function flower(c, x, y, h, op, t, i){ if(h <= .5) return; const sx = hillSun()[0], lean = cl((sx - x) / 90) * 3.2 - (x > sx ? 1.5 : 0), hx = x + lean + Math.sin(t * 1.6 + i * .7) * .8 * op, hy = y - h;
+      c.strokeStyle = '#4a7a2a'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x - lean * .3, y - h * .5, hx, hy); c.stroke();
+      if(h > 8){ c.fillStyle = '#5e9a36'; c.beginPath(); c.ellipse(x - 3.2, y - h * .45, 3.4, 1.3, -.5, 0, 7); c.fill(); c.beginPath(); c.ellipse(x + 3, y - h * .3, 3, 1.2, .5, 0, 7); c.fill(); }
+      if(op <= 0){ c.fillStyle = '#4f8a2c'; c.beginPath(); c.ellipse(hx, hy, 1.8, 2.2, 0, 0, 7); c.fill(); return; }
+      const sq = .72;   // turned towards the sun: the head is a squashed oval
+      for(let k = 0; k < 12; k++){ const an = k / 12 * PI * 2; c.fillStyle = k % 2 ? '#ffd84a' : '#f4b82e'; c.beginPath(); c.ellipse(hx + Math.cos(an) * 5.4 * op * sq, hy + Math.sin(an) * 5.4 * op, 2.6 * op, 1.5 * op, an, 0, 7); c.fill(); }
+      c.fillStyle = '#5a3418'; c.beginPath(); c.ellipse(hx, hy, 3.4 * op * sq, 3.4 * op, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(255,190,90,.5)'; c.fillRect(Math.round(hx) + 1, Math.round(hy - 1), 1, 1); }
+    const flK = (F, T) => [tSm((T - F.ta) / .8) * (1 - tSm((T - F.end - .4) / .9)), tSm((T - F.ta - .7) / .5) * (1 - tSm((T - F.end) / .5))];
+    const hlFlowers = hlAct({id: 'hlFlowers', type: 'Grass', leave: 2.8, hop: 2.9, life: 10.6,
+      anims: [[0, ['Idle']], [.4, ['Charge', 'Idle']], [1.6, ['Pose', 'Idle']], [2.6, ['Idle']]],
+      fx(S, m){ return hillSun()[0]; },
+      begin(S, m){ const X = m.x * 1.5, F = [];
+        for(let x = -OX + 26 + hash2(m.x, 3) * 14, i = 0; x < 400 + OX - 20; x += 28, i++){ const d = Math.abs(x - X) / 300; F.push({x, y: 119 + (i * 5) % 9, h: 28 + (i * 7) % 11, ta: .9 + d * 1.2, end: 7.4 + d * .4}); }
+        return {F}; },
+      under(S, c, t, T, O){ const e = (T - .5) / 1.4; if(e > 0 && e < 1){ qaRingE(c, O.X, O.Y, 12 + e * 240 * CW / 400, 4 + e * 26, A('170,255,120', .7 * (1 - e))); softPx(c, O.X, O.Y, 30, 9, '150,255,110', .3 * (1 - e)); } },
+      items(S, t, T, O){ return O.F.map((F, i) => { const [gr, op] = flK(F, T); return [F.y, c => flower(c, F.x, F.y, F.h * gr, op, t, i)]; }); },
+      over(S, c, t, T, O){ const k = tri(T, 2.4, .6, 7.2, .8); if(k <= 0) return;
+        for(let j = 0; j < O.F.length * 2.5; j++){ const F = O.F[j % O.F.length], e = (t * .25 + H(j, 2)) % 1; dot(c, F.x + (H(j, 3) - .5) * 10 + Math.sin(t * 2 + j) * 3, F.y - F.h - e * 40, A('255,230,120', k * Math.sin(e * PI) * flK(F, T)[1])); } },
+      glows(S, t, T, O){ const k = tri(T, 2.4, .6, 7.2, .8); return k > 0 ? O.F.filter((_, i) => i % 2 === 0).map(F => [F.x, F.y - F.h, 14, '255,220,120', .15 * k * flK(F, T)[1]]) : []; }});
+
+    // Poison (Hills): puffs purple smog up into the sky; the sunset deepens to violet, the sun turns magenta and a lilac
+    // haze settles over the grass with little bubbles popping in it, then the air clears back to orange
+    const vK = T => tri(T, 1.4, 1.6, 6.6, 1.8);
+    const hlDusk = hlAct({id: 'hlDusk', type: 'Poison', leave: 4.6, hop: 3.4, life: 9.4,
+      anims: [[0, ['Idle']], [.4, ['Charge', 'Idle']], [1.2, ['Shoot', 'Attack', 'Idle']], [3.6, ['Pose', 'Idle']], [4.4, ['Idle']]],
+      fx(S, m){ return hillSun()[0]; },
+      skyPre(S, c, t, T){ const k = vK(T); if(k > 0) skyFill(c, ['#2a1248', '#55206e', '#8a2c88', '#c04a9a', '#e07aa8'], .7 * k); },
+      sky(S, c, t, T){ const k = vK(T); if(k <= 0) return; const [sx, sy] = hillSun(); c.fillStyle = A('235,110,225', .55 * k); c.beginPath(); c.arc(sx, sy, 27, 0, 7); c.fill(); softPx(c, sx, sy, 50, 40, '230,100,220', .35 * k);
+        const n = Math.ceil(CW / 74) + 1; for(let j = 0; j < n; j++){ const x = -OX + (j * 74 + t * 4) % (n * 74) - 30, y = 22 + H(j, 3) * 40; softBlob(c, x, y, 26 + H(j, 4) * 14, 6, '120,50,140', .4 * k); } },
+      over(S, c, t, T, O){ const k = vK(T);
+        for(let i = 0; i < 16; i++){ const e = (T - 1.2 - i * .16) / 3.2; if(e < 0 || e > 1) continue; const x = O.X + (H(i, 1) - .5) * 30 + (H(i, 2) - .5) * 120 * e, y = O.Y - O.h * .6 - e * 110;
+          softBlob(c, x, y, 6 + 22 * e, 4 + 12 * e, i % 2 ? '150,70,190' : '120,50,160', .55 * Math.sin(e * PI)); }
+        if(k <= 0) return; const g = c.createLinearGradient(0, 100, 0, 180); g.addColorStop(0, A('170,110,210', 0)); g.addColorStop(.4, A('170,110,210', .28 * k)); g.addColorStop(1, A('140,80,190', .18 * k)); c.fillStyle = g; c.fillRect(-OX - 2, 100, CW + 4, 82);
+        for(let j = 0; j < 18 * CW / 400; j++){ const p = (t * .5 + H(j, 9)) % 1, x = -OX + H(j, 10) * CW, y = 115 + H(j, 11) * 60 - p * 14, r = 1 + p * 1.6;
+          if(p < .85){ c.strokeStyle = A('220,160,255', k * .8); c.lineWidth = .7; c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke(); }
+          else { const e = (p - .85) / .15; for(let s = 0; s < 4; s++){ const an = s * PI / 2 + .4; dot(c, x + Math.cos(an) * (2 + e * 3), y + Math.sin(an) * (2 + e * 3), A('230,180,255', k * (1 - e))); } } } },
+      glows(S, t, T, O){ const [sx, sy] = hillSun(); return [[O.X, O.Y - 12, 34, '190,90,230', .45 * tri(T, .4, .5, 4.0, 1)], [sx, sy, 80, '230,110,220', .3 * vK(T)]]; }});
+
+    // Dragon (Hills): roars at the sky (the view shakes); the sunset clouds draw together into a long cloud dragon with
+    // horns and a gold eye that sweeps across the sky from right to left, then breaks up into puffs
+    const dHead = (O, s) => [O.x0 - (s - 1.5) * O.v, 44 + Math.sin(s * 1.5) * 13 - (s - 1.5) * 1.2];
+    const hlCloudDragon = hlAct({id: 'hlCloudDragon', type: 'Dragon', leave: 2.2, hop: 2.4, life: 9,
+      anims: [[0, ['Idle']], [.4, ['Charge', 'Idle']], [1.0, ['Shoot', 'Attack', 'Idle']], [2.0, ['Idle']]],
+      fx(S, m){ return m.x * 1.5 + 30; },
+      begin(S, m){ return {x0: 400 + OX + 50, v: 66 * CW / 400}; },
+      act(S, O, a, st){ if(vcOnce(st, 'roar', a > 1.0)) pkShake(3, 600); },
+      sky(S, c, t, T, O){ if(T < 1.5) return; const dz = tSm((T - 7.2) / 1.5), Aa = 1 - dz;
+        for(let j = 20; j >= 0; j--){ const s = T - j * .13; if(s < 1.5) continue; const [x, y] = dHead(O, s), r = (j ? 13 - j * .45 : 15) * (1 + dz * .9) * tSm((T - 1.5 - j * .13) / .5 + .2);
+          if(r <= 1) continue; const off = dz * (H(j, 1) - .5) * 16;
+          softBlob(c, x + off, y + 2.5 + off * .5, r * 1.3, r * .8, '201,122,122', .75 * Aa); softBlob(c, x + off, y + off * .5, r * 1.25, r * .85, '247,185,143', .95 * Aa); softBlob(c, x - 1 + off, y - r * .45 + off * .5, r * .8, r * .4, '255,226,170', .85 * Aa); }
+        if(Aa <= 0) return; const [x, y] = dHead(O, T); c.strokeStyle = A('255,226,170', .8 * Aa); c.lineWidth = 1.4;
+        [[-1, -11], [1, -14]].forEach(([d, h]) => { c.beginPath(); c.moveTo(x + 4, y - 9); c.quadraticCurveTo(x + 11, y - 12 + d * 3, x + 20, y + h); c.stroke(); });
+        c.lineWidth = .8; c.strokeStyle = A('255,240,210', .6 * Aa); c.beginPath(); c.moveTo(x - 13, y + 3); c.quadraticCurveTo(x - 20, y + 10, x - 6 + Math.sin(t * 3) * 4, y + 20); c.stroke();
+        ART.glow(c, x - 7, y - 3, 4, '255,200,80', .8 * Aa); dot(c, x - 8, y - 4, A('255,220,110', Aa), 2, 1); },
+      over(S, c, t, T, O){ for(let r = 0; r < 3; r++){ const e = (T - 1.0 - r * .15) / .7; if(e < 0 || e > 1) continue; qaRingE(c, O.X + 8, O.Y - O.h * .7 - e * 30, 6 + e * 30, 3 + e * 12, A('255,230,200', .8 * (1 - e))); } }});
+
+    // Dark (Hills): draws the night in early: darkness sweeps across the sky from the left, stars prick out, a thin moon
+    // rises over the lone tree and the sun dims, and everyone's eyes shine in the dark. Then the night rolls back off
+    // to the right and the sunset returns
+    const nEdge = T => { const L = 520 + 2 * OX; return [-OX - 60 + tSm((T - 1.1) / 2.2) * L, -OX - 60 + tSm((T - 6.2) / 2.2) * L]; };   // [front, back]
+    function nightFill(c, y0, y1, rgb, a, T){ const [e1, e2] = nEdge(T); if(e1 <= e2 + 2 || a <= 0) return; const w = 60, X0 = -OX - 20, X1 = 400 + OX + 20, o = x => cl((x - X0) / (X1 - X0));
+      const g = c.createLinearGradient(X0, 0, X1, 0); let last = -1; [[e2 - w, 0], [e2, a], [e1 - w, a], [e1, 0]].forEach(([x, al]) => { const p = Math.max(o(x), last); last = p; g.addColorStop(p, A(rgb, al)); });
+      c.fillStyle = g; c.fillRect(X0, y0, X1 - X0, y1 - y0); }
+    const nMask = (x, T) => { const [e1, e2] = nEdge(T); return cl((e1 - x) / 60) * cl((x - e2) / 60); };
+    let moonC = null; const moon = () => { if(!moonC){ moonC = document.createElement('canvas'); moonC.width = moonC.height = 20; const m = moonC.getContext('2d'); m.fillStyle = '#f4f0ff'; m.beginPath(); m.arc(10, 10, 7, 0, 7); m.fill(); m.globalCompositeOperation = 'destination-out'; m.beginPath(); m.arc(13.5, 7.5, 6.5, 0, 7); m.fill(); } return moonC; };
+    const hlNight = hlAct({id: 'hlNight', type: 'Dark', leave: 2.4, hop: 3.7, life: 9.4,
+      anims: [[0, ['Idle']], [.4, ['Charge', 'Idle']], [1.1, ['Shoot', 'Attack', 'Idle']], [2.2, ['Idle']]],
+      fx(S, m){ return m.x * 1.5 - 30; },
+      sky(S, c, t, T){ nightFill(c, -OY - 2, 112, '14,14,44', .78, T); const mx = 70 - SX, mk = nMask(mx, T); if(mk > 0){ c.globalAlpha = mk; ART.glow(c, mx, 26, 24, '200,200,255', .5); c.drawImage(moon(), mx - 10, 16); c.globalAlpha = 1; }
+        for(let j = 0; j < 44 * CW / 400; j++){ const x = -OX + H(j, 1) * CW, y = -OY + H(j, 2) * (OY + 80), a = nMask(x, T) * (.4 + .6 * Math.max(0, Math.sin(t * 2.4 + j * 1.3))); if(a > .05) dot(c, x, y, A(j % 5 ? '255,255,255' : '200,210,255', a), j % 7 ? 1 : 2, 1); } },
+      over(S, c, t, T, O){ nightFill(c, -OY - 2, 182, '10,12,40', .42, T); const a = tri(T, .4, .4, 2.2, .5); if(a > 0 && O.m.ready) softPx(c, O.m.x * 1.5, O.m.y * 1.5 - O.h * .5, 22, 18, '60,30,90', .6 * a);
+        SCENE.mons.forEach((q, i) => { if(!q.ready || q.under) return; const h = headOf(q), k = nMask(h.x, T), s = shSide(q); if(k > .3) for(const d of [-2.5, 2.5]) dot(c, h.x + d - .5 + s * 2, h.y - 2, A('255,230,120', (k - .3) * (.8 + .2 * Math.sin(t * 3 + i)))); }); }});
+
+    // Steel (Hills): polishes itself, turns to the sun and catches it in a dazzling glint; a beam of reflected light
+    // sweeps across the hills like a lighthouse, flashing on the lone tree, the windmill and the fence posts. (The
+    // others aren't affected)
+    const glMarks = () => [[69 - SX, 66], [165, (50 - Math.sin(110 / 34 + 1) * 6 - 12) * 1.5], ...TACT.fenceSpark.posts().filter(([x]) => x < 400 + OX).map(([x, y]) => [x, y - 6])];
+    const hlGlint = hlAct({id: 'hlGlint', type: 'Steel', leave: 6.6, life: 7,
+      anims: [[0, ['Idle']], [.4, ['Charge', 'Idle']], [1.6, ['Pose', 'Idle']], [6.4, ['Idle']]],
+      spot(S, m){ return spotFor(S, m, 0, (x, y) => y > 128); },
+      fx(S, m){ return hillSun()[0]; },
+      begin(S, m){ const s = shSide(m) || 1, ox = m.x * 1.5 + 4 * s, oy = m.y * 1.5 - tallOf(m) * .6, M = glMarks(), [tx, ty] = M[0], [rx, ry] = M[M.length - 1];
+        return {ox, oy, a0: Math.min(Math.atan2(ty - oy, tx - ox) - .15, -2.6), a1: Math.max(Math.atan2(ry - oy, rx - ox) + .05, -.35)}; },
+      over(S, c, t, T, O){ const k = tri(T, 1.7, .4, 6.1, .6), sb = tri(T, 2.0, .3, 6.0, .4), {ox, oy} = O;
+        if(T > .4 && T < 1.7) for(let i = 0; i < 3; i++){ const u = (T - .4) * 2 + i / 3, e = u % 1, f = Math.floor(u); twinkle(c, O.X + (H(i, f) - .5) * 18, O.Y - O.h * (.2 + .6 * H(i + 3, f)), 1 + Math.round(Math.sin(e * PI)), Math.sin(e * PI)); }
+        if(sb > 0){ const a = tLerp(O.a0, O.a1, tSm((T - 2.1) / 3.8)), L = 440 + OX, w = .05; c.save(); c.globalCompositeOperation = 'lighter';
+          const g = c.createLinearGradient(ox, oy, ox + Math.cos(a) * L, oy + Math.sin(a) * L); g.addColorStop(0, A('255,250,225', .6 * sb)); g.addColorStop(.5, A('255,240,200', .2 * sb)); g.addColorStop(1, A('255,240,200', 0)); c.fillStyle = g;
+          c.beginPath(); c.moveTo(ox, oy); c.lineTo(ox + Math.cos(a - w) * L, oy + Math.sin(a - w) * L); c.lineTo(ox + Math.cos(a + w) * L, oy + Math.sin(a + w) * L); c.closePath(); c.fill(); c.restore();
+          glMarks().forEach(([x, y]) => { const d = Math.abs(Math.atan2(y - oy, x - ox) - a); if(d < .09){ const f = 1 - d / .09; ART.glow(c, x, y, 14, '255,250,220', f * sb); twinkle(c, x, y, 2, f * sb); } }); }
+        if(k > 0){ ART.glow(c, ox, oy, 9, '255,255,240', .8 * k); const s = Math.round(2 + 4 * k + Math.sin(t * 12)); twinkle(c, ox, oy, s, k); c.save(); c.translate(ox, oy); c.rotate(PI / 4); qaStar(c, 0, 0, Math.round(s * .5), A('255,255,255', k * .8)); c.restore(); } },
+      glows(S, t, T, O){ const k = tri(T, 1.7, .4, 6.1, .6); return k > 0 ? [[O.ox, O.oy, 26, '255,250,220', .25 * k]] : []; }});
+
+    // Fairy (Hills): twirls, and a spiral of sparkles rises into the sky; the sunset turns pastel and pastel sparkles
+    // drift down over everyone, then the colours soften back
+    const fK = T => tri(T, 1.6, 1.2, 7.2, 1.6);
+    const hlCandy = hlAct({id: 'hlCandy', type: 'Fairy', leave: 2.6, hop: 2.8, life: 9.4,
+      anims: [[0, ['Idle']], [.4, ['Pose', 'Hop', 'Idle']], [1.4, ['Charge', 'Idle']], [2.4, ['Idle']]],
+      act(S, O, a, st){ if(a > .4 && a < 1.4) faceX(st.m, st.m.x + (Math.sin((a - .4) * PI * 4) > 0 ? 1 : -1)); },
+      skyPre(S, c, t, T){ const k = fK(T); if(k > 0) skyFill(c, ['#a8b0f4', '#d0b0f0', '#f4b8dc', '#ffd4dc', '#ffe8c8'], .62 * k); },
+      over(S, c, t, T, O){
+        if(T > .5 && T < 2.6) for(let i = 0; i < 18; i++){ const e = ((T - .5) * .7 + i / 18) % 1, a = i / 18 * PI * 4 + T * 4; twinkle(c, O.X + Math.cos(a) * (8 + e * 16), O.Y - O.h * .5 - e * 110, e < .5 ? 1 : 0, (1 - e) * .9, i % 2 ? '255,190,230' : '220,210,255'); }
+        const k = fK(T); if(k > 0) for(let j = 0; j < 30 * CW / 400; j++){ const e = (t * .12 + H(j, 1)) % 1, x = -OX + H(j, 2) * CW + Math.sin(t * 1.5 + j) * 5, y = -OY - 5 + e * (OY + 185);
+          twinkle(c, x, y, j % 4 ? 0 : 1, k * Math.sin(e * PI) * (.6 + .4 * Math.sin(t * 6 + j)), ['255,200,235', '210,220,255', '255,250,210'][j % 3]); } },
+      glows(S, t, T, O){ return [[O.X, O.Y - 12, 36, '255,170,220', .5 * tri(T, .4, .4, 2.6, .6)]]; }});
+    return {hlLantern, hlFlowers, hlDusk, hlCloudDragon, hlNight, hlGlint, hlCandy};
+  })(),
+  // Bug (Camp): Bug types always glow softly at night (glows); on its go the Camp's own fireflies gather and swirl round
+  // it, then fly into the campfire, which turns their yellow-green and rises up tall, then fades back to orange as the
+  // fireflies fly back to their places (cpSwirl moves them)
   swarm: {id: 'swarm', type: 'Bug',
-    start(S, m, t){ const st = {m, at: t}; m.task = st; holdAct(m, animOf(m, ['Pose', 'Idle'])); S.tobj.swirl = {m, at: t, until: t + 8}; return st; },
-    step(S, st, t){ return t - st.at < 8.5; },
+    start(S, m, t){ const st = {m, at: t}; m.task = st; holdAct(m, animOf(m, ['Pose', 'Idle'])); S.tobj.swirl = {m, at: t, until: t + 9}; return st; },
+    step(S, st, t){ const a = t - st.at; if(vcOnce(st, 'send', a > 3.4)){ faceX(st.m, S.geo.fire[0] / 1.5); holdAct(st.m, animOf(st.m, ['Shoot', 'Attack', 'Pose', 'Idle'])); }
+      if(vcOnce(st, 'rest', a > 4.6)) holdAct(st.m, animOf(st.m, ['Idle'])); return a < 8.5; },
     stop(S, st, t){ const W = S.tobj.swirl; if(W && W.m === st.m) W.until = Math.min(W.until, t); },
-    every(S, t){ const W = S.tobj.swirl; if(W && (t > W.until + 1 || !SCENE.mons.includes(W.m))) S.tobj.swirl = null; },
-    over(S, c, t){ const W = S.tobj.swirl; if(!W) return; const m = W.m, k = Math.min(1, (t - W.at) / 1, (W.until + 1 - t) / 1), n = Math.round(12 * Math.max(0, k));
-      for(let i = 0; i < n; i++){ const a = t * (1.2 + (i % 3) * .3) + i * .52, r = (12 + (i % 4) * 4) * (.6 + .4 * k); if(Math.sin(t * 3 + i * 2) < -.4) continue;
-        const x = m.x * 1.5 + Math.cos(a) * r, y = m.y * 1.5 - 12 + Math.sin(a * 1.3) * r * .45; ART.glow(c, x, y, 5, '220,255,120', .55); c.fillStyle = '#e8ff8a'; c.fillRect(Math.round(x), Math.round(y), 1, 1); } },
+    every(S, t){ const W = S.tobj.swirl; if(W && (t > Math.min(W.at + 6.8, W.until) + 1.8 || !SCENE.mons.includes(W.m))) S.tobj.swirl = null; },
     glows(S){ return SCENE.mons.filter(m => m.ready && m.bug).map(m => [m.x * 1.5, m.y * 1.5 - 10, 26, '200,255,120', .4]); }},
   // Fire (Camp): walks up to the campfire and breathes into it; it roars up tall with a fountain of sparks,
   // the view shakes and anyone close jumps back
@@ -8838,6 +9014,25 @@ const TACT = {
   // Dragon (Arena): breathes dragonfire into each brazier in turn; it flares up and burns high and blue, like the
   // Peak's flames, until a moment after the Dragon type is done and walks away (a Fire type's flame turns it orange sooner)
   arDragon: arKindle('arDragon', 'Dragon', 'blue', ['#f2fbff', '#4a7cff']),
+  // Water (Arena): calls a small rain cloud (soft and dark, like the other scenes') over the brazier; a short shower pours
+  // into it and the flames go out in a hiss of steam that rolls up and spreads out over the crowd on the balconies, then
+  // the brazier lights again at once with a burst (the crowd cheers)
+  arRain: {id: 'arRain', type: 'Water',
+    start(S, m, t){ if(S.tobj.douse) return null; const [bx, by] = arenaGeo().braziers[0];
+      for(const [dx, dy] of [[26, 4], [26, 14], [-26, 4], [0, 18]]){ const st = {m, stage: 'go', at: t}; if(arGoTo(S, m, bx + dx, by + dy, st)) return st; } return null; },
+    step(S, st, t){ const m = st.m, [bx, by] = arenaGeo().braziers[0];
+      if(st.stage === 'go'){ if(!arThere(m, st)) return t - st.at < 25; st.stage = 'rain'; st.at = t; faceX(m, bx / 1.5); S.tobj.douse = {at: t}; return true; }
+      const a = t - st.at; vcPose(m, st, a, [[0, ['Charge', 'Idle']], [.6, ['Shoot', 'Pose', 'Idle']], [3.4, ['Idle']], [4.5, ['Hop', 'Idle']], [5.3, ['Idle']]]);
+      if(vcOnce(st, 'hiss', a > 1.6)) S.roar = t;
+      if(vcOnce(st, 'lit', a > 4.4)){ S.tobj.lit = {...(S.tobj.lit || {}), 0: t}; S.cheerAt = t; for(let k = 0; k < 26; k++) addFx({col: k % 2 ? '#ffd060' : '#ff8030', x: bx + rand(-4, 4), y: by - 24, vx: rand(-24, 24), vy: rand(-120, -40), g: 20, life: 1.2, size: k % 3 ? 1 : 2}); }
+      return a < 5.4; },
+    every(S, t){ if(S.tobj.douse && t - S.tobj.douse.at > 9.5) S.tobj.douse = null; },
+    over(S, c, t){ const D = S.tobj.douse; if(!D) return; const e = t - D.at, [bx, by] = arenaGeo().braziers[0], fy = by - 21;
+      skyRainPx(c, bx, by - 72, fy, t, tSm((e - .3) / 1) * (1 - tSm((e - 3.9) / 1.2)), tSm((e - 1.0) / .4) * (1 - tSm((e - 3.6) / .4)), 18);
+      // steam: puffs out of the brazier that rise and roll out sideways over the balconies, thinning as they go
+      for(let i = 0; i < 30; i++){ const u = (e - 1.5 - i * .09) / 4; if(u < 0 || u > 1) continue; const s = hash2(i, 1) < .5 ? -1 : 1, sp0 = 120 + hash2(i, 3) * (180 + OX);
+        softBlob(c, bx + s * (hash2(i, 2) * 16 + u * u * sp0), fy - 4 - Math.sqrt(u) * (44 + hash2(i, 4) * 36), 5 + u * 20, 3 + u * 9, i % 3 ? '232,236,244' : '210,216,228', .6 * Math.sin(u * Math.PI)); }
+      if(e > 1.6 && e < 4.2) for(let k = 0; k < 10; k++){ const p = (t * 1.8 + k / 10) % 1; c.fillStyle = `rgba(240,244,255,${(.8 * (1 - p)).toFixed(2)})`; c.fillRect(Math.round(bx + (hash2(k, 7) - .5) * 14 + Math.sin(p * 6 + k) * 2), Math.round(fy - p * 18), 1, 1); } }},
   // Ghost (Arena): stands at the ringside and calls the braziers' flames out as wisps (the Shrine's blue-white
   // wisps); they float over and spin twice round the stage, then drift home and the braziers light again
   arWisps: {id: 'arWisps', type: 'Ghost',
@@ -8855,9 +9050,9 @@ const TACT = {
       return {x: tLerp(hx, ox, u), y: tLerp(hy, oy, u) - Math.sin(u * Math.PI) * 18 * (go < 1 ? 1 : home), a: Math.min(1, (e - j * .15) / .4) * (e > W.back - .2 ? Math.max(0, (W.back + .2 - e) / .4) : 1)}; },
     over(S, c, t){ const W = S.tobj.wisps; if(!W) return; const e = t - W.at;
       if(e < W.back && W.m.ready){ const q = Math.min(1, e * 3, (W.back - e) * 2), h = headOf(W.m); softBlob(c, h.x, h.y + 6, 16, 15, '150,110,210', .35 * q); ART.glow(c, h.x, h.y, 5, '216,200,255', .4 * q); }
-      for(let i = 0; i < 2; i++) for(let j = 0; j < 3; j++) for(let s = 6; s >= 0; s--){ const w = this.at(W, i, j, e - s * .05); if(!w || w.a <= 0) continue; const al = w.a * (1 - s / 7);
+      for(let i = 0, n = arenaGeo().braziers.length; i < n; i++) for(let j = 0; j < 6 / n; j++) for(let s = 6; s >= 0; s--){ const w = this.at(W, i, j, e - s * .05); if(!w || w.a <= 0) continue; const al = w.a * (1 - s / 7);
         if(!s){ ART.glow(c, w.x, w.y, 14, '140,190,255', .55 * al); softBlob(c, w.x, w.y, 3.4, 4, '235,248,255', al); } else softBlob(c, w.x, w.y + s * .6, 2.6 * (1 - s / 9), 2.6, '170,210,255', .5 * al); } },
-    glows(S, t){ const W = S.tobj.wisps; if(!W) return []; const L = []; for(let i = 0; i < 2; i++) for(let j = 0; j < 3; j++){ const w = this.at(W, i, j, t - W.at); if(w && w.a > .05) L.push([w.x, w.y, 22, '140,190,255', .3 * w.a]); } return L; }},
+    glows(S, t){ const W = S.tobj.wisps; if(!W) return []; const L = []; for(let i = 0, n = arenaGeo().braziers.length; i < n; i++) for(let j = 0; j < 6 / n; j++){ const w = this.at(W, i, j, t - W.at); if(w && w.a > .05) L.push([w.x, w.y, 22, '140,190,255', .3 * w.a]); } return L; }},
   // Ground (Volcano): stomps three times, shock rings spreading out and the ground cracking a little more at each
   // stomp (thin glowing cracks that cool and fade after a few seconds), then every vent blasts lava and everyone hops
   stomp: {id: 'stomp', type: 'Ground',
@@ -9472,10 +9667,11 @@ const TACT = {
       if(st.stage === 'go'){ if(!arThere(m, st)) return t - st.at < 25; if((S.tobj.cut || {})[st.gi]) return false; st.stage = 'cut'; st.at = t; faceX(m, gx / 1.5);
         S.tobj.leaves = {at: t + .8, x: m.x * 1.5 - st.s * 6, y: m.y * 1.5 - tallOf(m) * .6, gi: st.gi}; return true; }
       const a = t - st.at; vcPose(m, st, a, [[0, ['Charge', 'Idle']], [.8, ['Attack', 'Strike', 'Idle']], [1.6, ['Idle']], [2.0, ['Hop', 'Idle']], [2.8, ['Idle']]]);
-      if(vcOnce(st, 'cut', a > 1.25)) S.tobj.cut = {...(S.tobj.cut || {}), [st.gi]: {at: t, side: -st.s}};
+      if(vcOnce(st, 'cut', a > 1.25)){ const C = S.tobj.cut = {...(S.tobj.cut || {})};   // a clump stays cut for 15 s, or regrows as soon as the other is cut
+        Object.keys(C).forEach(k => { C[k] = {...C[k], grow: Math.min(C[k].grow, t + .3)}; }); C[st.gi] = {at: t, side: -st.s, grow: t + 15}; }
       if(vcOnce(st, 'cheer', a > 1.9)) S.cheerAt = t;
       return a < 3.0; },
-    every(S, t){ const C = S.tobj.cut; if(C) Object.keys(C).forEach(i => { if(t - C[i].at > 11.6) delete C[i]; }); if(S.tobj.leaves && t - S.tobj.leaves.at > 5) S.tobj.leaves = null; },
+    every(S, t){ const C = S.tobj.cut; if(C) Object.keys(C).forEach(i => { if(t > C[i].grow + 1.6) delete C[i]; }); if(S.tobj.leaves && t - S.tobj.leaves.at > 5) S.tobj.leaves = null; },
     over(S, c, t){ const L = S.tobj.leaves; if(!L) return; const e0 = t - L.at, g = arenaGeo().bamboo[L.gi]; if(!g) return; const [gx, gy] = g;
       for(let i = 0; i < 15; i++){ const [dx, dy, h] = AR_BAM[i % 3], e = (e0 - hash2(i, 1) * .45) / .35; if(e < 0 || e > 1) continue; const tx = gx + dx + (hash2(i, 2) - .5) * 6, ty = gy + dy - h * (.3 + hash2(i, 3) * .5);
         c.save(); c.translate(tLerp(L.x, tx, e), tLerp(L.y, ty, e) - Math.sin(e * Math.PI) * 6); c.rotate(t * 20 + i); c.fillStyle = i % 2 ? '#8fd04e' : '#5aa632'; c.beginPath(); c.ellipse(0, 0, 3, 1.1, 0, 0, 7); c.fill(); c.restore(); }
@@ -10337,11 +10533,11 @@ function arKindle(id, type, key, cols){ return {id, type,
     if(st.stage === 'go'){ if(!parkedAt(m)) return t - st.at < 30; st.stage = 'blow'; st.at = t; faceX(m, bx / 1.5); holdAct(m, animOf(m, ['Shoot', 'Attack'])); return true; }
     if(t - st.at < .6){ const o = mouthOf(m, st.sx); if(Math.random() < .8) addFx(type === 'Fire' ? {kind: 'fire', x: o.x, y: o.y, vx: st.sx * rand(50, 80), vy: rand(-14, 6), life: .3}
       : {col: Math.random() < .5 ? cols[0] : cols[1], x: o.x, y: o.y + rand(-1, 1), vx: st.sx * rand(50, 80), vy: rand(-14, 6), life: .3, size: 2}); return true; }
-    if(!st.lit){ st.lit = true; S.tobj[key] = {...(S.tobj[key] || {}), [st.i]: t}; for(let k = 0; k < 14; k++) addFx({col: k % 2 ? cols[0] : cols[1], x: bx, y: by - 24, vx: rand(-20, 20), vy: rand(-60, -20), g: -10, life: 1, size: 1}); }
+    if(!st.lit){ st.lit = true; S.tobj[key] = {...(S.tobj[key] || {}), [st.i]: t}; for(let k = 0; k < 26; k++) addFx({col: k % 2 ? cols[0] : cols[1], x: bx + rand(-4, 4), y: by - 24, vx: rand(-24, 24), vy: rand(-120, -40), g: 20, life: 1.2, size: k % 3 ? 1 : 2}); }
     if(t - st.at < 1.2) return true;
-    if(st.i === 0){ st.i = 1; st.stage = 'go'; st.lit = false; st.at = t; if(this.goTo(S, st)) return true;
+    if(st.i + 1 < S.brazierAt.length){ st.i++; st.stage = 'go'; st.lit = false; st.at = t; if(this.goTo(S, st)) return true;
       // the ring's in the way (there's always a bout on): round the front of it, along the ringside
-      const [x1] = S.brazierAt[1]; st.via = [[m.x * 1.5, 168], [x1, 168]]; st.stage = 'via'; return goPx(m, ...st.via.shift(), st); }
+      const [x1] = S.brazierAt[st.i]; st.via = [[m.x * 1.5, 168], [x1, 168]]; st.stage = 'via'; return goPx(m, ...st.via.shift(), st); }
     S.cheerAt = t; return false; }}; }
 // how brazier i burns: its height (.6 calm; up to 2 just after a Fire or Dragon type breathes into it, then 1 for
 // 25 s, or a Dragon type's for 3 s), how blue (a Dragon type's flame, 0 to 1, for 3 s after it's lit, unless a Fire
@@ -10349,10 +10545,10 @@ function arKindle(id, type, key, cols){ return {id, type,
 // (0 to 1, while a Ghost type's wisps are away from it)
 const arWhen = (T, key, i) => T[key] && T[key][i] != null ? T[key][i] : -99;
 const arBlueEnd = (T, i) => arWhen(T, 'blue', i) + 4.5;   // full blue for 3 s, then 1.5 s fading back
-const arHot = (S, i, t) => { const T = S.tobj || {}, l = arWhen(T, 'lit', i), b = arWhen(T, 'blue', i), up = l => .4 + Math.max(0, 1 - (t - l) / 1.5);
+const arHot = (S, i, t) => { const T = S.tobj || {}, l = arWhen(T, 'lit', i), b = arWhen(T, 'blue', i), up = l => .4 + 2.4 * Math.max(0, 1 - (t - l) / 1.8);   // a burst up to three times as tall, settling to 1
   return .6 + Math.max(t - l < 25 ? up(l) : 0, t - b < 25 ? up(b) * Math.max(0, Math.min(1, (arBlueEnd(T, i) + 1.5 - t) / 1.5)) : 0); };
 const arBlue = (S, i, t) => { const T = S.tobj || {}, b = arWhen(T, 'blue', i), e = t - b, end = arBlueEnd(T, i) - b; return arWhen(T, 'lit', i) > b || e < 0 || e > end ? 0 : Math.min(1, e / .4, (end - e) / 1.5); };
-const arOut = (S, t) => { const W = S.tobj && S.tobj.wisps; if(!W) return 0; const e = t - W.at; return tSm(e / .6) * (1 - tSm((e - W.back + .3) / .6)); };
+const arOut = (S, t) => { const W = S.tobj && S.tobj.wisps, D = S.tobj && S.tobj.douse, d = D ? tSm((t - D.at - 1.5) / .5) * (1 - tSm((t - D.at - 4.4) / .15)) : 0; if(!W) return d; const e = t - W.at; return Math.max(d, tSm(e / .6) * (1 - tSm((e - W.back + .3) / .6))); };   // (a Ghost's wisps away, or a Water type's rain)
 // the boards on stand i are mended: they slide back together in a puff of sawdust
 function arMend(S, i, t){ const T = S.tobj; if(!T.boardBreak || T.boardBreak[i] == null) return; delete T.boardBreak[i]; T.boardOrder = (T.boardOrder || []).filter(j => j !== i); T.boardFix = {...(T.boardFix || {}), [i]: t};
   const [x, y] = arenaGeo().boardStands[i]; for(let k = 0; k < 10; k++) addFx({col: k % 2 ? '#e8d8b8' : '#c8b088', x: x + rand(-10, 10), y: y - 12 + rand(-4, 4), vx: rand(-14, 14), vy: rand(-24, -6), g: 10, life: .7, size: 1}); }
@@ -10382,7 +10578,7 @@ function arSpot(S, m, st, keep = () => true){ const X = m.x * 1.5, Y = m.y * 1.5
 const arLanSw = (S, t, b) => { const T = S.tobj || {}; return Math.sin(t * 1.2 + b) * .8 * (T.drumBeat && t - T.drumBeat < .5 ? 3 : 1); };
 // how bright the Electric type's current has made the lantern at x (0 to 1): it reaches each in turn along the beam
 const arLanK = (C, x, t) => tSm((t - C.at - 2.05 - Math.abs(x - C.x) / 100 * .3) / .12) * (1 - tSm((t - C.at - 6.4) / 1));
-// the bamboo groves (left of the ring, and one more on the far right of wide screens): a grove's stalks, [dx, dy, height]
+// the two bamboo clumps (right of the ring, where a second brazier once stood): a clump's stalks, [dx, dy, height]
 const AR_BAM = [[-8, 4, 60], [4, -4, 70], [14, 6, 54]];
 function arBamSeg(c, cx, cy, len, ang, a, cut0, cut1){ if(a <= 0 || len <= 0) return; c.save(); c.globalAlpha = Math.min(1, a); c.translate(cx, cy); c.rotate(ang);
   const g = c.createLinearGradient(-2.4, 0, 2.4, 0); g.addColorStop(0, '#9ccc5a'); g.addColorStop(.5, '#74aa3e'); g.addColorStop(1, '#3e7226'); c.fillStyle = g; c.fillRect(-2.2, -len / 2, 4.4, len);
@@ -10390,13 +10586,14 @@ function arBamSeg(c, cx, cy, len, ang, a, cut0, cut1){ if(a <= 0 || len <= 0) re
   c.fillStyle = '#e8f0b8'; if(cut0) c.fillRect(-2.2, len / 2 - .8, 4.4, .9); if(cut1) c.fillRect(-2.2, -len / 2, 4.4, .9); c.restore(); }
 function arTuft(c, x, y, t, a, i){ if(a <= 0) return; c.save(); c.globalAlpha = Math.min(1, a); [[-1, -.9], [1, -.6], [0, -1.3]].forEach(([d], k) => { const sw = Math.sin(t * 1.6 + i + k) * .15;
   c.fillStyle = k % 2 ? '#5a9a34' : '#7cba46'; c.save(); c.translate(x, y); c.rotate(d * .9 + sw); c.beginPath(); c.ellipse(0, -5, 1.6, 6, 0, 0, 7); c.fill(); c.restore(); }); c.restore(); }
-// the groves as props, [y, draw] for each stalk. Once a Grass type cuts a grove (S.tobj.cut[i] = {at, side}) its stumps stand
-// and the pieces topple and lie (fading after 8 s); 10 s after the cut the stalks shoot up out of the ground again
+// the clumps as props, [y, draw] for each stalk. Once a Grass type cuts a clump (S.tobj.cut[i] = {at, side, grow}) its stumps
+// stand and the pieces topple and lie (fading after 8 s); at grow (15 s on, or as soon as the other clump is cut) the stalks
+// shoot up out of the ground again
 function arBamItems(S, t){ const out = [], C0 = (S.tobj || {}).cut || {};
   arenaGeo().bamboo.forEach(([gx, gy], i) => { const C = C0[i];
     AR_BAM.forEach(([dx, dy, h], j) => { const x = gx + dx, by = gy + dy, sw = Math.sin(t * 1.4 + i * 3 + j) * .015, e = C ? t - C.at - j * .05 : -1;
       if(e < 0){ out.push([by, c => { arBamSeg(c, x, by - h / 2, h, sw, 1); arTuft(c, x, by - h, t, 1, j); }]); return; }
-      const g = tSm((e - 10) / 1.2), L = h * g, fade = 1 - tSm((e - 8) / 1.5), s = C.side * (j % 2 ? -1 : 1);
+      const gr = C.grow + j * .05, g = tSm((t - gr) / 1.2), L = h * g, fade = 1 - tSm((t - Math.min(C.at + 8, gr - .4) - j * .05) / 1.2), s = C.side * (j % 2 ? -1 : 1);
       out.push([by, c => { if(L < h * .38) arBamSeg(c, x, by - h * .19, h * .38, 0, 1, false, true); if(L > 0){ arBamSeg(c, x, by - L / 2, L, sw * g, 1); arTuft(c, x, by - L, t, g, j); } }]);
       if(fade > 0) [[.72, 1, 0, s], [.38, .72, .12, -s]].forEach(([u0, u1, dl, d], k) => { const len = h * (u1 - u0), f = Math.max(0, Math.min(1, (e - .1 - dl) / .7)), ang = d * Math.PI / 2 * f * f, ly = by + 3 + j * 2 + k * 3;
         const cx = x + d * (len / 2 + 2 + k * 3) * f * f, cy = tLerp(by - h * (u0 + u1) / 2, ly - 1.5, f * f);
@@ -10507,9 +10704,9 @@ function addTypeActs(S, types, scene = []){
 // [scene, its type activities, its scene activities]
 [['forest', ['fsCocoon', 'fsBridge', 'sapling', 'fsVines', 'kicks', 'seek', 'fsPeek', 'fsLeaf', 'fsWish', 'fsSwing', 'fsSpore', 'fsWisps', 'fsShower']],
  ['beach', ['doodle', 'sculpt', 'bcPart', 'bcWave', 'bcCastle', 'bcNuts', 'bcPool', 'bcDetect', 'bcSun', 'bcGlass', 'bcPrank']],
- ['sunset', ['hlGust', 'kite', 'fenceSpark', 'halo', 'burrow', 'holdSun', 'shadows']],
+ ['sunset', ['hlGust', 'kite', 'fenceSpark', 'halo', 'burrow', 'holdSun', 'shadows', 'hlLantern', 'hlFlowers', 'hlDusk', 'hlCloudDragon', 'hlNight', 'hlGlint', 'hlCandy']],
  ['night', ['cpWood', 'swarm', 'cpBreath', 'cpStory', 'cpDouse', 'cpBloom', 'cpFrost', 'cpChop', 'cpStomp', 'cpSpiral', 'cpLights', 'cpLanterns'], ['cpStar']],
- ['rain', ['pdJump', 'lightning', 'freeze', 'mud', 'umbrella', 'pdWarm', 'pdGust', 'pdFlies', 'pdVenom', 'pdDome', 'pdStones', 'pdRod', 'pdMirror', 'pdDark', 'pdPunch']], ['arena', ['boards', 'drum', 'braziers', 'arDragon', 'arWisps', 'lift', 'arCurrent', 'arBamboo', 'arTrophy', 'arIron', 'arSmoke', 'arSilk', 'arCranes', 'arThief']],
+ ['rain', ['pdJump', 'lightning', 'freeze', 'mud', 'umbrella', 'pdWarm', 'pdGust', 'pdFlies', 'pdVenom', 'pdDome', 'pdStones', 'pdRod', 'pdMirror', 'pdDark', 'pdPunch']], ['arena', ['boards', 'drum', 'braziers', 'arDragon', 'arRain', 'arWisps', 'lift', 'arCurrent', 'arBamboo', 'arTrophy', 'arIron', 'arSmoke', 'arSilk', 'arCranes', 'arThief']],
  ['volcano', ['vcFlame', 'vcDuel', 'stomp', 'cool', 'vcPillar', 'vcForge', 'vcStorm', 'vcCatch', 'vcPunch', 'vcWisps', 'vcFumes', 'vcFrost', 'vcSprout']], ['snow', ['snRoll', 'skate', 'melt', 'snPull', 'snSparkle', 'snShake', 'snHaunt', 'snPart', 'snRoar', 'snFumes', 'snCrack']]]
   .forEach(([k, ids, sc = []]) => addTypeActs(SCENERY[k], ids.map(id => TACT[id]), sc.map(id => TACT[id])));
 // graveyard keeps its planScene activities (phase, snuff) and adds type activities alongside them

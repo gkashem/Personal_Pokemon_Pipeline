@@ -491,7 +491,7 @@ it shows a random team in a random scene; changing one keeps the other.
 | Cave | A crystal cave that fades slowly between cool blue and a mossy mint-mushroom cave, with glowing cracks in the roof, a few stalactites, clumps of glowing mushrooms and a dripping pool |
 | Volcano | A night eruption: lava bombs from the crater and three vents, two lava pools and clusters of basalt columns. Every 12 to 18 seconds the cone erupts: the scene shakes, lava bombs arc down and land glowing, lava runs down the cone and everyone hops |
 | Pond | A woodland pond in a thunderstorm: dark clouds, heavy slanted rain and lightning flickering in the clouds, a wooden shelter whose gutter pours rainwater, two lit lamp posts, and puddles and rain rings (no mushrooms) |
-| Arena | An evening dojo: dusk through high paper windows, a raised tatami ring, a crowd in silhouette on two balconies, camera flashes, paper lanterns, banners, braziers, a big drum, a weapon rack, wooden board stands and a bamboo grove |
+| Arena | An evening dojo: dusk through high paper windows, a raised tatami ring, a crowd in silhouette on two balconies, camera flashes, paper lanterns, banners, a brazier, a big drum, a weapon rack, wooden board stands and two clumps of bamboo |
 | Graveyard | A churchyard on a foggy full-moon night: a dirt path winds in through the gate past a weeping willow, an old well and two bare trees, between gravestones and lanterns; a ruined chapel stands on the hill behind, fog rolls between the stones and two will-o'-wisps wander |
 | Peak | A stormy old battlefield on a summit above a sea of clouds: broken columns round a deep pit (its far wall drops in rock ledges and cracks into a black void, with mist part way down, faint blue sparks rising, a dim glow pulsing far below and pebbles now and then falling off the rim), an island dais on a causeway, a dragon pillar and two blue flames in iron braziers, more blue fires (braziers by both stairways, torches on four columns, two stone fire pits and a beacon on each spire), under four carved rock spires (a ruined watchtower, a stairway, a dragon head and claw marks), with a half-buried dragon skull, spears, shields, a war standard, mist and wind |
 | Swamp | One big island in a murky olive bog under a dark sky: cypress trees with hanging moss in the channels, a hut on stilts with a canoe tied to a post, lanterns, crates and a barrel, two fallen logs, and drifting mist |
@@ -666,7 +666,8 @@ it shows a random team in a random scene; changing one keeps the other.
     friend walks up; the friend runs off and the others hop.
   - **Hills:** a Normal type flies a kite; when a gust rolls across (a
     Flying type's, or a breeze that comes along if there's none) the kite
-    shoots up high. An Electric type touches the end of the fence and a spark
+    shoots up high; at the end the string snaps and the kite blows away,
+    tumbling off over the hills. An Electric type touches the end of the fence and a spark
     races along the wires to the far end, each post flashing as it passes. An
     Ice type breathes cold air at the sky: ice crystals glitter and a pale
     halo forms round the sun, with a bright spot on each side. A Ground type
@@ -674,12 +675,27 @@ it shows a random team in a random scene; changing one keeps the other.
     and it pops up somewhere else. A Psychic type lifts the setting sun back
     up over the hills: the sky brightens towards day, then the sun slowly
     sinks again. A Ghost type makes everyone's shadow stretch long across the
-    grass. No activity affects other Pokémon.
+    grass. A Fire type breathes into a paper lantern, which glows, lifts off
+    and floats away towards the sun. A Grass type sends a green ripple through
+    the grass and a row of sunflowers shoots up along the back of the field;
+    they turn to face the sun, then fold and sink back. A Poison type puffs
+    purple smog into the sky: the sunset turns violet, the sun magenta, and a
+    lilac haze with popping bubbles settles on the grass, then it clears. A
+    Dragon type roars (the view shakes) and the clouds form a horned cloud
+    dragon that sweeps across the sky and breaks up. A Dark type brings the
+    night early: darkness sweeps in from the left with stars and a thin moon
+    over the lone tree, everyone's eyes shine, then the sunset returns. A
+    Steel type catches the sun in a glint and a beam sweeps across the hills,
+    flashing on the tree, windmill and fence posts. A Fairy type twirls,
+    sparkles spiral up, the sky turns pastel and pastel sparkles drift down.
+    Apart from the eyes in the Dark type's night and friends hopping, no
+    activity affects other Pokémon.
   - **Camp:** a Normal type fetches a stick from the edge of the woods and
     tosses it on the fire, which flares up with a fountain of sparks; a small
     woodpile builds up beside it. The fire never goes out. Bug types always
-    glow; on its go the fireflies gather round one of them in a swirling cloud
-    that follows it for a few seconds.
+    glow; on its go the Camp's own fireflies gather and swirl round one of
+    them, then fly into the campfire, which turns their yellow-green and rises
+    up tall; it fades back to orange as the fireflies fly back to their places.
     A Fire type breathes into the campfire and it roars up tall with a
     fountain of sparks; the view shakes and anyone close jumps back. A Ghost
     type floats behind the fire and tells a story on its own: the fire sinks
@@ -808,13 +824,17 @@ it shows a random team in a random scene; changing one keeps the other.
     mended. A Normal type beats the big drum five
     times: shockwaves cross the floor, the crowd bounces and the lanterns
     swing, and on the last beat the hall shakes and the crowd roars. A Fire
-    type breathes fire into each brazier in turn, and they burn higher for
-    25 seconds. A Dragon type does the same with dragonfire: the braziers
-    burn high and blue, the same blue as the Peak's flames, for 3 seconds,
+    type breathes fire into the brazier (there is one, on the left): its
+    flames burst up three times as tall, then burn higher for 25 seconds. A
+    Dragon type does the same with dragonfire: the brazier bursts up and
+    burns high and blue, the same blue as the Peak's flames, for 3 seconds,
     then fade back to orange (a Fire type's flame turns them orange sooner). A Ghost type stands at the ringside and
-    calls the braziers' flames out as the Shrine's blue-white wisps: they
-    spin twice round the stage, then drift home and the braziers light
-    again. A Psychic type walks to the weapon rack on the far left and
+    calls the brazier's flames out as six of the Shrine's blue-white wisps:
+    they spin twice round the stage, then drift home and the brazier lights
+    again. A Water type calls a small rain cloud (soft and dark, like the
+    other scenes') over the brazier; the shower puts the fire out in a hiss of
+    steam that rolls up and spreads over the crowd, then the brazier lights
+    again at once with a burst and the crowd cheers. A Psychic type walks to the weapon rack on the far left and
     glows pink: the rack's own four sticks rise out of it, float over and
     circle round it, then drift back and settle into their places (the rack
     stands empty while they're away).
@@ -822,10 +842,11 @@ it shows a random team in a random scene; changing one keeps the other.
     nearest free floor spot beside it. An Electric type sends a bolt up to
     the nearest lantern; the current runs along the roof beam, every lantern
     flares and the windows flicker, then they pop in a white flash and drip
-    sparks. A Grass type cuts the bamboo grove by the weapon rack (or the
-    second grove on the far right of wide screens) with razor leaves; the
-    stalks topple, the stumps stay for 10 seconds, then the stalks shoot up
-    again. An Ice type builds an ice trophy beside itself with frost; it
+    sparks. Two clumps of three bamboo stalks stand right of the ring, where
+    a second brazier used to be. A Grass type cuts one with razor leaves; the
+    stalks topple and the stumps stay for 15 seconds, then the stalks shoot
+    up again. If the other clump is cut first, the earlier one regrows from
+    the ground at once. An Ice type builds an ice trophy beside itself with frost; it
     glints, stands for 4 seconds, then melts. A Steel type waits until a
     friend is free: the friend stands at the weapon rack and throws the four
     sticks at it, each clangs off in sparks, then it poses and the sticks go
@@ -891,8 +912,8 @@ it shows a random team in a random scene; changing one keeps the other.
   third wisp) on the widest.
 - **Arena:** on wide screens the ring widens, and the windows, lanterns and
   crowd fill the width; the braziers, drum, weapon rack, sliding doors,
-  banners and board stands spread out, with two more banners, two more
-  board stands and a second bamboo grove on the widest.
+  banners and board stands spread out, with two more banners and two more
+  board stands on the widest.
 - **Cave:** the cave holds each of its two shades (cool blue, then a mossy
   mint-mushroom cave) for 3 seconds and fades between them over 1.5 seconds;
   each shade has its own still plan (`caveBlue`, `caveMint`) and the
