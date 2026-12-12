@@ -56,8 +56,8 @@ class SpriteResolver {
   constructor(L){
     this.L = L;
     this.rows = new Map();
-    for(const [identifier, id, sid, isDefault] of L.pokemon)
-      this.rows.set(identifier, {id, species_id: sid, identifier, species: L.species[sid] || identifier, is_default: !!isDefault});
+    for(const [identifier, id, sid, isDefault, height] of L.pokemon)
+      this.rows.set(identifier, {id, species_id: sid, identifier, species: L.species[sid] || identifier, is_default: !!isDefault, height: height || 0});
     this.cache = new Map();
     this.unmatched = new Set();
   }
@@ -114,6 +114,7 @@ class SpriteResolver {
         spriteFront: front,
         spritePixel: r.is_default && pid <= L.bwAnimatedMaxId ? `${L.pokeapiSprites}/versions/generation-v/black-white/animated/${pid}.gif` : front,
         spritePmd: this.pmdFolder(name, r),
+        height: r.height,   // decimetres; the Scene sizes its sprite by it
       };
     } else {
       this.unmatched.add(name);

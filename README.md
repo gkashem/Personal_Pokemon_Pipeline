@@ -612,6 +612,11 @@ it shows a random team in a random scene; changing one keeps the other.
   activities that anyone can do on their own clock (`sceneActs`). The older scenes' activities are in the `type
   activities` block of the template's script (`TACT`), wired in by
   `addTypeActs`.
+  So it's always clear who is doing a type activity, in every scene, the
+  Pokémon gets a flash in its type's colour (a glow, a ring on the ground and
+  a burst of sparkles) the moment it starts: once it has stopped walking to
+  its spot, or straight away if it starts where it stands (`actorFlash`, run
+  by `runActs`).
   - **Forest:** a Grass type plants a sapling that grows into a small tree
     (two at most), or grows a swing of leafy vines down from the low branch on
     the right: it hops up onto the leafy seat and swings to and fro, shaking
@@ -719,7 +724,12 @@ it shows a random team in a random scene; changing one keeps the other.
     shadow of the pines: the firelight and fireflies dim and red eyes blink
     open among the trees, then it pops back out in a purple puff. A Fairy type
     catches fireflies in pastel bubbles that float up over the pines like
-    lanterns and pop into twinkles.
+    lanterns and pop into twinkles. A Dragon type rears up and roars at the
+    sky (a small shake) and a meteor shower answers: dozens of violet, blue and
+    white meteors, a few bright fireballs among them, pour over the pines for
+    about six seconds and go down behind the far pines while the sky glows
+    faintly violet; the others turn to watch and hop one after another, each
+    with a sparkle.
   - **Cave:** every type but Flying, Grass and Dark has an
     activity (Normal and Dragon types both mine crystals), and they take turns (one at a time). None of them moves or
     startles the other Pokémon.
@@ -1159,8 +1169,14 @@ it shows a random team in a random scene; changing one keeps the other.
 - Shading, outlines and ground texture are in the `----- pixel polish -----`
   block of the template's script; skies and clouds are in the
   `----- skies -----` block.
-- The scene fits the screen, so the tab never scrolls. Very big sprites (over
-  64 px tall, like Gyarados) are drawn at half size.
+- The scene fits the screen, so the tab never scrolls.
+- Mystery Dungeon sprites aren't drawn to scale with each other, so each one
+  is scaled by its Pokémon's real height (from PokeAPI's Pokémon list, which
+  the pipeline passes on as `height` in decimetres): towards 31 px at 1.2 m,
+  growing with the square root of the height (at most 60 px), but never below
+  0.8x or above 1.5x of the sprite's own size (`sizeK`). So Tyranitar (2 m)
+  now stands about 41 px tall and Lycanroc (0.8 m) about 28 px. Anything placed
+  from its height (head, mouth, carried things, sinking in water) follows.
 - It only moves while the tab is showing, and stays still with "reduce
   motion" on.
 

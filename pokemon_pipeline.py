@@ -201,6 +201,7 @@ class SpriteResolver:
                 "identifier": p["identifier"],
                 "species": species_name.get(sid, p["identifier"]),
                 "is_default": p["is_default"] == "1",
+                "height": int(p["height"] or 0),   # decimetres (the Scene sizes sprites by it)
             }
         self.cache = {}
         self.unmatched = set()
@@ -251,6 +252,7 @@ class SpriteResolver:
                 "spritePixel": (f"{POKEAPI_SPRITES}/versions/generation-v/black-white/animated/{pid}.gif"
                                 if r["is_default"] and pid <= BW_ANIMATED_MAX_ID else front),
                 "spritePmd": self.pmd.folder(name, r),   # Scene tab; None = use Pixel Art
+                "height": r["height"],                   # decimetres; the Scene sizes its sprite by it
             }
         else:
             self.unmatched.add(name)
@@ -549,7 +551,7 @@ def raw_rows(ws, width=None):
 def lookup_js(sprites, owner):
     rows = sprites.rows.values()
     lookup = {
-        "pokemon": [[r["identifier"], r["id"], r["species_id"], int(r["is_default"])] for r in rows],
+        "pokemon": [[r["identifier"], r["id"], r["species_id"], int(r["is_default"]), r["height"]] for r in rows],
         "species": {r["species_id"]: r["species"] for r in rows},
         "pmd": sprites.pmd.index,
         "nameOverrides": NAME_OVERRIDES,

@@ -1526,7 +1526,7 @@ function spriteSrc(p){
 }
 // just the name + sprite URLs of a Pokémon (for chips, aces, Grid cells, the Scene)
 function monRef(name, p){
-  return {name, sprite:p.sprite, spriteAnimated:p.spriteAnimated, spriteOfficial:p.spriteOfficial, spriteFront:p.spriteFront, spritePixel:p.spritePixel, spritePmd:p.spritePmd};
+  return {name, sprite:p.sprite, spriteAnimated:p.spriteAnimated, spriteOfficial:p.spriteOfficial, spriteFront:p.spriteFront, spritePixel:p.spritePixel, spritePmd:p.spritePmd, height:p.height};
 }
 // Pixel Art: Front Static sprites have empty padding around the Pokémon, so
 // once one loads it's re-read with CORS, trimmed on a canvas and swapped in
@@ -4535,7 +4535,7 @@ const faceX = (m, x) => { m.dir = dirTo(x - m.x, 0); };
 function sendTo(m, p, task){ m.task = task; if(!clearWay(m, p)){ m.task = null; return false; } setAct(m, {kind: 'walk', anim: 'Walk', to: p}); return true; }
 function releaseTask(m){ m.task = null; nextAct(m); }
 // how tall a sprite is drawn, and where its mouth is (canvas pixels), facing sx (1 right, -1 left)
-const tallOf = m => m.pmd ? m.pmd.height * pmdScale(m.pmd) : m.px ? m.px.h * .8 : 20;
+const tallOf = m => m.pmd ? m.pmd.height * (m.k || 1) : m.px ? m.px.h * .8 : 20;
 const mouthOf = (m, sx) => ({x: m.x * 1.5 + sx * (m.half || 12) * .6, y: m.y * 1.5 - tallOf(m) * .6});
 // a jet of fire from a Pokémon's mouth, reaching at most reach px
 function breatheFire(m, sx, dt, reach = 120){
@@ -4555,6 +4555,8 @@ function drawFx(c, t, dt){
     p.x += p.vx * dt; p.y += p.vy * dt; p.vy += (p.g || 0) * dt;
     if(p.bounce != null && p.y > p.bounce){ p.y = p.bounce; p.vy = -Math.abs(p.vy) * .5; p.vx *= .8; }
     const a = 1 - (t - p.at) / p.life;
+    if(p.kind === 'flash'){ const e = 1 - a; c.save(); c.globalCompositeOperation = 'lighter'; ptSoft(c, p.x, p.y, p.r * (.6 + .5 * e), p.r * (.6 + .5 * e), p.rgb, .75 * a * a); ptSoft(c, p.x, p.y, p.r * .3, p.r * .3, '255,255,255', .6 * a * a); c.restore();
+      c.strokeStyle = `rgba(${p.rgb},${(.85 * a).toFixed(2)})`; c.lineWidth = 1; c.beginPath(); c.ellipse(p.x, p.gy, 3 + e * p.r * 1.2, (3 + e * p.r * 1.2) * .32, 0, 0, Math.PI * 2); c.stroke(); return; }
     if(p.kind === 'ring'){ c.fillStyle = `rgba(${p.rgb},${(.8 * a).toFixed(2)})`; const r = 2 + (1 - a) * p.r; for(let k = 0; k < 20; k++){ const ang = k / 20 * Math.PI * 2; c.fillRect(Math.round(p.x + Math.cos(ang) * r), Math.round(p.y + Math.sin(ang) * r * .35), 1, 1); } return; }
     if(p.kind === 'ball'){ c.fillStyle = 'rgba(120,90,40,.25)'; c.fillRect(Math.round(p.x) - 4, Math.round(p.bounce) + 3, 8, 2); beachBall(c, p.x, p.y, t); return; }
     if(p.kind === 'fire'){ const s = Math.round(2 + (1 - a) * 4); c.fillStyle = a > .75 ? '#ffffff' : a > .5 ? '#ffdc62' : a > .25 ? '#ff941f' : `rgba(110,60,40,${(a * 3).toFixed(2)})`; c.fillRect(Math.round(p.x - s / 2), Math.round(p.y - s / 2), s, s); return; }
@@ -5748,6 +5750,13 @@ function pkMid(A, p = .75, web = false){ return {...A,
     const D = S.pk.dweb; if(D && D.drop == null && (st.webbed || ['wweave', 'wcross', 'wback', 'wto'].includes(st.stage))) D.drop = t; }}; }
 const pkShake = (amp, ms) => { if(MOTION_ON && sceneCanvas.animate) sceneCanvas.animate([{transform: `translate(${amp}px,${amp / 2}px)`}, {transform: `translate(${-amp}px,${-amp / 2}px)`}, {transform: `translate(${amp / 2}px,0)`}, {transform: 'none'}], {duration: ms}); };
 const actWho = (A, m) => A.who ? A.who(m) : hasType(m, A.type);
+// so it's always clear who's doing a type activity: a flash in its type's colour, with a ring on the ground and a burst
+// of sparkles, the moment it starts (once it has stopped walking there, or straight away if it doesn't walk)
+function actorFlash(st, A, t){ const m = st.m; if(st.flashed || !m.ready || m.task !== st) return; st.seen ??= t;
+  if(t - st.seen < .2 || ['walk', 'fly'].includes(m.act && m.act.kind)) return; st.flashed = true;
+  const ty = A.type && hasType(m, A.type) ? A.type : (m.types || [])[0], hex = (TYPE_COLORS[ty] || '#ffffff').replace('#', ''), rgb = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16)).join(','), h = tallOf(m);
+  const x = m.x * 1.5, y = (m.y - (m.z || 0)) * 1.5; addFx({kind: 'flash', x, y: y - h * .5, gy: y, r: Math.max(16, h * .8), rgb, life: .7});
+  for(let k = 0; k < 10; k++){ const a = k / 10 * Math.PI * 2; addFx({col: k % 2 ? '#ffffff' : '#' + hex, x: x + Math.cos(a) * 4, y: y - h * .5 + Math.sin(a) * 4, vx: Math.cos(a) * 30, vy: Math.sin(a) * 22 - 10, life: .6}); } }
 function runActs(S, t){
   if(!MOTION_ON) return;
   const types = S.activities || [], scene = S.sceneActs || [];
@@ -5765,7 +5774,7 @@ function runActs(S, t){
     const st = S.acts[A.id];
     if(!st){ if(S.next[A.id] == null) S.next[A.id] = t + (A.gap ? rand(A.gap[0], A.gap[1]) * .5 : 0); return; }
     const gone = !SCENE.mons.includes(st.m) || st.m.task !== st, done = gone || A.step(S, st, t) === false;
-    if(!done) return;
+    if(!done){ if(types.includes(A)) actorFlash(st, A, t); return; }
     if(A.stop) A.stop(S, st, t);
     st.m.alpha = 1; st.m.under = false;
     // a walk that fails mid-activity (sendTo finds the way blocked) has already cleared the task but left the
@@ -10769,6 +10778,37 @@ const TACT = {
         x = tLerp(sx + Math.sin(t + i) * 8, ox, k), y = tLerp(sy + Math.cos(t * .8 + i) * 6, oy, k), b = .3 + .7 * Math.max(0, Math.sin(t * 2.4 + i * 2)) ** 2;
         cpGlow(c, x, y, 6, '200,255,120', .6 * b); cpDot(c, x, y, '240,255,190', b); } },
     glows(S, t){ const V = S.qa.cpBloom; if(!V) return []; const T = t - V.T0, [px, py, h] = V.pine; return [[px, py - h * .4, 46, '120,255,140', .22 * tSm(cpEnv(T, 1.6, 3.6, 6.8, 8.6))]]; }}),
+  // Dragon (Camp): rears up and roars at the sky (a small shake); a meteor shower answers: dozens of violet, blue and
+  // white streaks, a few bright fireballs among them, pour over the pines for about six seconds and go down behind
+  // the far pines, while the night sky glows faintly violet. The others turn to watch and hop one after another, each
+  // with a sparkle (the one Camp type activity that involves them, like its shooting star), then the last meteors die away
+  cpMeteor: cpAct({id: 'cpMeteor', type: 'Dragon', anims: ['Roar', 'Pose', 'Charge', 'Idle'], leave: 8.4, life: 9.8,
+    COL: ['200,190,255', '160,200,255', '255,236,210', '225,160,255'],
+    begin(S, V){ V.seed = 10 + Math.floor(Math.random() * 40) * 7; V.n = Math.round(130 * cpW() / 400); },
+    face(S, V){ return V.x < 200 ? V.x + 60 : V.x - 60; },
+    act(S, V, T, st){ const m = st.m;
+      if(T > 1.3 && !st.shook){ st.shook = true; pkShake(1.5, 500); }
+      if(T > 2.6 && !st.calm){ st.calm = true; holdAct(m, 'Idle'); }
+      if(T > 2.8 && !st.look){ st.look = true; SCENE.mons.forEach(q => { if(q !== m && isIdleHere(q)) faceX(q, 200 / 1.5); }); }
+      if(T > 4.6 && !st.cheer){ st.cheer = true; SCENE.mons.filter(q => q !== m && isIdleHere(q)).forEach((q, i) => setTimeout(() => { if(!isIdleHere(q)) return; setAct(q, {kind: 'hop', anim: 'Hop', ms: 900}); const h = headOf(q);
+        for(let k = 0; k < 4; k++) addFx({col: k % 2 ? '#d8c8ff' : '#ffffff', x: h.x + rand(-4, 4), y: h.y - 6, vx: rand(-14, 14), vy: rand(-24, -8), life: .8}); }, i * 160)); } },
+    // meteor i of this shower: [when, x, y, ux, uy, speed, how long it shows, a fireball?, colour]
+    met(V, i){ const h = k => cvHash(i, V.seed + k), n = V.n, a = .42 + (h(0) - .5) * .18;
+      return [2 + 6 * (i + h(3) * .8) / n, -OX - 60 + h(4) * (cpW() + 20), -8 + h(5) * 22, Math.cos(a), Math.sin(a), 230 + h(1) * 160, .6 + h(6) * .5, h(2) < .16, this.COL[i % 4]]; },
+    streak(c, hx, hy, ux, uy, len, rgb, a, w, head){ if(a <= .01) return; const g = c.createLinearGradient(hx, hy, hx - ux * len, hy - uy * len);
+      g.addColorStop(0, `rgba(255,255,255,${a.toFixed(2)})`); g.addColorStop(.15, `rgba(${rgb},${(.9 * a).toFixed(2)})`); g.addColorStop(1, `rgba(${rgb},0)`);
+      c.strokeStyle = g; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(hx, hy); c.lineTo(hx - ux * len, hy - uy * len); c.stroke(); c.lineCap = 'butt'; cpGlow(c, hx, hy, head, rgb, .8 * a); },
+    // in the sky, then the far pines and the mist band drawn again over it (the same art as the scene), so the meteors go down behind them
+    under(S, c, t){ const V = S.qa.cpMeteor; if(!V) return; const T = t - V.T0, k = cpEnv(T, 1.8, 2.8, 7.8, 9.4); if(k <= 0) return; const XL = -OX, XR = 400 + OX;
+      ptFill(c, XL, XR, 0, 104, [`rgba(120,90,220,${(.16 * k).toFixed(3)})`, `rgba(120,90,220,${(.08 * k).toFixed(3)})`, 'rgba(120,90,220,0)']);
+      for(let i = 0; i < V.n; i++){ const [at, x, y, ux, uy, v, life, big, col] = this.met(V, i), e = T - at; if(e < 0 || e > life) continue; const u = e / life, d = v * e, a = Math.sin(u * Math.PI) ** .7;
+        this.streak(c, x + ux * d, y + uy * d, ux, uy, (big ? 48 : 30) * (.5 + u), col, a * (big ? 1 : .9), big ? 1.8 : 1, big ? 8 : 4); }
+      cpTreeline(c, XL, XR, 11, 96, 44, 60, 7, '#14242a', .3); c.fillStyle = '#14242a'; c.fillRect(XL, 96, XR - XL, 18);
+      ptFill(c, XL, XR, 80, 102, ['rgba(120,140,200,0)', 'rgba(120,140,200,.12)', 'rgba(120,140,200,0)']); },
+    // the roar: rings rolling out of its mouth
+    over(S, c, t){ const V = S.qa.cpMeteor; if(!V || !V.m.ready) return; const e = (t - V.T0) - 1.3; if(e < 0 || e > 1.2) return; const f = qaFrom(V.m);
+      for(let r = 0; r < 3; r++){ const k = (e * 1.4 + r * .3) % 1; c.strokeStyle = `rgba(210,190,255,${(.5 * (1 - k) * (1 - e / 1.2)).toFixed(2)})`; c.lineWidth = 1; c.beginPath(); c.arc(f.x, f.y, 4 + k * 22, -Math.PI * .85, -Math.PI * .15); c.stroke(); } },
+    glows(S, t){ const V = S.qa.cpMeteor; if(!V) return []; return [[200, 30, 160, '150,130,255', .12 * cpEnv(t - V.T0, 1.8, 2.8, 7.8, 9.4)]]; }}),
   // Ice (Camp): breathes a cold wind across the clearing; frost spreads over the grass and glitters, the mist fills
   // with drifting ice sparkles, a few flakes fall and the fire shrinks low against the cold, then it all thaws away
   cpFrost: cpAct({id: 'cpFrost', type: 'Ice', anims: ['Shoot', 'Charge', 'Idle'], leave: 3.4, life: 9.2,
@@ -11012,7 +11052,8 @@ function gvBrokenStone(c, x, y, k, sd, e){ const h = GV_TALL[k], cut = y - Math.
 // Pokémon to a spot (or starts where it stands), then qaArrive keeps its state in S.qa[id] and starts its clock T
 // (1.2 on arrival). mod(S, V, T, M) changes the campfire for the frame (fire: how high it burns, lamp: how bright
 // its light is, dx / dy: the stone ring jolted, sway: the clearing pines sway); under draws on the grass, items with
-// the Pokémon, over on top, glows add lights. None of them moves or startles the other Pokémon. Most let their
+// the Pokémon, over on top, glows add lights. None of them moves or startles the other Pokémon (only the Dragon's
+// meteor shower makes them turn to watch and hop). Most let their
 // Pokémon go (at T leave) a little before their effect has died away (at T life). -----
 const cpEnv = (T, a, b, c, d) => Math.min(qaCl((T - a) / (b - a)), 1 - qaCl((T - c) / (d - c)));
 const cpDot = (c, x, y, rgb, a, s = 1) => { if(a <= .01) return; c.fillStyle = `rgba(${rgb},${Math.min(1, a).toFixed(2)})`; c.fillRect(x - s / 2, y - s / 2, s, s); };
@@ -11059,7 +11100,7 @@ function addTypeActs(S, types, scene = []){
 [['forest', ['fsCocoon', 'fsBridge', 'sapling', 'fsVines', 'kicks', 'seek', 'fsPeek', 'fsLeaf', 'fsWish', 'fsSwing', 'fsSpore', 'fsWisps', 'fsShower']],
  ['beach', ['doodle', 'sculpt', 'bcPart', 'bcWave', 'bcCastle', 'bcNuts', 'bcPool', 'bcDetect', 'bcSun', 'bcGlass', 'bcPrank']],
  ['sunset', ['hlGust', 'kite', 'fenceSpark', 'halo', 'burrow', 'holdSun', 'shadows', 'hlLantern', 'hlFlowers', 'hlDusk', 'hlCloudDragon', 'hlNight', 'hlGlint']],
- ['night', ['cpWood', 'swarm', 'cpBreath', 'cpStory', 'cpDouse', 'cpBloom', 'cpFrost', 'cpChop', 'cpStomp', 'cpSpiral', 'cpLights', 'cpLanterns'], ['cpStar']],
+ ['night', ['cpWood', 'swarm', 'cpBreath', 'cpStory', 'cpDouse', 'cpBloom', 'cpFrost', 'cpChop', 'cpStomp', 'cpSpiral', 'cpLights', 'cpLanterns', 'cpMeteor'], ['cpStar']],
  ['rain', ['pdJump', 'lightning', 'freeze', 'mud', 'umbrella', 'pdWarm', 'pdGust', 'pdFlies', 'pdVenom', 'pdDome', 'pdStones', 'pdRod', 'pdMirror', 'pdDark', 'pdPunch']], ['arena', ['boards', 'drum', 'braziers', 'arDragon', 'arRain', 'arWisps', 'lift', 'arCurrent', 'arBamboo', 'arTrophy', 'arIron', 'arSmoke', 'arSilk', 'arCranes', 'arThief']],
  ['volcano', ['vcFlame', 'vcDuel', 'stomp', 'cool', 'vcPillar', 'vcForge', 'vcStorm', 'vcCatch', 'vcPunch', 'vcWisps', 'vcFumes', 'vcFrost', 'vcSprout']], ['snow', ['snRoll', 'skate', 'melt', 'snPull', 'snSparkle', 'snShake', 'snHaunt', 'snPart', 'snRoar', 'snFumes', 'snCrack']]]
   .forEach(([k, ids, sc = []]) => addTypeActs(SCENERY[k], ids.map(id => TACT[id]), sc.map(id => TACT[id])));
@@ -11235,11 +11276,14 @@ function updateMon(m, dt){
 }
 
 // ----- drawing -----
-// Sprites are drawn 1:1 on the canvas, except very big ones (taller than
-// BIG_SPRITE px, like Gyarados) and Pixel Art fallbacks, which are drawn at
-// half size; positions are in units, so x * U is in pixels.
-const PIXEL_ART_SCALE = .5, BIG_SPRITE = 64;
-const pmdScale = pmd => pmd.height > BIG_SPRITE ? .5 : 1;
+// Mystery Dungeon sprites aren't drawn to scale with each other (Tyranitar's is
+// shorter than Lycanroc's), so each one is scaled towards a height that follows
+// the Pokémon's real height (its square root: 31 px at 1.2 m, at most 60 px),
+// by 0.8x to 1.5x of its own size. Pixel Art fallbacks are drawn at half size;
+// positions are in units, so x * U is in pixels.
+const PIXEL_ART_SCALE = .5;
+// how much a sprite drawn px tall is scaled for a Pokémon dm decimetres tall (1 if its height isn't known)
+function sizeK(px, dm){ if(!dm || !px) return 1; const want = Math.min(60, 31 * Math.sqrt(dm / 12)); return Math.round(Math.max(.8, Math.min(1.5, want / px)) * 20) / 20; }
 // Pixel Art fallbacks are shrunk once, up front, to PIXEL_ART_SCALE, and then
 // every edge pixel (drawn, next to an empty one) is darkened to PIXEL_OUTLINE,
 // so they get the same crisp dark outline as the Mystery Dungeon sprites
@@ -11274,7 +11318,7 @@ function drawMon(c, m){
     let t = MOTION_ON ? m.t % total : 0, i = 0;
     while(i < a.d.length - 1 && t >= a.d[i] * SCENE_FRAME_MS){ t -= a.d[i] * SCENE_FRAME_MS; i++; }
     const hop = m.act.kind === 'hop' && !canPlay(m, m.act.anim) ? Math.abs(Math.sin(m.t / 900 * Math.PI * 2)) * 8 : 0;
-    const k = pmdScale(m.pmd);
+    const k = m.k || 1;
     [img, sx, sy, sw, sh] = [a.img, i * a.w, Math.min(m.dir, a.rows - 1) * a.h, a.w, a.h];
     [dx, dy, dw, dh] = [Math.round(X - a.w * k / 2), Math.round(Y - (m.pmd.foot + a.h / 2) * k - hop), Math.round(a.w * k), Math.round(a.h * k)];
     tall = m.pmd.height * k;
@@ -11421,7 +11465,7 @@ function showSceneTeam(){
   SCENE.prints = []; SCENE.fx = []; Object.values(SCENERY).forEach(s => s.reset && s.reset());
   team.forEach(m => {
     (m.ref.spritePmd ? loadPmd(m.ref.spritePmd) : Promise.reject())
-      .then(pmd => { m.pmd = pmd; m.half = pmd.base.w * pmdScale(pmd) / 2; })
+      .then(pmd => { m.pmd = pmd; m.k = sizeK(pmd.height, m.ref.height); m.half = pmd.base.w * m.k / 2; })
       .catch(() => loadPixel(m.ref).then(pix => { m.px = outlinePixel(pix); m.half = m.px.w / 2; }))
       .then(() => {
         if(SCENE.mons !== team) return;   // another team was picked meanwhile
