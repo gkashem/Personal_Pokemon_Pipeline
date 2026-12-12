@@ -493,7 +493,7 @@ it shows a random team in a random scene; changing one keeps the other.
 | Pond | A woodland pond in a thunderstorm: dark clouds, heavy slanted rain and lightning flickering in the clouds, a wooden shelter whose gutter pours rainwater, two lit lamp posts, and puddles and rain rings (no mushrooms) |
 | Arena | An evening dojo: dusk through high paper windows, a raised tatami ring, a crowd in silhouette on two balconies, camera flashes, paper lanterns, banners, a brazier, a big drum, a weapon rack, wooden board stands and two clumps of bamboo |
 | Graveyard | A churchyard on a foggy full-moon night: a dirt path winds in through the gate past a weeping willow, an old well and two bare trees, between gravestones and lanterns; a ruined chapel stands on the hill behind, fog rolls between the stones and two will-o'-wisps wander |
-| Peak | A stormy old battlefield on a summit above a sea of clouds: broken columns round a deep pit (its far wall drops in rock ledges and cracks into a black void, with mist part way down, faint blue sparks rising, a dim glow pulsing far below and pebbles now and then falling off the rim), an island dais on a causeway, a dragon pillar and two blue flames in iron braziers, more blue fires (braziers by both stairways, torches on four columns, two stone fire pits and a beacon on each spire), under four carved rock spires (a ruined watchtower, a stairway, a dragon head and claw marks), with a half-buried dragon skull, spears, shields, a war standard, mist and wind |
+| Pit | A stormy old battlefield on a summit above a sea of clouds: broken columns round a deep pit (its far wall drops in rock ledges and cracks into a black void, with mist part way down, faint blue sparks rising, a dim glow pulsing far below and pebbles now and then falling off the rim), an island dais on a causeway, a dragon pillar and two blue flames in iron braziers, more blue fires (braziers by both stairways, torches on four columns, two stone fire pits and a beacon on each spire), under four carved rock spires (a ruined watchtower, a stairway, a dragon head and claw marks), with a half-buried dragon skull, spears, shields, a war standard, mist and wind |
 | Swamp | One big island in a murky olive bog under a dark sky: cypress trees with hanging moss in the channels, a hut on stilts with a canoe tied to a post, lanterns, crates and a barrel, two fallen logs, and drifting mist |
 | Shrine | A forest clearing in golden autumn, carpeted in fallen leaves, at the roots of a giant roped tree: stepping stones to a small stone shrine, a water basin, prayer plaques, paper charms, a great golden maple, stone lanterns, a bell, and shafts of light |
 | Quarry | A quarry in a golden dust storm: an old timber-framed mine tunnel, boarded up with planks, with scaffolding on the cut rock face, a tall derrick swinging a cut block, a stone saw, an iron brazier, a lantern hanging over the tunnel, a pale stone slab and a dusty cut block, crates and timber, a spoil heap, three boulders, and dust and grit blowing across |
@@ -516,8 +516,8 @@ it shows a random team in a random scene; changing one keeps the other.
   oldest melts away.
 - **Beach activity:** every 20 to 30 seconds two Pokémon on the sand bat a beach ball back and forth six times, each playing its
   attack animation, then one misses and the ball bounces away.
-- **Cave activity:** every 8 to 12 seconds a Dragon or Normal type taps at a crystal
-  cluster. Chips fly, it flares and the other crystals flare after it in a
+- **Cave activity:** crystal mining is the Normal and Dragon type activity (it takes its turn
+  with the other type activities): a Normal or Dragon type taps at a crystal cluster. Chips fly, it flares and the other crystals flare after it in a
   ripple, dust falls from the roof, and two glowing shards drop to the floor
   and glimmer for 20 seconds (eight at most).
 - **Fire types breathe fire in the Volcano:** every 8 to 12 seconds one
@@ -529,7 +529,7 @@ it shows a random team in a random scene; changing one keeps the other.
   rings across the ground and cracking it a little more at each stomp (thin
   cracks that glow, cool and fade after a few seconds), then every vent blasts lava into the air and
   everyone hops. A Water type calls a small rain cloud (soft and dark, like
-  the Peak's storm cloud) over the edge of a
+  the Pit's storm cloud) over the edge of a
   lava pool and a short shower pours onto it: it hisses into
   steam and a crust of black rock forms, which slowly heats up and melts away
   over about 20 seconds. A Rock type stomps: a glowing crack runs out and a
@@ -686,8 +686,8 @@ it shows a random team in a random scene; changing one keeps the other.
     night early: darkness sweeps in from the left with stars and a thin moon
     over the lone tree, everyone's eyes shine, then the sunset returns. A
     Steel type catches the sun in a glint and a beam sweeps across the hills,
-    flashing on the tree, windmill and fence posts. A Fairy type twirls,
-    sparkles spiral up, the sky turns pastel and pastel sparkles drift down.
+    flashing on the tree, windmill and fence posts. Fairy types have no
+    Hills activity.
     Apart from the eyes in the Dark type's night and friends hopping, no
     activity affects other Pokémon.
   - **Camp:** a Normal type fetches a stick from the edge of the woods and
@@ -703,8 +703,8 @@ it shows a random team in a random scene; changing one keeps the other.
     flash and the fire flares orange again. The others carry on as normal. A
     Every 18 to 26 seconds (a scene activity, anyone can see it) a shooting
     star falls over the trees; everyone turns to watch, then they all hop one
-    after another, each with a sparkle. A Water type calls a small rain cloud (soft and dark, like the Peak's) over the campfire and a short shower pours into it: it hisses and dips low,
-    steam rolls out into the mist and the fire builds back up. A Grass type
+    after another, each with a sparkle. A Water type calls a small rain cloud (soft and dark, like the Pit's) over the campfire and a short shower pours into it: it hisses and goes right
+    out for a moment (its light with it), steam rolls out into the mist, then the fire flickers back and builds up again. A Grass type
     touches the clearing pine: glowing moss creeps up it, pinecones swell and
     drop and the fireflies circle it, then it all fades. An Ice type breathes
     a cold wind across the clearing: frost glitters on the grass, ice
@@ -719,8 +719,8 @@ it shows a random team in a random scene; changing one keeps the other.
     open among the trees, then it pops back out in a purple puff. A Fairy type
     catches fireflies in pastel bubbles that float up over the pines like
     lanterns and pop into twinkles.
-  - **Cave:** every type but Normal, Flying, Grass and Dark has an
-    activity (Normal types tap crystals too), and they take turns (one at a time). None of them moves or
+  - **Cave:** every type but Flying, Grass and Dark has an
+    activity (Normal and Dragon types both mine crystals), and they take turns (one at a time). None of them moves or
     startles the other Pokémon.
     - **Dragon / Normal:** taps at a crystal (see Cave activity above). Steel
       types only do the Echo.
@@ -824,10 +824,10 @@ it shows a random team in a random scene; changing one keeps the other.
     mended. A Normal type beats the big drum five
     times: shockwaves cross the floor, the crowd bounces and the lanterns
     swing, and on the last beat the hall shakes and the crowd roars. A Fire
-    type breathes fire into the brazier (there is one, on the left): its
+    type breathes fire into the brazier (there is one, on the right): its
     flames burst up three times as tall, then burn higher for 25 seconds. A
     Dragon type does the same with dragonfire: the brazier bursts up and
-    burns high and blue, the same blue as the Peak's flames, for 3 seconds,
+    burns high and blue, the same blue as the Pit's flames, for 3 seconds,
     then fade back to orange (a Fire type's flame turns them orange sooner). A Ghost type stands at the ringside and
     calls the brazier's flames out as six of the Shrine's blue-white wisps:
     they spin twice round the stage, then drift home and the brazier lights
@@ -842,8 +842,8 @@ it shows a random team in a random scene; changing one keeps the other.
     nearest free floor spot beside it. An Electric type sends a bolt up to
     the nearest lantern; the current runs along the roof beam, every lantern
     flares and the windows flicker, then they pop in a white flash and drip
-    sparks. Two clumps of three bamboo stalks stand right of the ring, where
-    a second brazier used to be. A Grass type cuts one with razor leaves; the
+    sparks. Two clumps of three thin, dark green bamboo stalks stand left of
+    the ring (the brazier is on the right). A Grass type cuts one with razor leaves; the
     stalks topple and the stumps stay for 15 seconds, then the stalks shoot
     up again. If the other clump is cut first, the earlier one regrows from
     the ground at once. An Ice type builds an ice trophy beside itself with frost; it
@@ -858,16 +858,16 @@ it shows a random team in a random scene; changing one keeps the other.
     reaches for them) before flying back into their frames. A Dark type leaps
     up, cuts down the nearest banner and struts off behind the ring wearing
     it as a cape (a free friend chases it), then flings it back onto its hook.
-- **The newer scenes** (Graveyard, Peak, Swamp, Shrine, Quarry) are
+- **The newer scenes** (Graveyard, Pit, Swamp, Shrine, Quarry) are
   drawn in canvas pixels on a 400 × 180 plan. Their art and activities are in
   the `newer scenes` blocks of the template's script (`ART`, `ACT`, `planScene`).
 - **Wide screens.** At phone width (400 canvas px) every scene looks as it was
   designed. On a wider screen the scene spreads out, up to 720 canvas px:
-  ground shapes stretch (the Swamp's pool and island, the Peak's pit, the
+  ground shapes stretch (the Swamp's pool and island, the Pit's pit, the
   Pond's pond, the Volcano's big lava pool, paths, fences), and props
   keep their size but move apart (`sp(x)` in canvas px, `spU(x)` in units;
   `K` is the stretch). On the Snow the lake stays in the bottom-left corner and widens a little, the pines and the snowman move apart, the fence at the back right grows longer, and the widest screens gain three more pines and two more mountains. On the Shrine the hokora stays in the middle while its
-  two lanterns move apart and the big maple moves out to the side; on the Peak
+  two lanterns move apart and the big maple moves out to the side; on the Pit
   two hazier spires stand in the gap between the four. More props appear as
   the width passes 470, 520, 580, 640 and 700 (`spreadPts` and `roomFor`). Past
   720 the background simply carries on to the edges (`SPREAD_MAX`). Activities,
@@ -920,14 +920,14 @@ it shows a random team in a random scene; changing one keeps the other.
   crystals, mushrooms and lights mix their colours. On wide screens the
   crystals, mushroom clumps, stalactites and roof cracks spread out and the
   pool widens; the widest get one more crystal, crack and mushroom clump.
-- **Peak:** a Dragon type always climbs the bridge onto the island dais and roars.
+- **Pit** (called Peak before; its key is still `peak`): a Dragon type always climbs the bridge onto the island dais and roars.
   Shockwaves ring out, pebbles fall, the clouds below are pushed back,
   every blue fire (braziers, column torches, fire pits and spire beacons)
   bursts up to three times its height, the
   runes on the dais and the carved dragon's eye flare, a glow rises out of the
   pit with a rush of blue sparks, and stones fall in.
   The type activities take turns (one at a time). Most of them (all but the
-  Fire braziers and the Bug web path) are done about 3 times in 4 from the
+  Fire braziers and pillars, the Bug web path and the Rock stepping stones) are done about 3 times in 4 from the
   dais in the middle of the pit (one on the front rim walks round the rim
   and up a stairway to get there, then walks back off), otherwise from the
   rim. A Flying type flies straight onto the dais instead of walking, and
@@ -940,7 +940,8 @@ it shows a random team in a random scene; changing one keeps the other.
   the same way afterwards, and the web drops into the pit. A Flying type
   calls up a wind that blows straight up out of the bottom of the pit:
   streaks of air rush up, dust and grit lift out of it (pebbles fall back),
-  and it spreads into soft puffs at the top. Every blue flame on the summit
+  a storm of white feathers bursts up out of the bottom of the pit and spins
+  on up right out of view (none fall back), and it spreads into soft puffs at the top. Every blue flame on the summit
   is blown upward with the wind (it stretches tall and thin, tongues of
   flame break off its tip and rise, and its sparks fly higher) and the sea
   of clouds below is drawn in, then it dies away. An Electric type calls
@@ -959,11 +960,16 @@ it shows a random team in a random scene; changing one keeps the other.
   where they lay; from the dais they go back to where they lay 3 seconds
   after it's done. A Rock type stamps on
   the far rim and jagged stones burst up round the back of the pit, then
-  crack and crumble into the dark (the stones are the peak's own grey-violet
-  rock). A Dark type stands still (no glowing eyes) while a flat, completely
-  pitch-black miasma oozes up from the bottom of the pit and fills it (no
-  sheen, highlights or bubbles); it only just slumps over the rim in short
-  tongues, the light dims a little, then it sinks back into the pit. A
+  crack and crumble into the dark (the stones are the Pit's own grey-violet
+  rock). Another Rock type activity: from the front rim beside the causeway
+  it stamps and a path of five stone pillars rises out of the pit one by one;
+  only the Rock type hops across them to the back rim (or the other way) and
+  is free to wander off at once, while the stones sink back into the dark
+  behind it. A Dark type turns the pit into a dark whirlpool: purple spiral
+  arms turn in towards a black middle, dust, grit and blue sparks from all
+  over the summit spiral down into it, the light dims and every flame on the
+  summit burns pitch black; then it lets go with a pulse of air (the ground
+  shakes) and the flames turn blue again. A
   Grass type calls lots of thin vines (leaves, no flowers) from the bottom
   of the pit up the walls and over the rim; they sway, then sink back. A
   Fairy type twirls at the rim: a very thick stream of whitish-pink dust rises
@@ -976,7 +982,8 @@ it shows a random team in a random scene; changing one keeps the other.
   fill it, fuming, then it sinks back down and fades away. A Ghost type
   calls every blue flame on the summit out as a wisp: the wisps fly to the
   pit, spin twice round it, then fly back to their places and the flames
-  light again. A Bug type
+  light again. Meanwhile a violet mist rises in the pit and seven pale
+  wailing faces drift up out of the bottom of it one after another. A Bug type
   weaves a web path across the pit beside the causeway from whichever rim it
   stands on, walks over it to the other rim and is free to wander off at once
   (like every crosser), while the web drops into the pit behind it. Another Bug type activity: a huge swarm of glowing
@@ -987,7 +994,12 @@ it shows a random team in a random scene; changing one keeps the other.
   a pink glow fills the pit and pink motes rise out of it. A
   Fire type breathes into a brazier and its blue fire burns orange; a spark
   leaps over the dragon pillar (or across the stairway) to light its
-  partner, and about six seconds later both flicker back to blue.
+  partner, and about six seconds later both flicker back to blue. Another
+  Fire type activity: a deep orange glow builds far down the pit, the ground
+  shakes (the others hop) and two great pillars of fire roar up out of it on
+  each side of the island, raining embers; every flame on the summit
+  (braziers, torches, fire pits and spire beacons) burns the same orange
+  until the pillars die down, then they fade back to blue.
 - **Swamp:** Water and Poison types swim in the channels and Ghost types
   hover over them. A Water type swims a stretch of the loop round the island: rings
   spread behind it, the lily pads bob and the canoe rocks as it passes. A
@@ -1056,7 +1068,7 @@ it shows a random team in a random scene; changing one keeps the other.
   - **Fire:** lights the brazier by the timber stack. Sparks swirl up into
     the storm and the ground round it glows orange, then the fire burns
     down to embers. Nobody else joins in.
-  - **Water:** calls a small rain cloud (soft and dark, like the Peak's) over the spoil heap and a short
+  - **Water:** calls a small rain cloud (soft and dark, like the Pit's) over the spoil heap and a short
     shower pours down onto it. The dust round the heap settles, the
     grit thins out, and the heap and the ground go dark and wet, then dry
     out.
