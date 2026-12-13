@@ -491,7 +491,7 @@ it shows a random team in a random scene; changing one keeps the other.
 | Cave | A crystal cave that fades slowly between cool blue and a mossy mint-mushroom cave, with glowing cracks in the roof, a few stalactites, clumps of glowing mushrooms and a dripping pool |
 | Volcano | A night eruption: lava bombs from the crater and three vents, two lava pools and clusters of basalt columns. Every 12 to 18 seconds the cone erupts: the scene shakes, lava bombs arc down and land glowing, lava runs down the cone and everyone hops |
 | Pond | A woodland pond in a thunderstorm: dark clouds, heavy slanted rain and lightning flickering in the clouds, a wooden shelter whose gutter pours rainwater, two lit lamp posts, and puddles and rain rings (no mushrooms) |
-| Arena | An evening dojo: dusk through high paper windows, a raised tatami ring, a crowd in silhouette on two balconies, camera flashes, paper lanterns, banners, a brazier, a big drum, a weapon rack, wooden board stands and two clumps of bamboo |
+| Arena | An evening dojo: dusk through high paper windows, a raised tatami ring, a crowd in silhouette on two balconies, camera flashes, paper lanterns, banners, a brazier, a big drum, a weapon rack, wooden board stands and a clump of bamboo |
 | Graveyard | A churchyard on a foggy full-moon night: a dirt path winds in through the gate past a weeping willow, an old well and two bare trees, between gravestones and lanterns; a ruined chapel stands on the hill behind, fog rolls between the stones and two will-o'-wisps wander |
 | Pit | A stormy old battlefield on a summit above a sea of clouds: broken columns round a deep pit (its far wall drops in rock ledges and cracks into a black void, with mist part way down, faint blue sparks rising, a dim glow pulsing far below and pebbles now and then falling off the rim), an island dais on a causeway, a dragon pillar and two blue flames in iron braziers, more blue fires (braziers by both stairways, torches on four columns, two stone fire pits and a beacon on each spire), under four carved rock spires (a ruined watchtower, a stairway, a dragon head and claw marks), with a half-buried dragon skull, spears, shields, a war standard, mist and wind |
 | Swamp | One big island in a murky olive bog under a dark sky: cypress trees with hanging moss in the channels, a hut on stilts with a canoe tied to a post, lanterns, crates and a barrel, two fallen logs, and drifting mist |
@@ -597,8 +597,8 @@ it shows a random team in a random scene; changing one keeps the other.
   the Pond. Pokémon that can't walk on land, like Gyarados, stay in the water
   at the Beach (or the sky); they're
   listed in `SEA_ONLY` in the template's Scene section.
-- **Fire types** can swim in the lava pools in the Volcano. **Ground and
-  Rock types** can also stand on the cooled crust round each pool. **Ice, Bug and
+- **Fire types** can swim in the lava pools in the Volcano; everyone else
+  keeps off the pools and the cooled crust round them. **Ice, Bug and
   Grass types** keep well away from the pools, unless they're also Fire types. Everyone else keeps to open ground. The rules are in the `----- volcano kit -----`
   block of the template's script.
 - **Everyone gets a turn.** In every scene each Pokémon keeps a count of the
@@ -866,11 +866,11 @@ it shows a random team in a random scene; changing one keeps the other.
     nearest free floor spot beside it. An Electric type sends a bolt up to
     the nearest lantern; the current runs along the roof beam, every lantern
     flares and the windows flicker, then they pop in a white flash and drip
-    sparks. Two clumps of three thin, dark green bamboo stalks stand left of
-    the ring (the brazier is on the right). A Grass type cuts one with razor leaves; the
-    stalks topple and the stumps stay for 15 seconds, then the stalks shoot
-    up again. If the other clump is cut first, the earlier one regrows from
-    the ground at once. An Ice type builds an ice trophy beside itself with frost; it
+    sparks. A clump of three thin, dark green bamboo stalks stands left of
+    the ring (the brazier is on the right); wider screens get up to three
+    more. A Grass type cuts one stalk with razor leaves: it is cut through
+    twice, the pieces topple and the stump stays for 15 seconds, then the
+    stalk shoots up again. An Ice type builds an ice trophy beside itself with frost; it
     glints, stands for 4 seconds, then melts. A Steel type waits until a
     friend is free: the friend stands at the weapon rack and throws the four
     sticks at it, each clangs off in sparks, then it poses and the sticks go
@@ -987,9 +987,12 @@ it shows a random team in a random scene; changing one keeps the other.
   thrown outward and feathers drift down over everyone. A Poison type makes green sludge fill the pit, then
   five green toxic geysers erupt from it one after another round the dais,
   raining drops over the summit, and every flame turns toxic green. A Ground
-  type calls up earth power: glowing cracks run up the pit walls all the way
-  round, eight bursts of molten earth blast up out of the pit (the ground
-  jolts with each) and the flames flare ember red. A Ghost type raises a
+  type calls up earth power: glowing cracks split the pit walls from the rim
+  down and run out across the floor round the dais, then molten earth blasts
+  out of the cracks one after another (wall jets spray up and out over the
+  rim, floor jets shoot straight up, rocks thrown with each, the ground jolts
+  each time), and at last every crack erupts at once (a hard shake, the
+  others hop); the flames flare ember red. A Ghost type raises a
   spirit vortex: a towering column of pale spirits spirals up out of the pit
   round the dais and spins away into the sky, and the flames stretch up after
   them, burning ghost green. A Steel type fires up a molten forge: glowing molten
@@ -1014,13 +1017,13 @@ it shows a random team in a random scene; changing one keeps the other.
   the ground shakes. An Ice type calls an aurora: shimmering curtains of
   green-teal light ripple up out of the pit round the dais and climb high
   into the night sky, glittering with frost motes, and every flame burns
-  aurora green and stretches up towards them. A Rock type stamps on
-  the far rim and a row of jagged stones bursts up round the back of the pit
-  (the ground shakes), throwing rocks that rain down over the summit and into
-  the pit. As they crack and crumble into the dark it stamps again: a second,
-  taller and wider wave bursts up between them, with a harder shake (the
-  others hop) and more rocks raining down, then crumbles in turn (the stones
-  are the Pit's own grey-violet rock). Another Rock type activity: from the front rim beside the causeway
+  aurora green and stretches up towards them. A Rock type calls up
+  ancient power: the pit floor cracks with amber light and glowing boulders
+  lift off the bottom of the pit all round the dais and climb slowly round
+  it while the flames lean in; then they all shoot up out of sight and come
+  down a moment later as blazing meteors all over the summit, one after
+  another, each a crash of dust and shards and a shake, the last the hardest
+  (the others hop); every flame burns amber and flares with each impact. Another Rock type activity: from the front rim beside the causeway
   it stamps and a path of five stone pillars rises out of the pit one by one;
   only the Rock type hops across them to the back rim (or the other way) and
   is free to wander off at once, while the stones sink back into the dark
@@ -1051,11 +1054,12 @@ it shows a random team in a random scene; changing one keeps the other.
   (like every crosser), while the web drops into the pit behind it. Another Bug type activity: a huge swarm of glowing
   green fireflies wells up from the floor of the pit, filling it with green light, and rises out of it; meanwhile every
   blue flame on the summit turns the same glowing green, then they fade back to blue. A
-  Psychic type stands at the near rim
-  with glowing eyes while bright rings of pink light sink down the pit wall
-  and a pink glow fills the pit; then pink mind waves pulse up out of the
-  pit and roll out across the whole summit, ring after ring, and every flame
-  ripples as each one passes and burns pink.
+  Psychic type raises a psychic helix: the pit floor glows magenta, three
+  ribbons of psychic light coil up out of the bottom of the pit round the
+  dais into the sky and glowing rune rings climb up inside them one after
+  another, while the flames burn pink and lean in; it spins faster and
+  brighter, then every ring flashes and flies outward at once in a pink
+  shockwave across the summit (a hard shake, the others hop).
 - **Swamp:** Water and Poison types swim in the channels and Ghost types
   hover over them. A Water type swims a stretch of the loop round the island: rings
   spread behind it, the lily pads bob and the canoe rocks as it passes. A
