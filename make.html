@@ -7855,9 +7855,7 @@ Object.assign(ACT, {
       c.restore(); if(R < 500){ c.save(); wclip(c); c.strokeStyle = rgba('240,252,255', .9); c.lineWidth = 1.5; c.beginPath(); c.ellipse(x, y + 12, R, R * .42, 0, 0, TAU); c.stroke(); c.restore(); } },
     over(S, c, T, t, m){ const h = headOf(m), br = env(T, 1.8, 2, 3.4, 3.8); for(let j = 0; j < 14 && br > 0; j++){ const u = (t * 1.5 + j / 14) % 1; soft(c, h.x + (j % 2 ? 1 : -1) * u * 20, h.y + 6 + u * 14, 3 + u * 5, 2 + u * 3, '220,245,255', .6 * br * (1 - u)); }
       // the swimmers cased in ice: a pale block round each, glinting, that cracks and melts at the thaw
-      SCENE.mons.forEach(q => { if(!q.ready || !q.hold || !q.hold.ice) return; const a = cl((SCENE.clock - q.hold.at) / 300) * cl((q.hold.until - SCENE.clock) / 500), hd = headOf(q), x = q.x * 1.5, y = q.y * 1.5, w = Math.max(9, Math.min(20, q.half + 3)), top = Math.min(hd.y - 4, y - 12);
-        c.fillStyle = rgba('200,236,250', .38 * a); c.fillRect(Math.round(x - w), Math.round(top), Math.round(2 * w), Math.round(y + 2 - top)); c.strokeStyle = rgba('240,252,255', .8 * a); c.lineWidth = 1; c.strokeRect(Math.round(x - w) + .5, Math.round(top) + .5, Math.round(2 * w) - 1, Math.round(y + 2 - top) - 1);
-        c.fillStyle = rgba('255,255,255', .7 * a); c.fillRect(Math.round(x - w + 2), Math.round(top + 2), 1, Math.round((y - top) * .5)); if(Math.sin(t * 3 + x) > .7) sparkle(c, x + w - 3, top + 3, '255,255,255', a); });
+      SCENE.mons.forEach(q => iceCase(c, q, t));
       const sn = env(T, 2.6, 3.4, 6.8, 8); if(sn > 0) for(let i = 0; i < 80; i++){ const x = -OX + (H(i, 61) * CW + Math.sin(t + i) * 8) % CW, y = (H(61, i) * 200 + t * 26) % 200 - 10; dot(c, x, y, rgba('245,250,255', sn * (.5 + .5 * H(i, 62)))); } }}),
   // Psychic: the water goes still and turns into a mirror of a starry sky, deep blue and twinkling, with a pink rune ring
   // glowing out over the front channel; then the stars fade and the murk comes back
@@ -8520,7 +8518,7 @@ const SCENERY = {
           for(let k = 0; k < 10; k++){ const b = k / 10 * Math.PI * 2; c.fillRect(Math.round(x + Math.cos(b) * rr), Math.round(y + Math.sin(b) * rr * .45), 1, 1); }
         }
         // rain rings and lamplight in the puddles
-        rainPuddles(this).forEach(([x, y, w, h], i) => { if((T.ice && T.ice[i]) || (T.mud && T.mud[i])) return;
+        rainPuddles(this).forEach(([x, y, w, h], i) => { if(T.mud && T.mud[i]) return;
           lit.forEach(([lx]) => { if(Math.abs(lx - x) < w + 30){ c.fillStyle = 'rgba(255,214,140,.45)'; c.fillRect(Math.round(x + (lx - x) * .3) - 1, Math.round(y - h + 1), 2, Math.round(2 * h - 1)); } });
           const ph = ((t + i * .37) % .7) / .7; c.fillStyle = `rgba(200,215,230,${(.7 * (1 - ph)).toFixed(2)})`; ART.ring(c, x + Math.round((hash2(i, Math.floor((t + i * .37) / .7)) - .5) * w), y, 1 + ph * 3, .6 + ph, 8); });
       });
@@ -8562,13 +8560,13 @@ const SCENERY = {
     // warmth turns the drops round the shelter to steam, a Flying type's gust blows it sideways, and a Psychic type's
     // dome keeps it off
     front(c, t){
-      const T = this.tobj || {}, sn = T.snow && t - T.snow.at < 4 ? T.snow : null, wk = pdWarmK(this, t), W = T.warm, gk = pdGustK(this, t), D = gk || (T.gust && t - T.gust.at < 6) ? pdDrift(this, t) : 0, sl = Math.round(gk * 4);
+      const T = this.tobj || {}, sk = pdSnowK(this, t), wk = pdWarmK(this, t), W = T.warm, gk = pdGustK(this, t), D = gk || (T.gust && t - T.gust.at < 6) ? pdDrift(this, t) : 0, sl = Math.round(gk * 4);
       const dm = T.dome && t > T.dome.at + .4 && t < T.dome.rel ? T.dome : null;
       px(() => {
         seedS = 23;
         for(let i = 0, n = Math.round(280 * CW * CH / (SCENE_W * SCENE_H)); i < n; i++){
           const sp = RS(150, 230), x = ((RS(0, CW) - t * sp * .45 - sp * D) % CW + CW) % CW - OX, y0 = RS(0, CH), y = (y0 + t * sp) % CH - OY;
-          if(sn && Math.hypot(x - sn.x, (y - sn.y) * 1.4) < 70){ c.fillStyle = '#ffffff'; c.fillRect(Math.round(x + Math.sin(t * 2 + i) * 3), Math.round((y0 + t * 30) % CH - OY), 2, 2); continue; }
+          if(sk > 0 && hash2(i, 7) < sk){ c.fillStyle = '#ffffff'; c.fillRect(Math.round(x + Math.sin(t * 2 + i) * 3), Math.round((y0 + t * 30) % CH - OY), 2, 2); continue; }
           if(dm && pdInDome(dm, x, y)) continue;
           if(wk > 0){ const dx = (x - W.x) / 46, dy = (y - (W.y - 24)) / 34, r = dx * dx + dy * dy; if(r < .55 * wk) continue; if(r < wk && y > W.y - 40){ ptSoft(c, x, y, 3, 2, '230,232,240', .5 * (1 - (r - .55 * wk) / (.45 * wk))); continue; } }
           c.fillStyle = 'rgba(190,205,225,.6)'; c.fillRect(Math.round(x), Math.round(y), 1, 3); c.fillRect(Math.round(x) - 1 - sl, Math.round(y) + 3, 1, 3); if(sl > 1) c.fillRect(Math.round(x) - 1 - 2 * sl, Math.round(y) + 6, 1, 2);
@@ -8982,6 +8980,8 @@ function vcBolt(c, P, al, core = '255,255,255', outer = '190,160,255'){ c.save()
 // how strong the Fire type's warmth is round the shelter (0-1)
 const pdWarmK = (S, t) => { const W = S.tobj && S.tobj.warm; if(!W) return 0; return Math.min(1, (t - W.at) / 1.2) * (W.end ? Math.max(0, 1 - (t - W.end) / 1) : 1); };
 // the Flying type's gust (0-1), and how far it has blown the rain so far
+// how much of the rain is snow while the Ice type's deep freeze lasts
+const pdSnowK = (S, t) => { const F = S.tobj && S.tobj.freeze; return F ? tSm((t - F.at - .8) / 1.4) * (1 - tSm((t - F.at - 7.6) / 1.6)) : 0; };
 const pdGustK = (S, t) => { const G = S.tobj && S.tobj.gust; return G ? vcTri(t - G.at, 0, .4, 1.7, 1) : 0; };
 const pdDrift = (S, t) => { const G = S.tobj && S.tobj.gust; if(!G) return 0; let d = 0; for(let u = G.at; u < Math.min(t, G.at + 4); u += .03) d += pdGustK(S, u) * .03; return d * 1.6; };
 // inside the Psychic type's dome (base at its foot, 44 px either side, 34 px high)
@@ -10251,7 +10251,7 @@ const TACT = {
     glows(S, t){ const F = S.tobj.flies; if(!F) return []; const a = t - F.at, [lx, ly] = S.lamps[F.j], k = vcTri(a, 2.2, 1, 5, .3) + vcTri(a, 7, 1.4, 9.6, .8); return [[lx, ly - 34, 40, '190,255,110', .35 * k]]; }},
   // Poison (Pond): drips into a puddle; it turns violet and bubbles, then the rain slowly washes it clear
   pdVenom: {id: 'pdVenom', type: 'Poison', need: S => !S.tobj.venom,
-    start(S, m, t){ const P = rainPuddles(S), T = S.tobj; for(const i of P.map((p, i) => i).sort(() => Math.random() - .5)){ if((T.ice && T.ice[i]) || (T.mud && T.mud[i])) continue; const [x, y, w] = P[i];
+    start(S, m, t){ const P = rainPuddles(S), T = S.tobj; for(const i of P.map((p, i) => i).sort(() => Math.random() - .5)){ if(T.mud && T.mud[i]) continue; const [x, y, w] = P[i];
         for(const sd of [1, -1]){ const st = {m, i, stage: 'go'}; if(goPx(m, x - sd * (w + 10), y, st)) return st; } } return null; },
     step(S, st, t){ const m = st.m, a = t - st.at, [x] = rainPuddles(S)[st.i];
       if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'drip'; st.at = t; faceX(m, x / 1.5); holdAct(m, animOf(m, ['Shoot', 'Charge', 'Attack'])); S.tobj.venom = {i: st.i, at: t + .6, m}; return true; }
@@ -10423,25 +10423,40 @@ const TACT = {
         while(y < h.y){ const nx = x + rand(-6, 6), ny = Math.min(y + rand(6, 12), h.y); ART.line(c, x, y, nx, ny); ART.line(c, x + 1, y, nx + 1, ny); x = nx; y = ny; } }
       SCENE.mons.forEach(m => { if(m.ready && m.charged && t - m.charged < 4 && Math.random() < .5){ c.fillStyle = '#fff38a'; c.fillRect(Math.round(m.x * 1.5 + rand(-9, 9)), Math.round(m.y * 1.5 - rand(2, 20)), 2, 1); } }); },
     glows(S, t){ return SCENE.mons.filter(m => m.ready && m.charged && t - m.charged < 4).map(m => [m.x * 1.5, m.y * 1.5 - 10, 20, '255,240,120', .45]); }},
-  // Ice (Pond): breathes frost over a puddle so it freezes, then takes a run and slides across it; the rain
-  // round it turns to snow for a while and frost is left on the grass. Anyone else who steps on the ice spins.
-  // It melts back after 12 s
-  freeze: {id: 'freeze', type: 'Ice',
-    start(S, m, t){ const P = rainPuddles(S); for(const i of P.map((p, i) => i).sort(() => Math.random() - .5)){ if((S.tobj.mud && S.tobj.mud[i]) || (S.tobj.venom && S.tobj.venom.i === i)) continue; const [x, y, w] = P[i], st = {m, i, stage: 'go'}; if(goPx(m, x - w - 10, y, st)) return st; } return null; },
-    step(S, st, t){ const m = st.m, [x, y, w] = rainPuddles(S)[st.i];
-      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'frost'; st.at = t; faceX(m, x / 1.5); holdAct(m, animOf(m, ['Shoot', 'Charge', 'Attack'])); return true; }
-      if(st.stage === 'frost'){ for(let k = 0; k < 2; k++) addFx({col: Math.random() < .5 ? '#e0f8ff' : '#ffffff', x: m.x * 1.5 + 7, y: m.y * 1.5 - 7, vx: rand(40, 70), vy: rand(-10, 20), life: .4});
-        if(t - st.at < 1) return true; S.tobj.ice = {...(S.tobj.ice || {}), [st.i]: t}; S.tobj.snow = {x, y, at: t}; S.tobj.frost = [...(S.tobj.frost || []).filter(f => t - f.at < 12), {x, y, w, at: t}]; st.stage = 'slide'; setAct(m, {kind: 'walk', anim: 'Walk', to: {x: (x + w + 10) / 1.5, y: y / 1.5}, rush: 3}); return true; }
-      return !parkedAt(m); },
-    every(S, t){ const ice = S.tobj.ice || {}; Object.keys(ice).forEach(i => { if(t - ice[i] > 12) delete ice[i]; });
-      const P = rainPuddles(S); SCENE.mons.forEach(q => { if(!q.ready || q.ice || q.z || q.task || !q.act || q.act.kind !== 'walk' || (q.spunAt && t - q.spunAt < 2)) return; Object.keys(ice).forEach(i => { const [x, y, w, h] = P[i]; if(inE(q.x * 1.5, q.y * 1.5, x, y, w, h + 2)){ q.spunAt = t; setAct(q, {kind: 'spin', anim: 'Idle', ms: 800}); } }); }); },
-    under(S, c, t){ (S.tobj.frost || []).forEach(f => { const a = Math.min(1, (t - f.at) / .6) * Math.max(0, Math.min(1, (12 - (t - f.at)) / 2)); c.fillStyle = `rgba(235,248,255,${(.85 * a).toFixed(2)})`; for(let i = 0; i < 40; i++){ const an = hash2(i, f.x) * Math.PI * 2, r = f.w + 4 + hash2(f.x, i) * 22; c.fillRect(Math.round(f.x + Math.cos(an) * r), Math.round(f.y + Math.sin(an) * r * .35), 1, 1); } });
-      const ice = S.tobj.ice || {}, P = rainPuddles(S); Object.keys(ice).forEach(i => { const [x, y, w, h] = P[i], a = Math.min(1, (t - ice[i]) / .5) * Math.min(1, (12 - (t - ice[i])) / 2); c.globalAlpha = a;
-      c.fillStyle = '#cfeaf6'; ART.disc(c, x, y, w, h); c.fillStyle = '#f2fbff'; c.fillRect(Math.round(x - w * .5), Math.round(y - 1), Math.round(w * .6), 1); if(Math.sin(t * 6 + x) > .6){ c.fillStyle = '#ffffff'; c.fillRect(Math.round(x + w * .3), Math.round(y - 1), 1, 1); } c.globalAlpha = 1; }); }},
+  // Ice (Pond): deep freeze. From the bank it breathes frost over the pond and the whole pond freezes over from it in a
+  // spreading sheet of pale ice; anyone in the water is frozen in where it is, cased in ice. The rain turns to snow for a
+  // while, then cracks run across the ice, it thaws back to water and the ones caught in it are free again
+  pdFreeze: {id: 'pdFreeze', type: 'Ice', need: S => !S.tobj.freeze, LIFE: 10.4,
+    // a spot on the front or back bank, facing the water
+    start(S, m, t){ const [cx, cy, rx] = S.pond; for(let k = 0; k < 14; k++){ const d = k % 2 ? -1 : 1, X = (cx + (Math.random() - .5) * rx * 1.2) * 1.5; let y = cy * 1.5;
+        while(S.pondK(X / 1.5, y / 1.5) < 1 && Math.abs(y - cy * 1.5) < 60) y += 2 * d; y += 4 * d;
+        const st = {m, stage: 'go', d}; if(S.ok(X / 1.5, y / 1.5, m) && goPx(m, X, y, st)) return st; } return null; },
+    step(S, st, t){ const m = st.m, a = t - st.at;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'breathe'; st.at = t; m.dir = st.d > 0 ? 4 : 0; holdAct(m, animOf(m, ['Shoot', 'Charge', 'Attack']));
+        S.tobj.freeze = {at: t, x: m.x * 1.5, y: m.y * 1.5 - st.d * 6, m}; return true; }
+      if(a < 1.6){ for(let k = 0; k < 2; k++) addFx({col: Math.random() < .5 ? '#e0f8ff' : '#ffffff', x: m.x * 1.5 + rand(-4, 4), y: m.y * 1.5 - 8, vx: rand(-30, 30), vy: -st.d * rand(30, 60), life: .5}); return true; }
+      if(!st.rest){ st.rest = true; holdAct(m, animOf(m, ['Idle'])); } return a < 2.4; },
+    // how far the ice has spread (px) and how solid it is (thawing at the end)
+    k(F, t){ const e = t - F.at; return [tSm((e - .3) / 2.6) * 2.2 * (F.R ??= 300 * K), 1 - tSm((e - 8.4) / 1.6), tSm((e - 7.4) / .8)]; },
+    every(S, t){ const F = S.tobj.freeze; if(!F) return; const e = t - F.at; if(e > this.LIFE){ S.tobj.freeze = null; return; }
+      const [R] = this.k(F, t); if(e > 8.6) return;
+      SCENE.mons.forEach(q => { if(q === F.m || !q.ready || q.z > 0 || (q.hold && q.hold.ice) || S.pondK(q.x, q.y) >= 1) return;
+        const qx = q.x * 1.5, qy = q.y * 1.5; if(Math.hypot(qx - F.x, (qy - F.y) * 3) < R) q.hold = {ice: true, at: SCENE.clock, until: SCENE.clock + (8.8 - e) * 1000}; }); },
+    under(S, c, t){ const F = S.tobj.freeze; if(!F) return; const [R, th, cr] = this.k(F, t); if(R < 1 || th <= 0) return; const inR = (x, y) => Math.hypot(x - F.x, (y - F.y) * 3) < R;
+      S.cells().forEach(([x, y, k]) => { if(k >= 1 || !inR(x, y)) return; const d = 1 - Math.sqrt(k), v = hash2(x * .37, y * .53);
+        c.fillStyle = `rgba(${d < .1 ? '214,236,244' : v > .85 ? '236,248,252' : v < .2 ? '168,204,218' : '192,222,234'},${(.92 * th).toFixed(2)})`; c.fillRect(x, y, 2, 2); });
+      // frost streaks, and the white edge where the ice is spreading
+      for(let i = 0; i < 40; i++){ const [cx, cy, rx, ry] = S.pond, x = (cx + (hash2(i, 61) - .5) * 1.7 * rx) * 1.5, y = (cy + (hash2(61, i) - .5) * 1.6 * ry) * 1.5; if(S.pondK(x / 1.5, y / 1.5) > .85 || !inR(x, y)) continue;
+        c.fillStyle = `rgba(250,254,255,${(.7 * th).toFixed(2)})`; c.fillRect(Math.round(x), Math.round(y), 3 + Math.round(hash2(i, 62) * 6), 1); }
+      if(R < 2 * S.pond[2] * 1.5 + 60) S.cells().forEach(([x, y, k]) => { if(k >= 1) return; const r = Math.hypot(x - F.x, (y - F.y) * 3); if(r > R - 3 && r < R){ c.fillStyle = 'rgba(245,252,255,.9)'; c.fillRect(x, y, 2, 2); } });
+      if(cr > 0){ c.strokeStyle = `rgba(80,110,130,${(.8 * cr * th).toFixed(2)})`; c.lineWidth = 1; for(let i = 0; i < 16; i++){ const [cx, cy, rx, ry] = S.pond; let x = (cx + (hash2(i, 63) - .5) * 1.4 * rx) * 1.5, y = (cy + (hash2(63, i) - .5) * 1.2 * ry) * 1.5;
+        c.beginPath(); c.moveTo(x, y); for(let j = 0; j < 4; j++){ const nx = x + (hash2(i, j + 70) - .5) * 26 * cr, ny = y + (hash2(j + 70, i) - .5) * 9 * cr; if(S.pondK(nx / 1.5, ny / 1.5) > .92) break; x = nx; y = ny; c.lineTo(x, y); } c.stroke(); } } },
+    over(S, c, t){ if(S.tobj.freeze) SCENE.mons.forEach(q => iceCase(c, q, t)); },
+    glows(S, t){ const F = S.tobj.freeze; if(!F) return []; const e = t - F.at; return e < 2 && F.m.ready ? [[F.m.x * 1.5, F.m.y * 1.5 - 8, 26, '200,240,255', .4 * (1 - e / 2)]] : []; }},
   // Ground (Pond): churns a puddle into mud and rolls in it, then climbs out spotted with mud; mud spatters
   // the ground round the puddle and anyone close, who jumps
   mud: {id: 'mud', type: 'Ground',
-    start(S, m, t){ const P = rainPuddles(S); for(const i of P.map((p, i) => i).sort(() => Math.random() - .5)){ if((S.tobj.ice && S.tobj.ice[i]) || (S.tobj.venom && S.tobj.venom.i === i)) continue; const [x, y] = P[i], st = {m, i, stage: 'go'}; if(goPx(m, x, y, st)) return st; } return null; },
+    start(S, m, t){ const P = rainPuddles(S); for(const i of P.map((p, i) => i).sort(() => Math.random() - .5)){ if(S.tobj.venom && S.tobj.venom.i === i) continue; const [x, y] = P[i], st = {m, i, stage: 'go'}; if(goPx(m, x, y, st)) return st; } return null; },
     step(S, st, t){ const m = st.m; if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'roll'; st.at = t; S.tobj.mud = {...(S.tobj.mud || {}), [st.i]: t}; holdAct(m, animOf(m, ['Rotate', 'Hop', 'Idle'])); return true; }
       if(Math.random() < .5) addFx({col: '#6a4a2a', x: m.x * 1.5 + rand(-4, 4), y: m.y * 1.5 - 3, vx: rand(-45, 45), vy: rand(-50, -20), g: 160, size: 2});
       if(Math.random() < .2) m.dir = Math.floor(Math.random() * 8);
@@ -11588,7 +11603,7 @@ function addTypeActs(S, types, scene = []){
  ['beach', ['doodle', 'sculpt', 'bcPart', 'bcWave', 'bcCastle', 'bcNuts', 'bcPool', 'bcDetect', 'bcSun', 'bcGlass', 'bcToxic', 'bcPrank']],
  ['sunset', ['hlGust', 'kite', 'fenceSpark', 'halo', 'burrow', 'holdSun', 'shadows', 'hlLantern', 'hlFlowers', 'hlDusk', 'hlCloudDragon', 'hlNight', 'hlGlint']],
  ['night', ['cpWood', 'swarm', 'cpBreath', 'cpStory', 'cpDouse', 'cpBloom', 'cpFrost', 'cpChop', 'cpStomp', 'cpSpiral', 'cpLights', 'cpLanterns', 'cpMeteor'], ['cpStar']],
- ['rain', ['pdJump', 'lightning', 'freeze', 'mud', 'umbrella', 'pdWarm', 'pdGust', 'pdFlies', 'pdVenom', 'pdDome', 'pdStones', 'pdRod', 'pdMirror', 'pdDark', 'pdPunch']], ['arena', ['boards', 'drum', 'braziers', 'arDragon', 'arRain', 'arWisps', 'lift', 'arCurrent', 'arBamboo', 'arTrophy', 'arIron', 'arSmoke', 'arSilk', 'arCranes', 'arThief']],
+ ['rain', ['pdJump', 'lightning', 'pdFreeze', 'mud', 'umbrella', 'pdWarm', 'pdGust', 'pdFlies', 'pdVenom', 'pdDome', 'pdStones', 'pdRod', 'pdMirror', 'pdDark', 'pdPunch']], ['arena', ['boards', 'drum', 'braziers', 'arDragon', 'arRain', 'arWisps', 'lift', 'arCurrent', 'arBamboo', 'arTrophy', 'arIron', 'arSmoke', 'arSilk', 'arCranes', 'arThief']],
  ['volcano', ['vcFlame', 'vcDuel', 'stomp', 'cool', 'vcPillar', 'vcForge', 'vcStorm', 'vcCatch', 'vcPunch', 'vcWisps', 'vcFumes', 'vcFrost', 'vcSprout', 'vcMeteor']], ['snow', ['snRoll', 'skate', 'melt', 'snPull', 'snSparkle', 'snShake', 'snHaunt', 'snPart', 'snRoar', 'snFumes', 'snCrack']]]
   .forEach(([k, ids, sc = []]) => addTypeActs(SCENERY[k], ids.map(id => TACT[id]), sc.map(id => TACT[id])));
 // graveyard keeps its planScene activities (phase, snuff) and adds type activities alongside them
@@ -11775,6 +11790,13 @@ function updateMon(m, dt){
   if(m.act.kind === 'sleep' && SCENE.clock - (m.zLast || -1e9) > 1100){ m.zLast = SCENE.clock; m.zs.push(SCENE.clock); }
   m.zs = m.zs.filter(z => SCENE.clock - z < 2200);
 }
+
+// a Pokémon frozen in where it is (hold.ice, a deep freeze): a pale block of ice round it, glinting, that fades in as it
+// freezes and melts as it's freed
+function iceCase(c, q, t){ if(!q.ready || !q.hold || !q.hold.ice) return; const cl = v => Math.max(0, Math.min(1, v)), a = cl((SCENE.clock - q.hold.at) / 300) * cl((q.hold.until - SCENE.clock) / 500);
+  const hd = headOf(q), x = q.x * 1.5, y = q.y * 1.5, w = Math.max(9, Math.min(20, q.half + 3)), top = Math.min(hd.y - 4, y - 12), L = Math.round(x - w), T = Math.round(top), W = Math.round(2 * w), H = Math.round(y + 2 - top);
+  c.fillStyle = `rgba(200,236,250,${(.38 * a).toFixed(2)})`; c.fillRect(L, T, W, H); c.strokeStyle = `rgba(240,252,255,${(.8 * a).toFixed(2)})`; c.lineWidth = 1; c.strokeRect(L + .5, T + .5, W - 1, H - 1);
+  c.fillStyle = `rgba(255,255,255,${(.7 * a).toFixed(2)})`; c.fillRect(L + 2, T + 2, 1, Math.round((y - top) * .5)); if(Math.sin(t * 3 + x) > .7){ c.fillRect(L + W - 4, T + 2, 1, 3); c.fillRect(L + W - 5, T + 3, 3, 1); } }
 
 // ----- drawing -----
 // Mystery Dungeon sprites aren't drawn to scale with each other (Tyranitar's is

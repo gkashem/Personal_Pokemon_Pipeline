@@ -823,9 +823,11 @@ it shows a random team in a random scene; changing one keeps the other.
     shelter under it: the leaf widens over them both and rain pours off its
     edge. With nobody free, and now and then anyway, it shelters alone. An Electric type calls down lightning: the scene flashes and
     shakes, the water lights up, the lamps flicker then burn brighter and
-    everyone jumps. An Ice type freezes a puddle and slides across it (others
-    spin on it); the rain round it turns to snow and frost is left on the
-    grass. A Ground type rolls in a mud bath and comes out spotted; mud
+    everyone jumps. An Ice type deep-freezes the pond: from the bank it
+    breathes frost and the whole pond freezes over from it in a sheet of pale
+    ice; anyone in the water is stuck where it is, cased in ice, while the
+    rain turns to snow. Then cracks run across the ice, it thaws and they're
+    free again. A Ground type rolls in a mud bath and comes out spotted; mud
     spatters the ground and anyone close. A Fire type stands in the shelter
     and glows warm: the rain blowing in round the shelter turns to steam
     (nobody else is involved). A Flying type flies a loop up into the storm
