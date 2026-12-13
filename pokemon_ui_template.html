@@ -3560,6 +3560,13 @@ function lowestPixel(im, sx, sy, w, h){
   return h;
 }
 // highest drawn row of an image area (the top of a Pokémon's head)
+// how wide the sprite is drawn: the widest of its first frames, one for each direction it faces
+function widestPixels(im, w, h){
+  const rows = Math.max(1, Math.round(im.height / h)), c = document.createElement('canvas'); c.width = w; c.height = h * rows;
+  const g = c.getContext('2d'); for(let r = 0; r < rows; r++) g.drawImage(im, 0, r * h, w, h, 0, r * h, w, h);
+  const d = g.getImageData(0, 0, w, h * rows).data; let most = 0;
+  for(let r = 0; r < rows; r++){ let lo = w, hi = -1; for(let y = r * h; y < (r + 1) * h; y++) for(let x = 0; x < w; x++) if(d[(y * w + x) * 4 + 3] > 8){ if(x < lo) lo = x; if(x > hi) hi = x; } most = Math.max(most, hi - lo + 1); }
+  return most; }
 function highestPixel(im, sx, sy, w, h){
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
@@ -3598,7 +3605,7 @@ function loadPmd(folder){
     // tall the Pokémon is drawn (for how far it sinks into the sea)
     let feet = 0;
     base.d.forEach((_, i) => { feet = Math.max(feet, lowestPixel(base.img, i * base.w, 0, base.w, base.h)); });
-    return {anims, foot: feet - base.h / 2, base, height: feet - highestPixel(base.img, 0, 0, base.w, base.h)};
+    return {anims, foot: feet - base.h / 2, base, height: feet - highestPixel(base.img, 0, 0, base.w, base.h), width: widestPixels(base.img, base.w, base.h)};
   })());
   return PMD_SPRITES.get(folder);
 }
@@ -4654,7 +4661,6 @@ const ART = (() => {
   const swWet = (x, y, a = 0, b = 0) => { const [px, py, rx, ry] = swL().pool; return inE(x, y, px, py, rx + a, ry + b); };
   const swDry = (x, y) => { const L = swL(); return L.isles.some(s => inE(x, y, ...s)) || L.logs.some(([a, b]) => segD(x, y, a, b) <= 4); };   // the islands and the two logs
   const swOpen = (x, y) => swWet(x, y) && !swDry(x, y);
-  const swGreen = (S, t) => !!(S.wisps && t - S.wisps.at > .6 && (!S.wisps.end || t - S.wisps.end < 1));   // the lanterns turn green while the marsh lights are out
   function swDead(c, x, y, h){ const m = SW; c.fillStyle = m.trunk[0]; c.fillRect(x, y - h, 3, h); line(c, x, y - h * .6, x - 9, y - h * .9); line(c, x + 2, y - h * .7, x + 11, y - h);
     c.fillStyle = m.moss[0]; [[x - 8, y - h * .88], [x + 10, y - h * .98], [x - 4, y - h * .74]].forEach(([a, b], i) => c.fillRect(Math.round(a), Math.round(b), 1, 3 + i * 2)); }
   function swampPlan(c){ const m = SW, L = swL();
@@ -4695,17 +4701,17 @@ const ART = (() => {
     tri(c, m.roof, x, y - 19, 42, 12); c.fillStyle = shade(m.roof, .7); c.fillRect(x - 21, y - 19, 42, 1);
     c.fillStyle = 'rgba(210,200,170,.5)'; for(let k = 0; k < 12; k += 3){ line(c, x - 15 + k, y - 17, x - 9 + k, y - 7); line(c, x - 9 + k, y - 17, x - 15 + k, y - 7); }
     for(let k = -20; k <= 20; k += 3){ const len = 2 + Math.round(hash(k, y) * 4); c.fillStyle = m.moss[k & 1]; c.fillRect(x + k, y - 18, 1, len); }
-    c.fillStyle = '#2a2a2a'; c.fillRect(x - 8, y - 16, 3, 4); c.fillStyle = swGreen(S, t) && k > .3 ? '#9af0c8' : win; c.fillRect(x - 7, y - 15, 1, 2); }
+    c.fillStyle = '#2a2a2a'; c.fillRect(x - 8, y - 16, 3, 4); c.fillStyle = win; c.fillRect(x - 7, y - 15, 1, 2); }
   function crate(c, x, y){ const m = SW; c.fillStyle = m.wood[0]; c.fillRect(x - 6, y - 9, 12, 9); c.fillStyle = m.wood[2]; c.fillRect(x - 5, y - 8, 10, 7); c.fillStyle = m.wood[0]; line(c, x - 5, y - 8, x + 4, y - 2); c.fillRect(x - 6, y - 5, 12, 1); }
   function barrel(c, x, y){ const m = SW; c.fillStyle = m.wood[1]; c.fillRect(x - 4, y - 10, 8, 10); c.fillStyle = m.wood[2]; c.fillRect(x - 3, y - 10, 2, 10); c.fillStyle = '#2a2a2a'; c.fillRect(x - 4, y - 8, 8, 1); c.fillRect(x - 4, y - 3, 8, 1); }
   // (S.lampK: how bright the lanterns burn: 0 = out, above 1.3 = flaring white, as the Electric type makes them)
-  function lampPost(c, x, y, S, t, i){ const g = swGreen(S, t), k = S.lampK ?? 1, on = (!g || Math.sin(t * 23 + i * 2) > -.5) && k > .3; c.fillStyle = SW.wood[0]; c.fillRect(x, y - 18, 2, 18); c.fillRect(x, y - 18, 6, 1);
-    c.fillStyle = '#2a2a2a'; c.fillRect(x + 3, y - 17, 4, 5); c.fillStyle = on ? (k > 1.3 ? '#fffff0' : g ? '#9af0c8' : '#ffd67a') : '#3a3a3a'; c.fillRect(x + 4, y - 16, 2, 3); }
+  function lampPost(c, x, y, S, t, i){ const k = S.lampK ?? 1, on = k > .3; c.fillStyle = SW.wood[0]; c.fillRect(x, y - 18, 2, 18); c.fillRect(x, y - 18, 6, 1);
+    c.fillStyle = '#2a2a2a'; c.fillRect(x + 3, y - 17, 4, 5); c.fillStyle = on ? (k > 1.3 ? '#fffff0' : '#ffd67a') : '#3a3a3a'; c.fillRect(x + 4, y - 16, 2, 3); }
   function reeds(c, x, y, t, wilt){ const m = SW, sw = Math.round(Math.sin(t * 1.3 + x) * .8);
     if(wilt){ c.fillStyle = '#5a4c32'; for(let k = -2; k <= 2; k++) line(c, x + k * 2, y, x + k * 2 + 4 + k, y - 6); c.fillStyle = '#3e3224'; c.fillRect(x + 5, y - 6, 3, 2); return; }
     for(let k = -2; k <= 2; k++){ c.fillStyle = m.reed[0]; line(c, x + k * 2, y, x + k * 2 + sw, y - 9 - Math.abs(k)); } c.fillStyle = m.reed[1]; c.fillRect(x - 1 + sw, y - 14, 2, 4); }
   // the canoe tied to a post; it rocks when a swimmer passes close by
-  function canoe(c, t, S){ if(S.canoeUp) return; const m = SW, [x, y, px, py] = swL().canoe, k = Math.max(0, 1 - (t - S.kick) / 2.5), dy = Math.round(Math.sin(t * 1.5) * .6 + Math.sin((t - S.kick) * 7) * 1.8 * k), Y = y + dy;
+  function canoe(c, t, S){ const m = SW, [x, y, px, py] = swL().canoe, k = Math.max(0, 1 - (t - S.kick) / 2.5), dy = Math.round(Math.sin(t * 1.5) * .6 + Math.sin((t - S.kick) * 7) * 1.8 * k), Y = y + dy;
     c.fillStyle = m.wood[0]; c.fillRect(px, py - 6, 2, 8); c.fillStyle = '#9a8c70'; line(c, px + 1, py - 4, x - 11, Y - 3);
     c.fillStyle = m.wood[2]; c.fillRect(x - 13, Y - 4, 27, 1); c.fillRect(x - 15, Y - 6, 2, 2); c.fillRect(x + 14, Y - 6, 2, 2); c.fillStyle = '#1a120a'; c.fillRect(x - 11, Y - 3, 23, 1);
     c.fillStyle = m.wood[1]; c.fillRect(x - 12, Y - 2, 25, 2); c.fillStyle = m.wood[0]; c.fillRect(x - 9, Y, 19, 2); c.fillStyle = m.wood[2]; line(c, x - 3, Y - 3, x + 7, Y - 9); c.fillRect(x + 7, Y - 11, 2, 3);
@@ -4726,11 +4732,10 @@ const ART = (() => {
   function swItems(t, S){ const wilt = (x, y) => S.sludge.some(o => !o.gone && t - o.at > 1.5 && Math.hypot(o.x - x, (o.y - y) * 1.5) < 40);
     const L = swL(); return [...L.trees.map(([x, y, s]) => [y, c => cypress(c, x, y, s, t)]), [L.hut[1], c => swHut(c, t, S)], ...L.lamps.map(([x, y], i) => [y, c => lampPost(c, x, y, S, t, i)]),
       ...L.crates.map(([x, y, k]) => [y, c => (k === 'crate' ? crate : barrel)(c, x, y)]), [L.canoe[1], c => canoe(c, t, S)], ...L.reeds.map(([x, y]) => [y, c => reeds(c, x, y, t, wilt(x, y))])]; }
-  function swLights(t, S){ const g = swGreen(S, t), P = swL(), k = S.lampK ?? 1, ka = Math.min(k, 1.7), kr = k > 1 ? 1 + (k - 1) * .15 : 1, L = [[P.hut[0] + 10, 116, 24 * kr, '255,214,122', .48 * ka]];
-    P.lamps.forEach(([x, y], i) => { if(!g || Math.sin(t * 23 + i * 2) > -.5) L.push([x + 5, y - 15, 26 * kr, g ? '140,240,190' : '255,200,110', (.3 + .05 * Math.sin(t * 9 + i)) * .8 * (g ? 1.4 : 1) * ka]); });
+  function swLights(t, S){ const P = swL(), k = S.lampK ?? 1, ka = Math.min(k, 1.7), kr = k > 1 ? 1 + (k - 1) * .15 : 1, L = [[P.hut[0] + 10, 116, 24 * kr, '255,214,122', .48 * ka]];
+    P.lamps.forEach(([x, y], i) => L.push([x + 5, y - 15, 26 * kr, '255,200,110', (.3 + .05 * Math.sin(t * 9 + i)) * .8 * ka]));
     P.glows.forEach(([x, y], i) => L.push([x, y, 70, '110,170,60', .1 + .03 * Math.sin(t * 1.3 + i * 2)]));   // the toxic water glows
     S.sludge.forEach(o => { const a = .25 * swFade(o, t); if(a > 0) L.push([o.x, o.y, 24, '200,120,240', a]); });
-    const N = S.wisps; if(N){ const k = N.end ? Math.max(0, 1 - (t - N.end) / 1.6) : Math.min(1, (t - N.at) / 1.2); L.push([N.x, N.y + 4, 64, '120,230,190', .4 * k]); }   // the water lights up under the marsh lights
     return L; }
   // over everything: drifting mist, green fumes off the water, purple fumes off the sludge, and the marsh lights
   // (the mist swirls in round them; when they end they scatter outwards and fade)
@@ -4745,11 +4750,7 @@ const ART = (() => {
         else { c.fillStyle = `rgba(225,160,240,${(.9 * big).toFixed(2)})`; ring(c, bx, by - 1, br + (p - .85) * 24, (br + (p - .85) * 24) * .35, 14); } }
       const hz = Math.max(0, Math.min(1, (age - 1.4) / 2)) * (1 - Math.max(0, Math.min(1, (age - 5.8) / 2.4))) * f;
       if(hz > 0) for(let i = 0; i < 8; i++){ const k = Math.max(0, Math.min(1, (age - 1.4 - i * .25) / 1.5)), g2 = c.createRadialGradient(0, 0, 0, 0, 0, 30); g2.addColorStop(0, `rgba(150,200,70,${(.32 * hz * k * k * (3 - 2 * k)).toFixed(3)})`); g2.addColorStop(1, 'rgba(150,200,70,0)');
-        c.save(); c.translate(o.x + 48 - i * 30 - age * 5, Math.min(o.y + 15, 170) + Math.sin(i * 1.7) * 6 + Math.sin(t * .8 + i) * 2); c.scale(1, 7 / 30); c.fillStyle = g2; c.fillRect(-30, -30, 60, 60); c.restore(); } });
-    const N = S.wisps; if(!N) return; const a = t - N.at, out = N.end ? t - N.end : 0, k = N.end ? Math.max(0, 1 - out / 1.6) : Math.min(1, a / 1.5);
-    for(let i = 0; i < 10; i++){ const ang = i / 10 * Math.PI * 2 + a * .8, r = 60 - 24 * k; c.fillStyle = `rgba(150,170,110,${(.16 * k).toFixed(2)})`; disc(c, N.x + Math.cos(ang) * r, N.y + Math.sin(ang) * r * .3, 14, 4); }
-    for(let i = 0; i < 8; i++){ if(a < i * .4) continue; const ang = i / 8 * Math.PI * 2 + a * .3, rr = 34 + out * 70, al = N.end ? Math.max(0, .6 * (1 - out / 1.4)) : .6;
-      if(al > 0) wisp(c, N.x + Math.cos(ang) * rr, N.y - 10 + Math.sin(ang) * rr * .27 + Math.sin(a * 3 + i) * 2, '170,240,200', al); } }
+        c.save(); c.translate(o.x + 48 - i * 30 - age * 5, Math.min(o.y + 15, 170) + Math.sin(i * 1.7) * 6 + Math.sin(t * .8 + i) * 2); c.scale(1, 7 / 30); c.fillStyle = g2; c.fillRect(-30, -30, 60, 60); c.restore(); } }); }
   const islandBg = (cr, isl, bridge) => c => { crater(c, ...cr); c.fillStyle = '#4a4262'; c.fillRect(bridge[0] - 1, bridge[1], bridge[2] - bridge[0] + 3, bridge[3] - bridge[1] + 2); c.fillStyle = '#6e6484'; c.fillRect(bridge[0], bridge[1] - 1, bridge[2] - bridge[0] + 1, bridge[3] - bridge[1]); c.fillStyle = '#4a4262'; disc(c, isl[0], isl[1] + 3, isl[2] + 6, isl[3] + 2); c.fillStyle = '#5e5474'; disc(c, isl[0], isl[1], isl[2] + 4, isl[3] + 2); };
   const islandWalk = (cr, isl, bridge) => (x, y) => !inE(x, y, cr[0], cr[1], cr[2] + 2, cr[3] + 3) || inE(x, y, isl[0], isl[1], isl[2], isl[3]) || (x >= bridge[0] && x <= bridge[2] && y >= bridge[1] && y <= bridge[3]);
   const RING = [0, 1, 2, 3, 4, 5, 7].map(k => { const a = k / 8 * Math.PI * 2; return [Math.round(200 + Math.cos(a) * 124), Math.round(136 + Math.sin(a) * 30), 12 + (k * 5) % 9]; }).filter(([, y]) => y >= 110);
@@ -6644,16 +6645,6 @@ const ACT = {
     step(S, st, t){ const m = st.m;
       if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'breathe'; st.at = st.lt = t; faceX(m, st.a[0] / 1.5); holdAct(m, animOf(m, ['Shoot', 'Attack', 'Charge'])); S.pk.kindle = {at: t, a: st.a, b: st.b, arc: st.arc}; return true; }
       if(t - st.at < .9) breatheFire(m, st.sx, t - st.lt, 20); st.lt = t; return t - st.at < 2.2; }},
-  // Ghost (Swamp): drifts out over the water; pale lights blink on round it and the others watch from the bank
-  marsh: {id: 'marsh', type: 'Ghost',
-    start(S, m, t){ const [wx, wy] = S.water, st = {m, stage: 'go', watch: []}; return goPx(m, wx + rand(-30, 30), wy + rand(-4, 4), st) ? st : null; },
-    step(S, st, t){ const m = st.m, [wx, wy, rx, ry] = S.water;
-      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'lights'; st.at = t; S.wisps = {at: t, x: m.x * 1.5, y: m.y * 1.5}; holdAct(m, animOf(m, ['Charge', 'Idle']));
-        SCENE.mons.filter(q => q !== m && taskFree(q) && !q.ghost).slice(0, 3).forEach(q => { for(let k = 0; k < 16; k++){ const w = {watch: true}, a = rand(0, Math.PI * 2), [x, y] = S.bank ? S.bank() : [wx + Math.cos(a) * (rx + rand(14, 60)), wy + Math.sin(a) * (ry + rand(10, 30))]; if(goPx(q, x, y, w)){ st.watch.push([q, w]); break; } } });
-        hopAll(m, m.x * 1.5, m.y * 1.5, 260); return true; }
-      st.watch.forEach(([q, w]) => { if(q.task === w && parkedAt(q)) faceX(q, wx / 1.5); });
-      return t - st.at < 6.5; },
-    stop(S, st, t){ if(S.wisps) S.wisps.end = t; st.watch.forEach(([q, w]) => { if(q.task === w) releaseTask(q); }); }},
   // Poison: oozes a pool of purple sludge onto the bank; it bubbles, then seeps away (three at most)
   sludge: {id: 'sludge', type: 'Poison',
     start(S, m, t){ if(inWater(m)) return null; for(let k = 0; k < 14; k++){ const x = rand(24, 360), y = rand(S.yMin + 4, S.yMax - 2), ax = x + 16; if(!S.okPx(x, y, m, false) || !S.okPx(ax, y, m, false) || S.sludge.some(o => Math.hypot(o.x - ax, o.y - y) < 40)) continue;
@@ -7581,22 +7572,6 @@ const swSoft = (c, x, y, rx, ry, rgb, a) => { if(a <= .003 || rx <= 0) return; c
 const swJag = (x0, y0, x1, y1, n, amp, seed) => { const P = [[x0, y0]]; for(let i = 1; i < n; i++){ const u = i / n; P.push([tLerp(x0, x1, u) + (ART.hash(seed, i) - .5) * amp, tLerp(y0, y1, u) + (ART.hash(i, seed) - .5) * amp * .5]); } P.push([x1, y1]); return P; };
 const swZap = (c, P, a) => { if(a <= 0) return; [[3, '170,200,255', .35], [1, '255,255,235', 1]].forEach(([lw, col, k]) => { c.strokeStyle = swRgba(col, a * k); c.lineWidth = lw; c.beginPath(); P.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); }); };
 Object.assign(ACT, {
-  // Grass: wades to the island's right edge and wakes the lily pads: new pads unroll on the water and three lotus flowers
-  // open on them, then close slowly and the new pads sink back
-  swLotus: swAct({id: 'swLotus', type: 'Grass', go: [296, 136], at: 1.4, face: 340, len: 10,
-    NEW: [[322, 140, 4, 2.2], [338, 131, 4.5, 2.6], [317, 125, 3.5, 3], [352, 143, 4, 3.3], [336, 149, 3.5, 2.8]], LOT: [[322, 139, 3.4], [338, 130, 3.9], [352, 142, 4.4]],
-    lot(T, at){ return tSm(swSeg(T, at, at + 1.2)) * (1 - tSm(swSeg(T, 3.2 + at, 4.8 + at))) * (1 - tSm(swSeg(T, 8, 9.4))); },
-    under(S, c, T){ const sink = swSeg(T, 8, 9.4);
-      this.NEW.forEach(([x0, y, r, at]) => { const x = sp(x0), k = tSm(swSeg(T, at, at + .8)) * (1 - tSm(sink)); if(k <= 0) return; const curl = 1 - swSeg(T, at, at + .8);
-        c.fillStyle = '#5a5a26'; ART.disc(c, x, y, r * k, r * .4 * k); c.fillStyle = '#7a7a36'; ART.disc(c, x - r * .3 * k, y - .4, r * .5 * k, r * .18 * k); c.fillStyle = '#3a3a18'; c.fillRect(Math.round(x + r * .2 * k), Math.round(y - 1), 2, 1);
-        if(curl > 0){ c.fillStyle = '#4a4a20'; ART.disc(c, x + r * k * .5, y - 1, r * .4 * curl, r * .3 * curl); }
-        if(k > .2 && k < .99) swRing(c, x, y, r + 5 * k, '170,200,110', .5 * (1 - k)); }); },
-    items(S, T, t, m){ const call = swEnv(T, 1.6, 2.2, 7.6, 8.4), X = m.x * 1.5, Y = m.y * 1.5;
-      return [[Y + .1, c => { if(call > 0) for(let i = 0; i < 8; i++){ const p = (t * .8 + i / 8) % 1; c.fillStyle = `rgba(170,230,120,${(.7 * call * (1 - p)).toFixed(2)})`; c.fillRect(Math.round(X + 10 + hash2(i, 40) * 50), Math.round(Y + 2 - p * 10), 1, 1); } }],
-        ...this.LOT.map(([x0, ly, at]) => [ly, c => { const lx = sp(x0), op = this.lot(T, at); if(op <= 0) return;
-          for(let k = 0; k < 6; k++){ const a = (k - 2.5) * .45 * op, len = 3.5 + op * 1.5; c.fillStyle = k % 2 ? '#f0a0c8' : '#ffc8e0'; c.save(); c.translate(lx, ly - 1); c.rotate(a); ART.disc(c, 0, -len * .6, 1.4, len * .6); c.restore(); }
-          c.fillStyle = '#ffe080'; ART.disc(c, lx, ly - 2, 1.2 * op, .9 * op); }])]; },
-    glows(S, T){ return this.LOT.map(([x0, ly, at]) => [sp(x0), ly - 2, 14, '255,170,215', .35 * this.lot(T, at)]); }}),
   // Electric: from the island's left edge (further back if the way there is blocked) it watches swamp gas bubble up: pale pockets of gas swell over the water in a
   // curve round the back. It sparks the nearest one and the spark jumps pocket to pocket; each pops in a burst of blue
   // flame with a ring on the water and the lanterns flare. The last, biggest one goes off with a bang (a shake), small
@@ -7631,24 +7606,6 @@ Object.assign(ACT, {
         if(e > .3 && e < 2.6){ const u = (e - .3) / 2.3; swSoft(c, x + u * 10, y - 10 - u * 26, 5 + u * 9, (5 + u * 9) * .6, '70,75,70', .4 * (1 - u)); } });
       const f = this.flash(T); if(f > .3){ c.fillStyle = swRgba('200,220,255', .18 * f); c.fillRect(-OX, -OY, CW, CH); } },
     glows(S, T){ const N = this.GAS.length; return this.pts().map(([x, y], i) => { const e = T - this.pop(i); return [x, y - 6, i === N - 1 ? 70 : 44, '130,180,255', e > 0 && e < 1.2 ? .75 * (1 - e / 1.2) : 0]; }); }}),
-  // Psychic: lifts the tied-up canoe out of the water with its mind; water drips off it as it turns round on its rope,
-  // then it settles back with spreading rings
-  swCanoe: swAct({id: 'swCanoe', type: 'Psychic', go: [140, 142], at: 1.3, face: 104, len: 9.4, canoe: true,
-    lift: T => tSm(swSeg(T, 1.8, 3.4)) * 16 * (1 - tSm(swSeg(T, 6.4, 7.8))), aura: T => swEnv(T, 1.6, 2, 7.6, 8.2),
-    under(S, c, T){ const [X, Y] = ART.swL().canoe, land = T - 7.8; if(land > 0 && land < 1.6) [0, .3].forEach(d => swRing(c, X, Y, 14 + (land - d) * 18, '144,172,68', .7 * (1 - (land - d) / 1.6))); },
-    items(S, T, t){ const [X, Y0, PX, PY] = ART.swL().canoe, lift = this.lift(T), turn = tSm(swSeg(T, 3.6, 6));
-      return [[Y0, c => { const w = ['#22180e', '#3a2a1e', '#4a382a'], Y = Math.round(Y0 + Math.sin(t * 1.5) * .6 * (1 - swCl(lift)) - lift), sx = Math.cos(turn * Math.PI);
-        c.fillStyle = w[0]; c.fillRect(PX, PY - 6, 2, 8); c.strokeStyle = '#9a8c70'; c.lineWidth = 1; c.beginPath(); c.moveTo(PX + 1.5, PY - 3.5); c.quadraticCurveTo(PX - 12, Math.max(Y0 - 6, Y + 2), X - 11 * sx + .5, Y - 2.5); c.stroke();
-        if(lift > 0){ c.fillStyle = `rgba(0,0,0,${(.3 * (1 - lift / 30)).toFixed(2)})`; ART.disc(c, X, Y0 + 1, 15, 2); }
-        c.save(); c.translate(X, 0); c.scale(Math.abs(sx) < .05 ? .05 : sx, 1); c.translate(-X, 0);
-        c.fillStyle = w[2]; c.fillRect(X - 13, Y - 4, 27, 1); c.fillRect(X - 15, Y - 6, 2, 2); c.fillRect(X + 14, Y - 6, 2, 2); c.fillStyle = '#1a120a'; c.fillRect(X - 11, Y - 3, 23, 1);
-        c.fillStyle = w[1]; c.fillRect(X - 12, Y - 2, 25, 2); c.fillStyle = w[0]; c.fillRect(X - 9, Y, 19, 2); c.fillStyle = w[2]; c.fillRect(X + 7, Y - 11, 2, 3);
-        if(lift < 1){ c.fillStyle = '#90ac44'; c.fillRect(X - 12, Y + 2, 25, 1); } c.restore(); }]]; },
-    glows(S, T, t, m){ const au = this.aura(T); return au > 0 ? [[m.x * 1.5, m.y * 1.5 - 8, 18, '240,130,190', .45 * au]] : []; },
-    over(S, c, T, t, m){ const [X, Y] = ART.swL().canoe, lift = this.lift(T), au = this.aura(T), h = headOf(m);
-      if(au > 0){ ART.glow(c, X, Y - 2 - lift, 24, '240,130,190', .3 * au); for(let i = 0; i < 6; i++){ const p = (t * .7 + i / 6) % 1; c.fillStyle = `rgba(255,170,220,${(au * (1 - p)).toFixed(2)})`; c.fillRect(Math.round(tLerp(h.x, X, p) + Math.sin(p * 8 + i) * 4), Math.round(tLerp(h.y, Y - 6 - lift, p)), 1, 1); } }
-      if(lift > 3) for(let i = 0; i < 8; i++){ const p = ((t + i * .19) % .7) / .7, dx = (hash2(i, 90) - .5) * 24, dy = Y - lift + p * lift; c.fillStyle = `rgba(160,200,110,${(.8 * (1 - p)).toFixed(2)})`; c.fillRect(Math.round(X + dx), Math.round(dy), 1, 2);
-        if(p > .9) swRing(c, X + dx, Y + 1, 2 + (p - .9) * 40, '144,172,68', .6); } }}),
   // Ice: freezes a strip of the back channel into a bridge from whichever bank it stands on and walks over to the other
   // bank, where it's free to go; then the ice cracks into floes that melt
   swIce: swAct({id: 'swIce', type: 'Ice', go: [214, 115], rgo: [214, 80], at: 1.2, face: 214, len: 10.4, free: 5, anims: ['Charge', 'Shoot', 'Idle'], bridge: [214, 78, 117, 11],
@@ -7702,19 +7659,6 @@ Object.assign(ACT, {
     over(S, c, T){ this.ST.forEach(([x0, sy, at], i) => { const sx = sp(x0), a = T - at; if(a < 0 || a > 1.6) return; const fall = swSeg(a, 0, .35);
       if(fall < 1){ const fy = tLerp(sy - 40, sy, fall * fall); c.fillStyle = '#4a4438'; ART.disc(c, sx, fy - 3, 5.5, 4); c.fillStyle = '#6a6250'; ART.disc(c, sx - 1.5, fy - 4.5, 3, 1.6); }
       const sa = a - .35; if(sa > 0 && sa < 1.2) for(let k = 0; k < 10; k++){ const ang = Math.PI * (.15 + .7 * hash2(k, i)), v = 20 + hash2(k, i + 9) * 30, x = sx + Math.cos(ang) * v * sa, y = sy - Math.sin(ang) * v * sa + 100 * sa * sa; if(y < sy + 2){ c.fillStyle = 'rgba(190,215,150,.85)'; c.fillRect(Math.round(x), Math.round(y), 1, 2); } } }); }}),
-  // Fairy: skips to the island's right edge and blows a stream of sparkles into the cypress on the right; its hanging moss
-  // glows pink and little glowing spores float up out of it, then the glow fades
-  swMoss: swAct({id: 'swMoss', type: 'Fairy', go: [298, 132], at: 1.3, face: 372, len: 9.2, anims: ['Shoot', 'Charge', 'Pose', 'Idle'],
-    gk: T => tSm(swSeg(T, 2.4, 4)) * (1 - tSm(swSeg(T, 7.4, 9.2))), tree: () => ART.swL().trees[2],
-    items(S, T, t){ const [tx, ty, s] = this.tree(), g = this.gk(T), R = v => Math.round(v * s); if(g <= 0) return [];
-      return [[ty + .1, c => { for(let k = -R(30); k <= R(30); k += 3){ const len = R(6) + Math.round(hash2(k, tx) * R(16)); if(len < 3) continue; const sway = Math.sin(t * 1.1 + k * .3) * 1.2, top = ty - R(58) + Math.round(Math.abs(k) * .12);
-        for(let i = 0; i < len; i++){ c.fillStyle = `rgba(${(i + k) & 1 ? '255,150,210' : '255,195,235'},${g.toFixed(2)})`; c.fillRect(Math.round(tx + k + sway * i / len), top + i, 1, 1); } } }]]; },
-    glows(S, T){ const [tx, ty, s] = this.tree(); return [[tx, ty - 50 * s, 40, '255,140,200', .4 * this.gk(T)]]; },
-    over(S, c, T, t, m){ const blow = swEnv(T, 1.6, 1.9, 3.4, 3.8), g = this.gk(T), [tx, ty, s] = this.tree(), top = ty - 58 * s, h = headOf(m);
-      if(blow > 0) for(let i = 0; i < 18; i++){ const p = (t * 1.2 + i / 18) % 1, x = tLerp(h.x + 6, tx + (hash2(i, 7) - .5) * 40, p), y = tLerp(h.y + 2, top + 6 + hash2(i, 8) * 12, p) - Math.sin(p * Math.PI) * 12, tw = .5 + .5 * Math.sin(t * 12 + i * 2);
-        c.fillStyle = `rgba(255,${200 + Math.round(55 * tw)},240,${(blow * tw).toFixed(2)})`; c.fillRect(Math.round(x), Math.round(y), 1, 1); if(i % 3 === 0){ c.fillRect(Math.round(x) - 1, Math.round(y), 3, 1); c.fillRect(Math.round(x), Math.round(y) - 1, 1, 3); } }
-      if(g > 0) for(let i = 0; i < 16; i++){ const per = 3 + hash2(i, 9) * 2, p = ((t + i * .41) % per) / per, x = tx + (hash2(i, 10) - .5) * 44 + Math.sin(p * 6 + i) * 5, y = top + 24 - p * 44;
-        ART.glow(c, x, y, 4, '255,150,210', .5 * g * Math.sin(p * Math.PI)); c.fillStyle = `rgba(255,220,240,${(g * Math.sin(p * Math.PI)).toFixed(2)})`; c.fillRect(Math.round(x), Math.round(y), 1, 1); } }}),
   // Fighting: chops a dead branch off the big cypress with three hard strikes (woodchips fly); it drops with a thud, and
   // it carries it over and leans it on the barrel by the hut, where it fades away a while later
   swBranch: swAct({id: 'swBranch', type: 'Fighting', go: [188, 138], at: 1.4, face: 168, len: 10.8, anims: ['Idle'],
@@ -7743,6 +7687,187 @@ Object.assign(ACT, {
     over(S, c, T, t, m){ if(T < 1 || T > 4.4) return; const x = m.x * 1.5, y = (m.y - m.z) * 1.5;
       for(let k = 0; k < 7; k++){ const sx = x - 16 - k * 10, sy = y - 10 + Math.sin(k + t * 10) * 2; c.fillStyle = `rgba(220,235,200,${(.55 - k * .07).toFixed(2)})`; c.fillRect(Math.round(sx), Math.round(sy), 7, 1); } }})
 });
+// the later Swamp activities, one for each type that had none (Normal, Fire, Dark, Steel), and new ones that replaced
+// the old Grass, Psychic, Ghost and Fairy ones, plus a second for Ice. Their drawing kit is local to them
+(() => {
+  const PI = Math.PI, TAU = PI * 2, H = ART.hash, cl = v => Math.max(0, Math.min(1, v)), L = (a, b, k) => a + (b - a) * k, sm = v => tSm(v), seg = swSeg, env = swEnv, ring = swRing, rgba = swRgba, soft = swSoft;
+  const dot = (c, x, y, col, w = 1, h = 1) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), w, h); };
+  const disc = (c, x, y, rx, ry, col) => { if(rx <= 0 || ry <= 0) return; c.fillStyle = col; ART.disc(c, x, y, rx, ry); };
+  const wash = (c, rgb, a) => { if(a <= 0) return; c.fillStyle = rgba(rgb, a); c.fillRect(-OX - 4, -OY - 4, CW + 8, CH + 8); };
+  const mp = m => [m.x * 1.5, m.y * 1.5];
+  const wet = (x, y) => ART.swWet(x, y) && !ART.swDry(x, y);
+  // a list of points kept to the ones on the water (worked out again when the width changes)
+  const onWet = (o, k, list) => { const key = K + ':' + SX; if(o[k + 'K'] !== key){ o[k + 'K'] = key; o[k] = list().filter(([x, y]) => wet(x, y)); } return o[k]; };
+  const drops = (c, x, y, e, n, seed, v, col, life = .8, g = 120, spread = .8) => { if(e < 0 || e > life) return;
+    for(let j = 0; j < n; j++){ const a = -PI * (.5 + (H(j, seed) - .5) * spread), s = v * (.4 + .6 * H(seed, j + 3)), X = x + Math.cos(a) * s * e, Y = y + Math.sin(a) * s * e + g * e * e; if(Y <= y + 3) dot(c, X, Y, rgba(col, 1 - e / life)); } };
+  const flame = (c, x, y, h, w, t, seed, a = 1, cols = ['255,110,30', '255,190,70', '255,245,190']) => { if(h <= .5) return;
+    cols.forEach((col, ci) => { const k = 1 - ci * .3; for(let j = 0; j < 4; j++){ const dx = (j - 1.5) * w * .35 * k, hh = h * k * (.7 + .3 * Math.abs(Math.sin(t * 9 + j * 1.7 + seed))), sw = Math.sin(t * 13 + j + seed) * w * .25;
+      c.fillStyle = rgba(col, a * .9); c.beginPath(); c.moveTo(x + dx - w * .35 * k, y); c.quadraticCurveTo(x + dx - w * .2 * k, y - hh * .55, x + dx + sw, y - hh); c.quadraticCurveTo(x + dx + w * .2 * k, y - hh * .5, x + dx + w * .35 * k, y); c.fill(); } }); };
+  // rings starting up all over the water
+  const wetRings = (c, t, a, n, col, per = .9, r = 6) => { if(a <= 0) return; for(let i = 0; i < n; i++){ const f = t / per + H(i, 1), ph = f % 1, k = Math.floor(f), x = -OX + H(k, i) * CW, y = 88 + H(i, k) * 88;
+    if(wet(x, y)) ring(c, x, y, 1 + ph * r, col, a * (1 - ph)); } };
+  const sparkle = (c, x, y, col, a, s = 1) => { if(a <= 0) return; dot(c, x, y, rgba(col, a)); if(s > 0){ dot(c, x - s, y, rgba(col, a * .6)); dot(c, x + s, y, rgba(col, a * .6)); dot(c, x, y - s, rgba(col, a * .6)); dot(c, x, y + s, rgba(col, a * .6)); } };
+  const note = (c, x, y, col) => { c.fillStyle = col; const X = Math.round(x), Y = Math.round(y); c.fillRect(X, Y, 2, 2); c.fillRect(X + 1, Y - 5, 1, 5); c.fillRect(X + 2, Y - 5, 2, 1); };
+  // clips to the water only (the pool less the islands)
+  const wclip = c => { const W = ART.swL(), [px, py, rx, ry] = W.pool; c.beginPath(); c.ellipse(px, py, rx, ry, 0, 0, TAU); W.isles.forEach(([x, y, a, b]) => { c.moveTo(x + a, y); c.ellipse(x, y, a, b, 0, 0, TAU); }); c.clip('evenodd'); };
+  // poses by time: [[T, code], ...]
+  const PZ = {I: ['Idle'], C: ['Charge', 'Idle'], S: ['Shoot', 'Attack', 'Pose', 'Idle'], A: ['Attack', 'Strike', 'Shoot', 'Idle'], H: ['Hop', 'Idle'], P: ['Pose', 'Charge', 'Idle']};
+  const SP = {A: [148, 146], B: [132, 138], C: [232, 142], D: [200, 132], E: [296, 136], F: [188, 138]};
+  // (spots on the island to fall back on when the ones it wants are taken)
+  const mk = o => swAct({at: 1, anims: ['Idle'], ...o, go: [...(Array.isArray(o.go[0]) ? o.go : [o.go]), SP.F, SP.D, SP.C, [210, 142], [250, 146], [170, 144]],
+    pose(T, m){ let n = 'I'; (o.ps || []).forEach(([s, k]) => { if(T >= s) n = k; }); return animOf(m, PZ[n]); }});
+  Object.assign(ACT, {
+  // Normal: sings out over the swamp: sound rings roll out, notes float up, rings start up all over the water, the
+  // lanterns pulse with the beat and fireflies start up out of the reeds and drift round
+  swSong: mk({id: 'swSong', type: 'Normal', go: [SP.D, SP.C], face: 300, len: 8.6, ps: [[0, 'I'], [1.2, 'C'], [1.8, 'S'], [5.6, 'I'], [6.2, 'H'], [6.8, 'I']],
+    BEATS: [1.9, 2.35, 2.8, 3.25, 3.7, 4.15, 4.6, 5.05],
+    pulse(T){ let p = 0; this.BEATS.forEach(s => { const e = T - s; if(e > 0 && e < .4) p = Math.max(p, 1 - e / .4); }); return p; },
+    lamp(T){ return 1 + .6 * this.pulse(T); },
+    under(S, c, T, t, m){ const [x, y] = mp(m); this.BEATS.forEach(s => { const e = T - s; if(e > 0 && e < 2.2) ring(c, x, y, 8 + e * 100, '220,225,180', .55 * (1 - e / 2.2)); });
+      wetRings(c, t, env(T, 2, 2.6, 5.4, 6.4) * .8, 40, '200,215,150', .5); },
+    over(S, c, T, t, m){ const h = headOf(m);
+      this.BEATS.forEach(s => { const e = T - s; if(e < 0 || e > 1.4) return; c.strokeStyle = rgba('245,240,210', .75 * (1 - e / 1.4)); c.lineWidth = 1;
+        c.beginPath(); c.arc(h.x + 4, h.y, 6 + e * 40, -.7, .7); c.stroke(); c.beginPath(); c.arc(h.x - 4, h.y, 6 + e * 40, PI - .7, PI + .7); c.stroke(); });
+      for(let i = 0; i < 10; i++){ const s = 1.9 + i * .36, e = T - s; if(e < 0 || e > 2.6) continue; note(c, h.x + (i % 2 ? 1 : -1) * (6 + e * 16) + Math.sin(e * 4 + i) * 4, h.y - 4 - e * 22, rgba(i % 3 ? '250,245,210' : '255,215,150', 1 - e / 2.6)); }
+      const ff = env(T, 2.4, 3, 6.8, 8.4); for(let i = 0; i < 28; i++){ const x0 = -OX + H(i, 31) * CW, y0 = 96 + H(31, i) * 72, u = seg(T, 2.4 + H(i, 2) * 1.2, 7.5); if(u <= 0) continue;
+        const x = x0 + Math.sin(t * 1.3 + i) * 10 * u, y = y0 - u * 30 - Math.sin(t * 2 + i * 2) * 4, tw = .5 + .5 * Math.sin(t * 7 + i * 3); soft(c, x, y, 4, 4, '220,240,120', .4 * ff * tw); dot(c, x, y, rgba('240,255,170', ff * tw)); } }}),
+  // Fire: piles sticks on the island and breathes them alight: a bonfire roars up, sparks stream into the dark, smoke
+  // rises, and the ground and the mist glow orange round it; then it dies down to glowing embers
+  swFire: mk({id: 'swFire', type: 'Fire', go: [SP.F, SP.D], face: 230, len: 9.4, ps: [[0, 'I'], [1, 'A'], [1.4, 'C'], [1.8, 'S'], [2.4, 'I'], [6, 'H'], [6.6, 'I']],
+    fx: () => [sp(214), 143], hk: T => sm(seg(T, 2, 3.2)) * (1 - sm(seg(T, 7, 8.6))),
+    under(S, c, T, t){ const [x, y] = this.fx(), k = this.hk(T); soft(c, x, y, 70, 18, '255,140,60', .35 * k * (.85 + .15 * Math.sin(t * 17))); },
+    items(S, T, t){ const [x, y] = this.fx(), k = this.hk(T), w = sm(seg(T, 1, 1.4)); if(w <= 0) return [];
+      return [[y, c => { c.globalAlpha = w; [[-7, -2, 6, 2], [-6, 2, 8, -3]].forEach(([a, b, d, e]) => { c.strokeStyle = '#3a2614'; c.lineWidth = 2; c.beginPath(); c.moveTo(x + a, y + b); c.lineTo(x + d, y + e); c.stroke(); });
+        c.globalAlpha = 1; const em = seg(T, 7.4, 9); if(em > 0) for(let j = 0; j < 7; j++) dot(c, x - 5 + j * 1.6, y - 1 + (j % 2), rgba(j % 2 ? '255,120,40' : '255,200,90', em * (1 - seg(T, 9, 9.4)) * (.6 + .4 * Math.sin(t * 8 + j))));
+        flame(c, x, y, k * (20 + 3 * Math.sin(t * 7)), 11 * Math.max(.4, k), t, 3, Math.min(1, k * 2)); }]]; },
+    over(S, c, T, t, m){ const [x, y] = this.fx(), k = this.hk(T), h = headOf(m), br = env(T, 1.7, 1.8, 2.2, 2.4);
+      if(br > 0) for(let j = 0; j < 10; j++){ const u = ((t * 3 + j / 10) % 1); soft(c, L(h.x, x, u), L(h.y, y - 4, u), 3 + u * 3, 3 + u * 3, '255,170,60', .8 * br); }
+      for(let j = 0; j < 22 && k > .1; j++){ const per = 1.4 + H(j, 3), ph = ((t + H(j, 4) * per) % per) / per, sx = x + (H(j, 5) - .5) * 8 + Math.sin(ph * 9 + j) * 6 * ph, sy = y - 10 - ph * 70 * (.6 + .4 * H(j, 6));
+        dot(c, sx, sy, rgba(ph < .5 ? '255,230,140' : '255,130,50', k * (1 - ph))); }
+      for(let j = 0; j < 6; j++){ const ph = ((t * .3 + j / 6) % 1); soft(c, x + ph * 18 + Math.sin(t + j) * 3, y - 22 - ph * 60, 6 + ph * 12, (6 + ph * 12) * .7, '60,56,50', .35 * Math.min(1, k * 1.5 + seg(T, 7, 7.5) * (1 - seg(T, 8.6, 9.4))) * (1 - ph)); } },
+    glows(S, T, t){ const [x, y] = this.fx(), k = this.hk(T); return [[x, y - 8, 80, '255,150,60', .8 * k * (.85 + .15 * Math.sin(t * 13))], [x, y - 2, 20, '255,120,40', .5 * seg(T, 7.4, 8.4) * (1 - seg(T, 9, 9.4))]]; }}),
+  // Grass: a wave of reeds and cattails shoots up out of the left water, rippling out from it; the cattail heads burst
+  // into fluff and the seeds drift off on the air in a pale cloud; then the reeds sink back
+  swReeds: mk({id: 'swReeds', type: 'Grass', go: [SP.B, SP.A], face: 40, len: 9.6, ps: [[0, 'I'], [1.2, 'C'], [1.6, 'S'], [3, 'I'], [5, 'P'], [5.8, 'I']],
+    CT: [[112, 152], [100, 160], [88, 150], [76, 162], [64, 152], [50, 160], [96, 140], [84, 132], [70, 126], [58, 116], [92, 120], [106, 108], [40, 130], [30, 150]],
+    pts(){ return onWet(this, 'ct', () => this.CT.map(([x, y], i) => [sp(x), y, i])); },
+    g(i, T){ return sm(seg(T, 1.6 + i * .12, 2.4 + i * .12)) * (1 - sm(seg(T, 8 + i * .05, 9.2 + i * .05))); }, burst: i => 5 + H(i, 7) * .8,
+    under(S, c, T){ this.pts().forEach(([x, y, i]) => { const e = T - 1.6 - i * .12; if(e > 0 && e < 1) ring(c, x, y, 2 + e * 10, '170,200,130', .7 * (1 - e)); }); },
+    items(S, T, t){ return this.pts().map(([x, y, i]) => [y, c => { const g = this.g(i, T); if(g <= 0) return; const h = (16 + H(i, 3) * 12) * g, sw = Math.sin(t * 1.6 + i) * 1.5 * g, b = T > this.burst(i);
+      c.strokeStyle = '#4a6e26'; c.lineWidth = 1; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x, y - h * .6, x + sw, y - h); c.stroke();
+      c.strokeStyle = '#628a34'; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x - 4, y - h * .4, x - 6 + sw, y - h * .7); c.stroke(); c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 3, y - h * .5, x + 5 + sw, y - h * .8); c.stroke();
+      if(g > .6) dot(c, x + sw - 1, y - h - 1, b ? '#c8bc9c' : '#5a3a1e', 3, b ? 3 : 6); }]); },
+    over(S, c, T){ this.pts().forEach(([x, y, i]) => { const e = T - this.burst(i), h = (16 + H(i, 3) * 12); if(e < 0 || e > 3.6) return;
+      if(e < .3) soft(c, x, y - h + 2, 6, 6, '240,236,220', .8 * (1 - e / .3));
+      for(let j = 0; j < 9; j++){ const u = e / 3.6, px = x + e * (14 + H(j, i) * 18) + Math.sin(e * 3 + j) * 3, py = y - h + 2 - e * (6 + H(i, j) * 12) + (H(j + 1, i) - .5) * 6; dot(c, px, py, rgba('245,242,230', (1 - u) * .9)); } }); }}),
+  // Ice (as well as the ice bridge): breathes frost over the water and the whole swamp freezes over from it in a spreading
+  // sheet of pale ice, cracks and all; anyone in the water is frozen in where it is, cased in ice. Snow drifts down for a
+  // while, then the ice cracks up and thaws back to water, and the ones caught in it are free again
+  swFreeze: mk({id: 'swFreeze', type: 'Ice', go: [SP.C, SP.D], face: 232, len: 9.6, ps: [[0, 'I'], [1.2, 'C'], [1.8, 'S'], [4.4, 'I']],
+    R: T => sm(seg(T, 1.9, 4.4)) * 520, th: T => 1 - sm(seg(T, 7.2, 9)),
+    // the ice reaches each swimmer as it spreads, and holds it until the thaw
+    run(S, st, T){ const [x, y] = mp(st.m), R = this.R(T); if(T > 7.4 || R < 2) return;
+      SCENE.mons.forEach(q => { if(q === st.m || !q.ready || q.z > 0 || (q.hold && q.hold.ice)) return; const qx = q.x * 1.5, qy = q.y * 1.5;
+        if(wet(qx, qy) && Math.hypot(qx - x, (qy - y - 12) / .42) < R) q.hold = {ice: true, at: SCENE.clock, until: SCENE.clock + (7.6 - T) * 1000}; }); },
+    under(S, c, T, t, m){ const [x, y] = mp(m), R = this.R(T), th = this.th(T); if(R <= 1 || th <= 0) return;
+      c.save(); wclip(c); c.beginPath(); c.ellipse(x, y + 12, R, R * .42, 0, 0, TAU); c.clip();
+      c.fillStyle = rgba('196,226,238', .8 * th); c.fillRect(-OX, 60, CW, 140);
+      for(let i = 0; i < 120; i++){ const fx = -OX + H(i, 41) * CW, fy = 86 + H(41, i) * 92; dot(c, fx, fy, rgba('255,255,255', .6 * th), 3 + Math.round(H(i, 42) * 5), 1); }
+      const cr = seg(T, 6.6, 7.4); if(cr > 0){ c.strokeStyle = rgba('90,120,140', .8 * cr * th); c.lineWidth = 1; for(let i = 0; i < 22; i++){ let px = -OX + H(i, 43) * CW, py = 88 + H(43, i) * 88; c.beginPath(); c.moveTo(px, py);
+        for(let j = 0; j < 4; j++){ px += (H(i, j + 50) - .5) * 24; py += (H(j + 50, i) - .5) * 10; c.lineTo(px, py); } c.stroke(); } }
+      c.restore(); if(R < 500){ c.save(); wclip(c); c.strokeStyle = rgba('240,252,255', .9); c.lineWidth = 1.5; c.beginPath(); c.ellipse(x, y + 12, R, R * .42, 0, 0, TAU); c.stroke(); c.restore(); } },
+    over(S, c, T, t, m){ const h = headOf(m), br = env(T, 1.8, 2, 3.4, 3.8); for(let j = 0; j < 14 && br > 0; j++){ const u = (t * 1.5 + j / 14) % 1; soft(c, h.x + (j % 2 ? 1 : -1) * u * 20, h.y + 6 + u * 14, 3 + u * 5, 2 + u * 3, '220,245,255', .6 * br * (1 - u)); }
+      // the swimmers cased in ice: a pale block round each, glinting, that cracks and melts at the thaw
+      SCENE.mons.forEach(q => { if(!q.ready || !q.hold || !q.hold.ice) return; const a = cl((SCENE.clock - q.hold.at) / 300) * cl((q.hold.until - SCENE.clock) / 500), hd = headOf(q), x = q.x * 1.5, y = q.y * 1.5, w = Math.max(9, Math.min(20, q.half + 3)), top = Math.min(hd.y - 4, y - 12);
+        c.fillStyle = rgba('200,236,250', .38 * a); c.fillRect(Math.round(x - w), Math.round(top), Math.round(2 * w), Math.round(y + 2 - top)); c.strokeStyle = rgba('240,252,255', .8 * a); c.lineWidth = 1; c.strokeRect(Math.round(x - w) + .5, Math.round(top) + .5, Math.round(2 * w) - 1, Math.round(y + 2 - top) - 1);
+        c.fillStyle = rgba('255,255,255', .7 * a); c.fillRect(Math.round(x - w + 2), Math.round(top + 2), 1, Math.round((y - top) * .5)); if(Math.sin(t * 3 + x) > .7) sparkle(c, x + w - 3, top + 3, '255,255,255', a); });
+      const sn = env(T, 2.6, 3.4, 6.8, 8); if(sn > 0) for(let i = 0; i < 80; i++){ const x = -OX + (H(i, 61) * CW + Math.sin(t + i) * 8) % CW, y = (H(61, i) * 200 + t * 26) % 200 - 10; dot(c, x, y, rgba('245,250,255', sn * (.5 + .5 * H(i, 62)))); } }}),
+  // Psychic: the water goes still and turns into a mirror of a starry sky, deep blue and twinkling, with a pink rune ring
+  // glowing out over the front channel; then the stars fade and the murk comes back
+  swMirror: mk({id: 'swMirror', type: 'Psychic', go: [SP.C, SP.D], face: 232, len: 9.4, ps: [[0, 'I'], [1.2, 'C'], [2, 'P'], [3, 'C'], [7.6, 'I']],
+    k: T => sm(seg(T, 2, 3.8)) * (1 - sm(seg(T, 7, 8.8))),
+    under(S, c, T, t, m){ const k = this.k(T), [mx] = mp(m); if(k <= 0) return; c.save(); wclip(c);
+      const g = c.createLinearGradient(0, 86, 0, 178); g.addColorStop(0, rgba('20,24,60', .85 * k)); g.addColorStop(1, rgba('40,30,80', .85 * k)); c.fillStyle = g; c.fillRect(-OX, 80, CW, 110);
+      for(let i = 0; i < 140; i++){ const x = -OX + H(i, 101) * CW, y = 86 + H(101, i) * 92, tw = .5 + .5 * Math.sin(t * (2 + H(i, 102) * 3) + i); dot(c, x, y, rgba(i % 7 ? '230,235,255' : '255,200,240', k * tw)); if(i % 13 === 0) sparkle(c, x, y, '255,255,255', k * tw * .8); }
+      soft(c, sp(120), 108, 10, 3, '255,250,230', .7 * k); disc(c, sp(120), 108, 4, 1.6, rgba('255,250,235', k));
+      c.restore(); const rx = 46, ry = 9, cx = mx, cy = 167, rr = sm(seg(T, 3, 4.2)) * (1 - sm(seg(T, 6.6, 7.6)));
+      if(rr > 0){ c.strokeStyle = rgba('255,140,220', .8 * rr); c.lineWidth = 1; c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, TAU); c.stroke(); c.beginPath(); c.ellipse(cx, cy, rx * .7, ry * .7, 0, 0, TAU); c.stroke();
+        for(let j = 0; j < 12; j++){ const a = t * .5 + j / 12 * TAU; dot(c, cx + Math.cos(a) * rx * .85, cy + Math.sin(a) * ry * .85, rgba('255,190,240', rr), 2, 1); } soft(c, cx, cy, rx, ry, '255,120,210', .25 * rr); } },
+    over(S, c, T, t, m){ const h = headOf(m), au = env(T, 1.6, 2, 7.6, 8.2); if(au > 0) soft(c, h.x, h.y + 4, 16, 14, '240,130,200', .35 * au); }}),
+  // Ghost: calls up whatever haunts the swamp. The lanterns gutter out; out of the mist on the left a ghostly canoe glides
+  // along the front channel, on the water all the way, with a hunched shadow in it, a pale green lantern on its prow and
+  // no ripple in its wake, and dissolves on the right. Meanwhile the hut window flickers a sickly green with shadows
+  // crossing it, glowing eyes peer from the doorway and wisps seep out of the roof; then the lights come back
+  swHaunt: mk({id: 'swHaunt', type: 'Ghost', go: [SP.C, SP.D], face: 252, len: 10, ps: [[0, 'I'], [1, 'C'], [8, 'I']],
+    k: T => env(T, 1.6, 2.6, 7.4, 8.6), a: T => env(T, 1.6, 2.8, 8.2, 9.4),
+    lamp(T){ const k = this.k(T); return k < .2 ? 1 : Math.max(0, 1 - k * 1.4) + (H(Math.floor(T * 8), 3) > .85 ? .6 : 0); },
+    // the canoe's way: along the front channel, kept clear of the banks by the width of the pool there
+    bp(T){ const [px, py, rx, ry] = ART.swL().pool, y = 168, half = rx * Math.sqrt(1 - ((y - py) / ry) ** 2) - 30, u = seg(T, 1.6, 9.4); return [L(px - half, px + half, u), y + Math.sin(u * 6) * 1.5]; },
+    items(S, T, t){ const [x, y] = this.bp(T), a = this.a(T) * (.75 + .25 * Math.sin(t * 3)); if(a <= 0) return [];
+      return [[y, c => { c.globalAlpha = a; c.fillStyle = 'rgba(150,230,210,.35)'; c.fillRect(Math.round(x - 14), y + 1, 28, 2);
+        c.fillStyle = 'rgba(170,235,220,.75)'; c.fillRect(Math.round(x - 13), y - 4, 27, 1); c.fillRect(Math.round(x - 15), y - 6, 2, 2); c.fillRect(Math.round(x + 14), y - 6, 2, 2);
+        c.fillStyle = 'rgba(120,200,190,.6)'; c.fillRect(Math.round(x - 12), y - 3, 25, 2); c.fillRect(Math.round(x - 9), y - 1, 19, 2);
+        c.fillStyle = 'rgba(20,30,40,.75)'; c.beginPath(); c.moveTo(x - 6, y - 4); c.quadraticCurveTo(x - 5, y - 17, x - 1, y - 18); c.quadraticCurveTo(x + 3, y - 17, x + 4, y - 4); c.fill();
+        dot(c, x - 2, y - 14, 'rgba(180,255,220,1)'); dot(c, x + 1, y - 14, 'rgba(180,255,220,1)');
+        c.fillStyle = 'rgba(160,220,200,.8)'; c.fillRect(Math.round(x + 12), y - 14, 1, 10); soft(c, x + 13, y - 15, 8, 8, '150,255,200', .7); dot(c, x + 12, y - 16, '#e8fff0', 2, 2);
+        c.globalAlpha = 1; }]]; },
+    over(S, c, T, t){ const k = this.k(T), a = this.a(T); if(k <= 0 && a <= 0) return; const [hx, hy] = ART.swL().hut, wx = hx + 10, wy = 116;
+      wash(c, '8,14,20', .25 * Math.max(k, a));
+      if(a > 0){ const [x, y] = this.bp(T); for(let j = 0; j < 8; j++){ const ph = (t * .6 + j / 8) % 1; soft(c, x - 12 - ph * 50, y - 4 - ph * 6, 6 + ph * 10, 3 + ph * 3, '170,220,210', .25 * a * (1 - ph)); } }
+      if(k <= 0) return; const fl = .6 + .4 * Math.sin(t * 13) * Math.sin(t * 7.3);
+      soft(c, wx, wy, 14, 10, '120,255,150', .55 * k * fl); const sx = wx - 6 + ((t * 8) % 16); c.fillStyle = rgba('10,20,14', .8 * k); c.beginPath(); c.ellipse(sx, wy + 1, 2.4, 3.4, 0, 0, TAU); c.fill();
+      const dx = hx - 6, dy = 122, eo = env(T, 3, 3.3, 6.8, 7.2) * (Math.sin(t * 1.7) > -.85 ? 1 : 0); dot(c, dx - 2, dy, rgba('255,240,120', eo)); dot(c, dx + 2, dy, rgba('255,240,120', eo)); soft(c, dx, dy, 5, 3, '255,240,120', .4 * eo);
+      for(let j = 0; j < 6; j++){ const ph = ((t * .35 + j / 6) % 1); soft(c, hx - 14 + j * 6 + Math.sin(ph * 6 + j) * 5, hy - 22 - ph * 40, 3 + ph * 5, 2 + ph * 4, '150,255,190', .45 * k * Math.sin(PI * ph)); } },
+    glows(S, T){ const [x, y] = this.bp(T), [hx] = ART.swL().hut; return [[x + 13, y - 15, 40, '140,255,200', .7 * this.a(T)], [hx + 10, 116, 34, '120,255,150', .6 * this.k(T)]]; }}),
+  // Dark: the water turns pitch black, spreading out from it until the whole swamp is black as ink and swallows the light;
+  // shadowy tendrils curl up out of the black water and the lanterns dim, then the black draws back to its feet
+  swShadow: mk({id: 'swShadow', type: 'Dark', go: [SP.C, SP.D], face: 260, len: 9.2, ps: [[0, 'I'], [1, 'C'], [7.6, 'I']],
+    R: T => sm(seg(T, 1.6, 4.2)) * (1 - sm(seg(T, 6.6, 8.6))) * 520, lamp(T){ return 1 - .7 * cl(this.R(T) / 200); },
+    // where the tendrils rise: spread over the water
+    TP(){ return onWet(this, 'tp', () => Array.from({length: 40}, (_, i) => [-OX + H(i, 141) * CW, 90 + H(141, i) * 84, i])).slice(0, 18); },
+    under(S, c, T, t, m){ const [x, y] = mp(m), R = this.R(T); if(R < 1) return; c.save(); wclip(c); c.beginPath();
+      for(let a = 0; a <= TAU + .01; a += .15){ const w = R * (1 + .08 * Math.sin(a * 5 + t * 1.5)); a ? c.lineTo(x + Math.cos(a) * w, y + 10 + Math.sin(a) * w * .42) : c.moveTo(x + w, y + 10); } c.clip();
+      c.fillStyle = '#030205'; c.fillRect(-OX, 60, CW, 140); for(let i = 0; i < 30; i++){ const fx = -OX + H(i, 143) * CW, fy = 90 + H(143, i) * 86, s = Math.sin(t * 1.2 + i); if(s > .6) dot(c, fx, fy, rgba('90,50,130', .5 * (s - .6) / .4), 4, 1); }
+      c.restore(); if(R < 500){ c.save(); wclip(c); c.strokeStyle = rgba('140,60,200', .5); c.lineWidth = 1; c.beginPath();
+        for(let a = 0; a <= TAU + .01; a += .15){ const w = R * (1 + .08 * Math.sin(a * 5 + t * 1.5)); a ? c.lineTo(x + Math.cos(a) * w, y + 10 + Math.sin(a) * w * .42) : c.moveTo(x + w, y + 10); } c.stroke(); c.restore(); } },
+    over(S, c, T, t, m){ const [x, y] = mp(m), R = this.R(T); if(R < 10) return; wash(c, '4,2,10', .2 * cl(R / 300));
+      this.TP().forEach(([bx, by, i]) => { if(Math.hypot(bx - x, (by - y - 10) / .42) > R - 6) return; const ph = (t * .45 + H(141, i)) % 1, hh = (14 + H(i, 142) * 10) * Math.sin(PI * ph) * cl(R / 200);
+        c.strokeStyle = rgba('16,6,26', .9); c.lineWidth = 2; c.beginPath(); c.moveTo(bx, by); for(let k = 1; k <= 6; k++){ const u = k / 6; c.lineTo(bx + Math.sin(u * 4 + t * 2 + i) * 4 * u, by - hh * u); } c.stroke();
+        soft(c, bx, by - hh, 3, 3, '160,80,220', .5 * Math.sin(PI * ph)); }); }}),
+  // Steel: magnetic waves ripple out from it over the right water and old junk rises up out of the mud, dripping: a rusty
+  // anchor, a length of chain and a kettle; they hang turning in the air, then drop back with splashes
+  swSalvage: mk({id: 'swSalvage', type: 'Steel', go: [SP.E, SP.C], face: 380, len: 9.2, ps: [[0, 'I'], [1.2, 'C'], [6.6, 'I']],
+    J: [[340, 146, 'anchor'], [360, 132, 'chain'], [326, 128, 'kettle']], up(i, T){ return sm(seg(T, 2 + i * .4, 3.4 + i * .4)) * (1 - seg(T, 6.6 + i * .2, 6.9 + i * .2) ** 2); },
+    pos(i, T){ const [x0, y] = this.J[i], u = this.up(i, T); return [sp(x0) + Math.sin(T * 1.4 + i) * 2 * u, y - 30 * u + Math.sin(T * 2 + i) * 1.5 * u, u]; },
+    under(S, c, T){ this.J.forEach(([x0, y], i) => { const x = sp(x0), e1 = T - 2 - i * .4, e2 = T - 6.9 - i * .2; if(e1 > 0 && e1 < 1.2) ring(c, x, y, 3 + e1 * 16, '210,220,200', .8 * (1 - e1 / 1.2)); if(e2 > 0 && e2 < 1.4) ring(c, x, y, 4 + e2 * 22, '210,220,200', .8 * (1 - e2 / 1.4)); }); },
+    over(S, c, T, t, m){ const h = headOf(m), w = env(T, 1.4, 1.8, 6.4, 6.8);
+      for(let k = 0; k < 4 && w > 0; k++){ const ph = (t * .8 + k / 4) % 1; c.strokeStyle = rgba('190,200,230', .6 * w * (1 - ph)); c.lineWidth = 1; c.beginPath(); c.ellipse(h.x + 10 + ph * 60, h.y + 4, 4 + ph * 4, 8 + ph * 16, 0, -PI / 2, PI / 2); c.stroke(); }
+      this.J.forEach(([x0, y0, k], i) => { const [x, y, u] = this.pos(i, T); if(u > .02){ c.save(); c.translate(x, y); c.rotate(Math.sin(T * 1.2 + i) * .3);
+        if(k === 'anchor'){ c.fillStyle = '#6a4a34'; c.fillRect(-1, -7, 2, 12); c.fillRect(-4, -5, 8, 1); c.strokeStyle = '#6a4a34'; c.lineWidth = 2; c.beginPath(); c.arc(0, 2, 5, .2, PI - .2); c.stroke(); disc(c, 0, -8, 2, 2, '#4a3424'); }
+        if(k === 'chain') for(let q = 0; q < 6; q++){ c.strokeStyle = q % 2 ? '#7a7a7e' : '#5a5a5e'; c.lineWidth = 1; c.beginPath(); c.ellipse(0, -8 + q * 3.2, q % 2 ? 1 : 1.6, 2, 0, 0, TAU); c.stroke(); }
+        if(k === 'kettle'){ disc(c, 0, 0, 5, 4, '#5e5a52'); disc(c, -1, -1, 3, 2, '#7e786a'); c.fillStyle = '#5e5a52'; c.fillRect(4, -2, 4, 1); c.strokeStyle = '#5e5a52'; c.lineWidth = 1; c.beginPath(); c.arc(0, -4, 3, PI, 0); c.stroke(); }
+        c.restore(); for(let q = 0; q < 3; q++){ const ph = (t * 2 + q / 3 + i) % 1; dot(c, x + (q - 1) * 3, y + 6 + ph * (y0 - y - 6), rgba('190,215,200', .8 * (1 - ph)), 1, 2); } }
+        drops(c, sp(x0), y0, T - 6.9 - i * .2, 12, i, 60, '220,235,225', .8, 140, .8); }); }}),
+  // Fairy: a ring of light runs out over the water from it and each lily pad it touches lights up in a pastel glow, one
+  // after another, with a fairy ring spreading from it and sparkles rising; iridescent bubbles well up out of the water
+  // all round and bob up a little way, shimmering through pastel colours, and burst in puffs of sparkles. Then the pads
+  // fade one by one. All of it on the water
+  swLily: mk({id: 'swLily', type: 'Fairy', go: [SP.D, SP.C], face: 260, len: 9.6, ps: [[0, 'I'], [1.2, 'C'], [1.8, 'P'], [2.6, 'C'], [7.8, 'I']],
+    PT: [[60, 120], [346, 150], [90, 162], [330, 104], [150, 166], [262, 170], [110, 102], [290, 94], [24, 148], [380, 136], [200, 98], [56, 98], [372, 166]], COL: ['255,160,210', '160,255,210', '200,170,255', '255,220,160'],
+    pts(){ return onWet(this, 'pt', () => this.PT.map(([x, y], i) => [sp(x), y, i])); },
+    bubs(){ return onWet(this, 'bb', () => Array.from({length: 60}, (_, i) => [-OX + H(i, 171) * CW, 92 + H(171, i) * 84, i])).slice(0, 34); },
+    on(i, x, y, T, m){ const [mx, my] = mp(m), d = Math.hypot(x - mx, (y - my) * 2.4); return sm(seg(T, 1.9 + d / 160, 2.3 + d / 160)) * (1 - sm(seg(T, 7 + i * .12, 7.6 + i * .12))); },
+    under(S, c, T, t, m){ const [mx, my] = mp(m), e = T - 1.9; if(e > 0 && e < 2.4){ c.save(); wclip(c); ring(c, mx, my, 10 + e * 160, '255,210,240', .6 * (1 - e / 2.4)); c.restore(); }
+      this.pts().forEach(([x, y, i]) => { const o = this.on(i, x, y, T, m), col = this.COL[i % 4]; if(o <= 0) return; soft(c, x, y, 16, 6, col, .5 * o); disc(c, x, y, 5, 1.8, rgba('90,130,60', 1)); disc(c, x, y - .5, 4, 1.2, rgba(col, .8 * o));
+        const ph = (t * .6 + i * .3) % 1; ring(c, x, y, 4 + ph * 14, col, .6 * o * (1 - ph)); });
+      this.bubs().forEach(([x, y, i]) => { const e = T - 2.4 - H(i, 172) * 3.6; if(e > 0 && e < 1) ring(c, x, y, 2 + e * 10, '230,210,255', .7 * (1 - e)); }); },
+    over(S, c, T, t, m){ this.pts().forEach(([x, y, i]) => { const o = this.on(i, x, y, T, m); if(o <= 0) return; for(let k = 0; k < 4; k++){ const ph = (t * .5 + H(k, i)) % 1; sparkle(c, x + (H(i, k) - .5) * 10 + Math.sin(ph * 6 + k) * 2, y - 2 - ph * 22, this.COL[(i + k) % 4], o * (1 - ph), k % 2); } });
+      this.bubs().forEach(([x, y, i]) => { const s = 2.4 + H(i, 172) * 3.6, life = 1.6 + H(i, 173) * 1.4, r = 2 + H(173, i) * 3, e = T - s; if(e < 0) return; const u = e / life, rise = r + 4;
+        if(u < 1){ const bx = x + Math.sin(e * 2 + i) * 3, by = y - 3 - e * rise, rr = r * Math.min(1, e * 3), hue = (t * 80 + i * 40) % 360; soft(c, bx, by, rr * 1.8, rr * 1.8, '255,220,250', .2);
+          c.strokeStyle = `hsla(${hue},90%,80%,.85)`; c.lineWidth = 1; c.beginPath(); c.arc(bx, by, rr, 0, TAU); c.stroke(); c.strokeStyle = `hsla(${(hue + 120) % 360},90%,80%,.6)`; c.beginPath(); c.arc(bx, by, rr, .3, 1.6); c.stroke(); dot(c, bx - rr * .4, by - rr * .5, 'rgba(255,255,255,.9)'); }
+        else if(u < 1.4){ const f = (u - 1) / .4, bx = x + Math.sin(life * 2 + i) * 3, by = y - 3 - life * rise; for(let k = 0; k < 6; k++){ const a = k / 6 * TAU; sparkle(c, bx + Math.cos(a) * (r + f * 8), by + Math.sin(a) * (r + f * 8), k % 2 ? '255,200,240' : '200,240,255', 1 - f, 0); } } }); },
+    glows(S, T, t, m){ return this.pts().map(([x, y, i]) => [x, y - 2, 22, this.COL[i % 4], .5 * this.on(i, x, y, T, m)]); }})});
+})();
 const SCENERY = {
   // Forest: a mossy clearing in deep green old-growth by day (see the forest kit). Shafts of sun slant through a gap
   // in the canopy onto the moss; a fallen log, a hollow stump and ferns stand about.
@@ -8050,7 +8175,7 @@ const SCENERY = {
     bgB: {key: 'caveBlue'}, bgM: {key: 'caveMint'},
     // [x, y (base), colour 0-2], canvas px
     get crystals(){ return spreadPts([[54, 120, 0], [356, 112, 1], [190, 108, 2], [120, 170, 1]], [[640, 300, 118, 0]]); },
-    get clumps(){ return spreadPts([[34, 140], [236, 116], [370, 150]], [[640, 165, 148]]); },
+    get clumps(){ return spreadPts([[34, 140], [236, 116], [370, 150]]); },
     get geo(){ return caveGeo(); },
     // four mushrooms to a clump, kept clear of the crystals and the pool
     get mushes(){ if(this.mk === K + ':' + SX) return this.mc; this.mk = K + ':' + SX; const C = this.crystals, [px, py, rx, ry] = this.geo.pool, out = [];
@@ -8589,26 +8714,23 @@ const SCENERY = {
   // Swamp: one big island in a murky olive bog under a dark, heavy sky. Bald cypress trees stand
   // in the channels with moss hanging off them, and a hut on stilts sits on the island with a
   // canoe tied up, lantern posts and crates. Its activities take turns: Water types swim a loop through the
-  // channels, Ghost types call up marsh lights (the lanterns flicker green), Poison types ooze sludge pools that
-  // bubble, fume (a green haze drifts off) and wilt the reeds, and the sw ones above (Grass, Electric, Psychic, Ice,
-  // Bug, Rock, Fairy, Fighting, Flying).
-  swamp: planScene({key: 'swamp', sky: '#161a12', yMin: 76, yMax: 172, sleep: .1, dim: .08, sa: null, sb: null, lampK: 1, canoeUp: false, bridge: null,
-    get water(){ return [sp(340), 140, 36, 14]; }, get blocks(){ return ART.swL().blocks; }, sludge: [], wisps: null, rings: [], swim: [], kick: -9, wader: null,
+  // channels, Poison types ooze sludge pools that bubble, fume (a green haze drifts off) and wilt the reeds, and the
+  // sw ones above, one or two for every other type
+  swamp: planScene({key: 'swamp', sky: '#161a12', yMin: 76, yMax: 172, sleep: .1, dim: .08, sa: null, sb: null, lampK: 1, bridge: null,
+    get blocks(){ return ART.swL().blocks; }, sludge: [], rings: [], swim: [], kick: -9, wader: null,
     get loop(){ return spreadPts([[70, 140], [110, 108], [230, 100], [340, 128], [300, 162], [200, 164], [100, 160]]); },
-    activities: [ACT.marsh, ACT.sludge, ACT.wade, ACT.swLotus, ACT.swGas, ACT.swCanoe, ACT.swIce, ACT.swWeb, ACT.swStones, ACT.swMoss, ACT.swBranch, ACT.swGust], ripple: ['#90ac44', '#4e7020'],
+    activities: [ACT.sludge, ACT.wade, ACT.swGas, ACT.swIce, ACT.swWeb, ACT.swStones, ACT.swBranch, ACT.swGust, ACT.swSong, ACT.swFire, ACT.swReeds, ACT.swFreeze, ACT.swMirror, ACT.swHaunt, ACT.swShadow, ACT.swSalvage, ACT.swLily], ripple: ['#90ac44', '#4e7020'],
     okPx(x, y, m){ if(m.ghost) return true; const free = !this.blocks.some(([bx, by, rx, ry]) => inE(x, y, bx, by, rx, ry));
       if(ART.swWet(x, y, 4, 3) && !ART.swDry(x, y)) return !!(m.water || m.poison) && free;   // Water and Poison types swim in the swamp
       return free && !this.sludge.some(o => !o.gone && inE(x, y, o.x, o.y, this.sr(o) + 3, this.sr(o) * .4 + 2)); },
     depth(x, y){ const X = x * 1.5, Y = y * 1.5, L = ART.swL(), B = this.bridge; if(ART.swDry(X, Y) || (B && Math.abs(X - B[0]) <= B[3] && Y >= B[1] && Y <= B[2])) return 0; const [px, py, rx, ry] = L.pool, [ix, iy, irx, iry] = L.isles[0], k = ((X - px) / rx) ** 2 + ((Y - py) / ry) ** 2;
       return k < 1 ? Math.max(0, Math.min(1, (1 - Math.sqrt(k)) * 4, (Math.hypot((X - ix) / irx, (Y - iy) / iry) - 1) * 4)) : 0; },
-    bank(){ const a = rand(-1.3, 1.3), [ix, iy, rx] = ART.swL().isles[0]; return [ix + Math.cos(a) * rx * .8, iy + Math.sin(a) * 14]; },   // where the others watch the marsh lights from (the island)
     sr(o){ return Math.min(11, 4 + (this.t - o.at) * 3.5); },
-    clear(){ this.sludge = []; this.wisps = null; this.rings = []; this.swim = []; this.kick = -9; this.wader = null; this.sa = null; this.sb = null; this.lampK = 1; this.canoeUp = false; this.bridge = null; },
+    clear(){ this.sludge = []; this.rings = []; this.swim = []; this.kick = -9; this.wader = null; this.sa = null; this.sb = null; this.lampK = 1; this.bridge = null; },
     every(t){ if(this.sb && t - this.sb.T0 > this.sb.A.len) this.sb = null;
       const A = this.sa && this.sa.A, B = A && A.bridge;
-      this.lampK = A && A.lamp ? A.lamp(t - this.sa.T0) : 1; this.canoeUp = !!(A && A.canoe); this.bridge = B ? [sp(B[0]), B[1], B[2], B[3]] : null;
+      this.lampK = A && A.lamp ? A.lamp(t - this.sa.T0) : 1; this.bridge = B ? [sp(B[0]), B[1], B[2], B[3]] : null;
       this.sludge = this.sludge.filter(o => t - o.at < 22 && !(o.gone && t - o.gone > 1.5));
-      if(this.wisps && this.wisps.end && t - this.wisps.end > 1.6) this.wisps = null;
       this.rings = this.rings.filter(r => t - r.at < 1.3 && r.at <= t);
       this.swim = SCENE.mons.filter(m => m.ready && !m.ghost && inWater(m)).map(m => { const x = m.x * 1.5, y = m.y * 1.5, gap = m === this.wader ? .3 : m.act && m.act.kind === 'walk' ? .6 : 1.4;   // rings spread behind swimmers
         if(!(m.ringAt <= t) || t - m.ringAt > gap){ m.ringAt = t; this.rings.push({x, y, at: t}); }
@@ -9250,6 +9372,28 @@ const TACT = {
       for(let j = 0, n = Math.round(40 * CW / 400); j < n; j++){ const x = Math.round(-OX + cvHash(j, 91) * CW), y = Math.round(70 + cvHash(91, j) * 30), s = Math.sin(t * 5 + j * 1.7); if(s < .6) continue;
         c.fillStyle = `rgba(${['255,220,240', '210,255,240', '230,220,255'][j % 3]},${(k * (s - .6) / .4).toFixed(2)})`; c.fillRect(x, y - 1, 1, 3); c.fillRect(x - 1, y, 3, 1); } },
     glows(S, t){ const G = S.tobj.glass; return G && t < G.at + 2 ? [[G.x, G.y - 12, 30, '255,190,230', .35]] : []; }},
+  // Poison (Beach): wades to the waterline and pours poison into the sea: a sickly green spreads out across the water from
+  // it until the whole sea is toxic and bubbly, bubbles swelling and popping all over it and green fumes drifting up;
+  // the foam turns green too. Then the sea washes clean again
+  bcToxic: {id: 'bcToxic', type: 'Poison',
+    start(S, m, t){ if(S.tobj.toxic) return null; const p = spotFor(S, m, 0, (x, y) => y > 116 && y < 126); if(!p) return null; const st = {m, stage: 'go'}; return goPx(m, p.x, p.y, st) ? st : null; },
+    step(S, st, t){ const m = st.m, a = t - st.at;
+      if(st.stage === 'go'){ if(!parkedAt(m)) return true; st.stage = 'pour'; st.at = t; m.dir = 0; holdAct(m, animOf(m, ['Shoot', 'Charge', 'Attack', 'Idle'])); S.tobj.toxic = {at: t + .4, end: t + 8.4, x: m.x * 1.5}; return true; }
+      return a < 2.6; },
+    every(S, t){ if(S.tobj.toxic && t - S.tobj.toxic.end > 2) S.tobj.toxic = null; },
+    // how far the green has spread from it (px), and how strong it is
+    k(S, t){ const X = S.tobj.toxic; if(!X) return [0, 0]; const e = t - X.at; return [Math.max(0, e) * 160, Math.max(0, Math.min(1, e / 1.2, 1 - (t - X.end) / 2))]; },
+    under(S, c, t){ const X = S.tobj.toxic; if(!X) return; const [R, k] = this.k(S, t); if(k <= 0) return;
+      c.save(); c.beginPath(); c.rect(X.x - R, 56, 2 * R, 52); c.clip();
+      const g = c.createLinearGradient(0, 60, 0, 106); g.addColorStop(0, `rgba(90,190,50,${(.55 * k).toFixed(2)})`); g.addColorStop(.7, `rgba(130,230,60,${(.7 * k).toFixed(2)})`); g.addColorStop(1, `rgba(180,255,100,${(.6 * k).toFixed(2)})`); c.fillStyle = g; c.fillRect(-OX, 56, CW, 52);
+      for(let j = 0, n = Math.round(46 * CW / 400); j < n; j++){ const per = 1.2 + cvHash(j, 93), f = t / per + cvHash(93, j), ph = f % 1, q = Math.floor(f), x = Math.round(-OX + cvHash(j, q) * CW), y = Math.round(66 + cvHash(q, j) * 34), r = 1 + ph * (2 + cvHash(j, 94) * 2.5);
+        if(ph < .8){ c.strokeStyle = `rgba(200,255,140,${(.9 * k).toFixed(2)})`; c.lineWidth = 1; c.beginPath(); c.arc(x, y - r * .6, r, 0, Math.PI * 2); c.stroke(); c.fillStyle = `rgba(240,255,220,${(.8 * k).toFixed(2)})`; c.fillRect(x - Math.round(r * .4), Math.round(y - r), 1, 1); }
+        else { const e = (ph - .8) / .2; c.fillStyle = `rgba(200,255,140,${(k * (1 - e)).toFixed(2)})`; [[-1, -1], [1, -1], [-2, 0], [2, 0]].forEach(([dx, dy]) => c.fillRect(Math.round(x + dx * (1 + e * 3)), Math.round(y - r + dy * (1 + e * 2)), 1, 1)); } }
+      c.restore();
+      if(R < CW) [-1, 1].forEach(s => { c.fillStyle = `rgba(170,255,90,${(.6 * k).toFixed(2)})`; c.fillRect(Math.round(X.x + s * R) - 1, 60, 2, 44); }); },
+    over(S, c, t){ const X = S.tobj.toxic; if(!X) return; const [R, k] = this.k(S, t); if(k <= 0) return;
+      for(let j = 0, n = Math.round(14 * CW / 400); j < n; j++){ const ph = (t * .3 + cvHash(j, 95)) % 1, x = -OX + cvHash(95, j) * CW; if(Math.abs(x - X.x) > R) continue; softPx(c, x + ph * 10, 96 - ph * 40, 6 + ph * 8, 3 + ph * 4, '150,230,90', .3 * k * Math.sin(Math.PI * ph)); } },
+    glows(S, t){ const X = S.tobj.toxic; if(!X) return []; const [, k] = this.k(S, t); return [[X.x, 84, 120, '140,255,80', .22 * k]]; }},
   // Dark (Beach): buries itself in the sand until only two red eyes show; when a friend strolls up it bursts out in a
   // spray of sand, the friend leaps and runs off, and the others hop
   bcPrank: {id: 'bcPrank', type: 'Dark',
@@ -11055,13 +11199,14 @@ const TACT = {
     streak(c, hx, hy, ux, uy, len, rgb, a, w, head){ if(a <= .01) return; const g = c.createLinearGradient(hx, hy, hx - ux * len, hy - uy * len);
       g.addColorStop(0, `rgba(255,255,255,${a.toFixed(2)})`); g.addColorStop(.15, `rgba(${rgb},${(.9 * a).toFixed(2)})`); g.addColorStop(1, `rgba(${rgb},0)`);
       c.strokeStyle = g; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(hx, hy); c.lineTo(hx - ux * len, hy - uy * len); c.stroke(); c.lineCap = 'butt'; cpGlow(c, hx, hy, head, rgb, .8 * a); },
-    // in the sky, then the far pines and the mist band drawn again over it (the same art as the scene), so the meteors go down behind them
+    // only in the sky: clipped above the tops of the far pines, so the meteors fade out before they reach the trees
     under(S, c, t){ const V = S.qa.cpMeteor; if(!V) return; const T = t - V.T0, k = cpEnv(T, 1.8, 2.8, 7.8, 9.4); if(k <= 0) return; const XL = -OX, XR = 400 + OX;
       ptFill(c, XL, XR, 0, 104, [`rgba(120,90,220,${(.16 * k).toFixed(3)})`, `rgba(120,90,220,${(.08 * k).toFixed(3)})`, 'rgba(120,90,220,0)']);
-      for(let i = 0; i < V.n; i++){ const [at, x, y, ux, uy, v, life, big, col] = this.met(V, i), e = T - at; if(e < 0 || e > life) continue; const u = e / life, d = v * e, a = Math.sin(u * Math.PI) ** .7;
-        this.streak(c, x + ux * d, y + uy * d, ux, uy, (big ? 48 : 30) * (.5 + u), col, a * (big ? 1 : .9), big ? 1.8 : 1, big ? 8 : 4); }
-      cpTreeline(c, XL, XR, 11, 96, 44, 60, 7, '#14242a', .3); c.fillStyle = '#14242a'; c.fillRect(XL, 96, XR - XL, 18);
-      ptFill(c, XL, XR, 80, 102, ['rgba(120,140,200,0)', 'rgba(120,140,200,.12)', 'rgba(120,140,200,0)']); },
+      c.save(); c.beginPath(); c.rect(XL, -OY - 20, XR - XL, OY + 20 + this.SKY); c.clip();
+      for(let i = 0; i < V.n; i++){ const [at, x, y, ux, uy, v, life, big, col] = this.met(V, i), e = T - at; if(e < 0 || e > life) continue; const u = e / life, d = v * e, hy = y + uy * d, a = Math.sin(u * Math.PI) ** .7 * qaCl((this.SKY - hy) / 14);
+        this.streak(c, x + ux * d, hy, ux, uy, (big ? 48 : 30) * (.5 + u), col, a * (big ? 1 : .9), big ? 1.8 : 1, big ? 8 : 4); }
+      c.restore(); },
+    SKY: 40,
     // the roar: rings rolling out of its mouth
     over(S, c, t){ const V = S.qa.cpMeteor; if(!V || !V.m.ready) return; const e = (t - V.T0) - 1.3; if(e < 0 || e > 1.2) return; const f = qaFrom(V.m);
       for(let r = 0; r < 3; r++){ const k = (e * 1.4 + r * .3) % 1; c.strokeStyle = `rgba(210,190,255,${(.5 * (1 - k) * (1 - e / 1.2)).toFixed(2)})`; c.lineWidth = 1; c.beginPath(); c.arc(f.x, f.y, 4 + k * 22, -Math.PI * .85, -Math.PI * .15); c.stroke(); } },
@@ -11129,13 +11274,19 @@ const TACT = {
       for(let i = 0; i < 34; i++){ const p = (t * .32 + i / 34) % 1, an = p * Math.PI * 5.2 + t * 3.2, r = 3 + p * 16, s = 3 + p * 6; cpSoft(c, fx + Math.cos(an) * r, fy - 14 - p * 104 + Math.sin(an) * r * .25, s, s * .8, '140,140,156', .34 * k * (1 - p) * Math.min(1, p * 6)); }
       for(let i = 0; i < 16; i++){ const p = (t * .55 + i / 16) % 1, an = p * Math.PI * 6 + t * 4.4 + i, r = 5 + p * 14, x = fx + Math.cos(an) * r, y = fy - 12 - p * 80 + Math.sin(an) * r * .25; cpGlow(c, x, y, 3, '255,180,80', .5 * k * (1 - p)); cpDot(c, x, y, '255,230,160', k * (1 - p)); } }}),
   // Dark (Camp): walks back into the shadow of the pines and vanishes; the firelight and the fireflies dim, pairs of
-  // red eyes blink open one by one among the trees, then it pops back out in a puff of purple and the light returns
+  // red eyes blink open one by one among the trees, then it pops back out in a puff of purple and the light returns.
+  // While it's gone the others stop where they are, turn towards the trees and tremble, a sweat drop over each head
   cpLights: cpAct({id: 'cpLights', type: 'Dark', anims: ['Idle'], leave: 7.8, life: 8,
     spots(S, m){ const x = m.x * 1.5; return [[x, 123], [x - 30, 123], [x + 30, 123], [x - 60, 124], [x + 60, 124]]; },
     dim(T){ return tSm(cpEnv(T, 1.6, 2.8, 6.6, 7.4)); },
-    act(S, V, T, st){ st.m.alpha = 1 - .9 * qaCl((T - 1.3) / .6) * (1 - qaCl((T - 6.6) / .2)); if(qaOnce(st, 'pop', T > 6.65)) holdAct(st.m, animOf(st.m, ['Pose', 'Attack', 'Idle'])); },
+    act(S, V, T, st){ st.m.alpha = 1 - .9 * qaCl((T - 1.3) / .6) * (1 - qaCl((T - 6.6) / .2)); if(qaOnce(st, 'pop', T > 6.65)) holdAct(st.m, animOf(st.m, ['Pose', 'Attack', 'Idle']));
+      if(qaOnce(st, 'scare', T > 2)){ st.scared = SCENE.mons.filter(q => q !== st.m && q.ready && !q.z && !q.bout && !q.task && q.act && !['fly', 'sleep'].includes(q.act.kind));
+        st.scared.forEach(q => { q.hold = {shiver: true, at: SCENE.clock, until: SCENE.clock + 5200}; faceX(q, V.x / 1.5); }); }
+      if(qaOnce(st, 'calm', T > 6.9) && st.scared) st.scared.forEach(q => { if(q.hold && q.hold.shiver) q.hold = null; }); },
     mod(S, V, T, M){ const d = this.dim(T); M.fire *= 1 - .55 * d; M.lamp *= 1 - .65 * d; },
     over(S, c, t){ const V = S.qa.cpLights; if(!V) return; const T = t - V.T0, d = this.dim(T), W = cpW();
+      SCENE.mons.forEach(q => { if(!q.ready || !q.hold || !q.hold.shiver) return; const h = headOf(q), a = qaCl((SCENE.clock - q.hold.at) / 400), x = Math.round(h.x + 8), y = Math.round(h.y - 6 + ((t * 1.4 + q.x) % 1) * 3);
+        c.fillStyle = `rgba(140,195,255,${a.toFixed(2)})`; c.beginPath(); c.moveTo(x, y - 5); c.quadraticCurveTo(x + 3.5, y + .5, x, y + 2.5); c.quadraticCurveTo(x - 3.5, y + .5, x, y - 5); c.fill(); c.fillStyle = `rgba(240,250,255,${a.toFixed(2)})`; c.fillRect(x - 1, y - 1, 1, 2); });
       if(d > 0){ c.fillStyle = `rgba(2,3,10,${(.5 * d).toFixed(2)})`; c.fillRect(-OX, -OY, CW, CH); }
       for(let i = 0, n = Math.round(8 * W / 400); i < n; i++){ const ex = -OX + 12 + cvHash(i, 5) * (W - 24), ey = 94 + cvHash(i, 6) * 22; if(Math.abs(ex - V.x) < 18) continue;
         const o = cpEnv(T, 2.6 + (i % 8) * .32, 2.8 + (i % 8) * .32, 5.6 + (i % 8) * .12, 6 + (i % 8) * .12), hh = o * (Math.sin(t * 1.3 + i * 2) > .96 ? .15 : 1); if(hh <= .05) continue;
@@ -11357,7 +11508,7 @@ function addTypeActs(S, types, scene = []){
 }
 // [scene, its type activities, its scene activities]
 [['forest', ['fsCocoon', 'fsBridge', 'sapling', 'fsVines', 'kicks', 'seek', 'fsPeek', 'fsLeaf', 'fsWish', 'fsSwing', 'fsSpore', 'fsWisps', 'fsShower']],
- ['beach', ['doodle', 'sculpt', 'bcPart', 'bcWave', 'bcCastle', 'bcNuts', 'bcPool', 'bcDetect', 'bcSun', 'bcGlass', 'bcPrank']],
+ ['beach', ['doodle', 'sculpt', 'bcPart', 'bcWave', 'bcCastle', 'bcNuts', 'bcPool', 'bcDetect', 'bcSun', 'bcGlass', 'bcToxic', 'bcPrank']],
  ['sunset', ['hlGust', 'kite', 'fenceSpark', 'halo', 'burrow', 'holdSun', 'shadows', 'hlLantern', 'hlFlowers', 'hlDusk', 'hlCloudDragon', 'hlNight', 'hlGlint']],
  ['night', ['cpWood', 'swarm', 'cpBreath', 'cpStory', 'cpDouse', 'cpBloom', 'cpFrost', 'cpChop', 'cpStomp', 'cpSpiral', 'cpLights', 'cpLanterns', 'cpMeteor'], ['cpStar']],
  ['rain', ['pdJump', 'lightning', 'freeze', 'mud', 'umbrella', 'pdWarm', 'pdGust', 'pdFlies', 'pdVenom', 'pdDome', 'pdStones', 'pdRod', 'pdMirror', 'pdDark', 'pdPunch']], ['arena', ['boards', 'drum', 'braziers', 'arDragon', 'arRain', 'arWisps', 'lift', 'arCurrent', 'arBamboo', 'arTrophy', 'arIron', 'arSmoke', 'arSilk', 'arCranes', 'arThief']],
@@ -11513,6 +11664,9 @@ function drawPrints(c, t){
   }));
 }
 function updateMon(m, dt){
+  // held where it is by an activity until hold.until (SCENE.clock): frozen in ice (ice: its pose stops too) or
+  // trembling with fright (shiver: drawn shaking, still breathing)
+  if(m.hold){ if(SCENE.clock < m.hold.until){ if(!m.hold.ice) m.t += dt; return; } m.hold = null; }
   const a = m.act;
   m.t += dt;
   if(a.kind === 'fly'){   // a smooth arc up into the sky and down again
@@ -11548,12 +11702,15 @@ function updateMon(m, dt){
 // ----- drawing -----
 // Mystery Dungeon sprites aren't drawn to scale with each other (Tyranitar's is
 // shorter than Lycanroc's), so each one is scaled towards a height that follows
-// the Pokémon's real height (its square root: 31 px at 1.2 m, at most 60 px),
-// by 0.8x to 1.5x of its own size. Pixel Art fallbacks are drawn at half size;
+// the Pokémon's real height (31 px at 1.2 m, growing a little slower than the height:
+// 15 px at 0.4 m, 43 px at 2 m, at most 66 px), by 0.6x to 1.8x of its own size. A long,
+// wide sprite (Revavroom, Onix) is held to 1.35x that height across, so it isn't drawn
+// bulkier than a tall Pokémon of the same height. Pixel Art fallbacks are drawn at half size;
 // positions are in units, so x * U is in pixels.
 const PIXEL_ART_SCALE = .5;
-// how much a sprite drawn px tall is scaled for a Pokémon dm decimetres tall (1 if its height isn't known)
-function sizeK(px, dm){ if(!dm || !px) return 1; const want = Math.min(60, 31 * Math.sqrt(dm / 12)); return Math.round(Math.max(.8, Math.min(1.5, want / px)) * 20) / 20; }
+// how much a sprite drawn px tall and wpx wide is scaled for a Pokémon dm decimetres tall (1 if its height isn't known)
+function sizeK(px, dm, wpx = 0){ if(!dm || !px) return 1; const want = Math.min(66, 31 * (dm / 12) ** .65);
+  let k = Math.max(.6, Math.min(1.8, want / px)); if(wpx * k > want * 1.35) k = Math.max(.6, want * 1.35 / wpx); return Math.round(k * 20) / 20; }
 // Pixel Art fallbacks are shrunk once, up front, to PIXEL_ART_SCALE, and then
 // every edge pixel (drawn, next to an empty one) is darkened to PIXEL_OUTLINE,
 // so they get the same crisp dark outline as the Mystery Dungeon sprites
@@ -11578,7 +11735,7 @@ function outlinePixel(px){
 }
 function drawMon(c, m){
   if(m.under){ m.box = {x: -1e4, y: 0, w: 0, h: 0}; return; }   // tunnelling: only the bulge in the ground shows
-  const S = scenery(), X = m.x * U, Y = (m.y - m.z) * U - (m.ghost && S.hover ? 5 + Math.sin(SCENE.clock / 400 + m.x) * 2 : 0);   // Ghost types hover in the newer scenes
+  const S = scenery(), X = m.x * U + (m.hold && m.hold.shiver ? Math.sin(SCENE.clock / 26 + m.y) * .4 : 0), Y = (m.y - m.z) * U - (m.ghost && S.hover ? 5 + Math.sin(SCENE.clock / 400 + m.x) * 2 : 0);   // Ghost types hover in the newer scenes
   // in the sea (or lava) only the upper body shows; it sinks in gradually past the edge
   const sink = depthOf(m) * Math.max(0, 1 - m.z / 6);
   let img, sx, sy, sw, sh, dx, dy, dw, dh, flip = false, tall;
@@ -11735,7 +11892,7 @@ function showSceneTeam(){
   SCENE.prints = []; SCENE.fx = []; Object.values(SCENERY).forEach(s => s.reset && s.reset());
   team.forEach(m => {
     (m.ref.spritePmd ? loadPmd(m.ref.spritePmd) : Promise.reject())
-      .then(pmd => { m.pmd = pmd; m.k = sizeK(pmd.height, m.ref.height); m.half = pmd.base.w * m.k / 2; })
+      .then(pmd => { m.pmd = pmd; m.k = sizeK(pmd.height, m.ref.height, pmd.width); m.half = pmd.base.w * m.k / 2; })
       .catch(() => loadPixel(m.ref).then(pix => { m.px = outlinePixel(pix); m.half = m.px.w / 2; }))
       .then(() => {
         if(SCENE.mons !== team) return;   // another team was picked meanwhile

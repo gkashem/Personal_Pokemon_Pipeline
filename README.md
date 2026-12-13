@@ -680,7 +680,10 @@ it shows a random team in a random scene; changing one keeps the other.
     beeping faster as it closes in, then digs up a glinting gold coin. A Grass
     type sunbathes on the towel: the sun shines down on it, sparkles rise and
     little flowers pop up round the towel. A Fairy type twirls at the
-    waterline and the foam turns pastel while the sea glitters. A Dark type
+    waterline and the foam turns pastel while the sea glitters. A Poison type
+    pours poison into the sea at the waterline: a sickly green spreads out
+    across the water until the whole sea is toxic and bubbly, bubbles swelling
+    and popping with green fumes drifting up, then it washes clean. A Dark type
     buries itself with only its red eyes showing, then bursts out when a
     friend walks up; the friend runs off and the others hop.
   - **Hills:** a Normal type flies a kite; when a gust rolls across (a
@@ -735,12 +738,14 @@ it shows a random team in a random scene; changing one keeps the other.
     the fire, twisting the smoke into a tall spiral with sparks whirling round
     it while the fire leans and the pine sways. A Dark type vanishes into the
     shadow of the pines: the firelight and fireflies dim and red eyes blink
-    open among the trees, then it pops back out in a purple puff. A Fairy type
+    open among the trees, then it pops back out in a purple puff. While it's
+    gone the others stop where they are, turn towards the trees and tremble,
+    a sweat drop over each head (not anyone asleep or busy). A Fairy type
     catches fireflies in pastel bubbles that float up over the pines like
     lanterns and pop into twinkles. A Dragon type rears up and roars at the
     sky (a small shake) and a meteor shower answers: dozens of violet, blue and
     white meteors, a few bright fireballs among them, pour over the pines for
-    about six seconds and go down behind the far pines while the sky glows
+    about six seconds, fading out in the sky above the pines while the sky glows
     faintly violet; the others turn to watch and hop one after another, each
     with a sparkle.
   - **Cave:** every type but Flying, Grass and Dark has an
@@ -943,7 +948,8 @@ it shows a random team in a random scene; changing one keeps the other.
   each shade has its own still plan (`caveBlue`, `caveMint`) and the
   crystals, mushrooms and lights mix their colours. On wide screens the
   crystals, mushroom clumps, stalactites and roof cracks spread out and the
-  pool widens; the widest get one more crystal, crack and mushroom clump.
+  pool widens; the widest get one more crystal and crack (no extra mushroom
+  clump in the centre front).
 - **Pit** (called Peak before; its key is still `peak`): a Dragon type always climbs the bridge onto the island dais and roars.
   The ground shakes hard twice and the others hop twice, six shockwaves ring
   out, the sky darkens and violet lightning forks across it, violet-blue
@@ -1062,32 +1068,50 @@ it shows a random team in a random scene; changing one keeps the other.
   shockwave across the summit (a hard shake, the others hop).
 - **Swamp:** Water and Poison types swim in the channels and Ghost types
   hover over them. A Water type swims a stretch of the loop round the island: rings
-  spread behind it, the lily pads bob and the canoe rocks as it passes. A
-  Ghost type drifts out over the water and calls up marsh lights: the water
-  glows under them, the mist swirls in, the lanterns flicker green, the
-  others hop and up to three watch from the island. When it ends the lights
-  scatter and fade. A Poison type oozes a pool of purple sludge onto the
+  spread behind it, the lily pads bob and the canoe rocks as it passes. A Poison type oozes a pool of purple sludge onto the
   bank (no pot). It bubbles, big purple bubbles swell and pop on it, its
   fumes gather into a green haze that drifts off over the water, nearby
   reeds wilt, and it seeps away after 22 seconds, three at most. It never
   does this while it is swimming. Everyone
-  walks round it. The activities take turns (one at a time), and none of
-  them affects another Pokémon; one on the far or front bank crosses to the
-  island over a fallen log first.
-  - **Grass:** at the island's right edge it wakes the lily pads: new pads
-    unroll and three lotus flowers open, then close and the pads sink back.
+  walks round it. The activities take turns (one at a time), and only the
+  Ice deep freeze affects another Pokémon; one on the far or front bank
+  crosses to the island over a fallen log first.
+  - **Normal (swamp song):** sings out over the swamp: sound rings roll out,
+    notes float up, rings start up all over the water, the lanterns pulse with
+    the beat and fireflies rise out of the reeds and drift round.
+  - **Fire (bonfire):** piles sticks on the island and breathes them alight: a
+    bonfire roars up with sparks and smoke, the ground and mist glow orange,
+    then it dies down to glowing embers.
+  - **Grass (cattail rush):** a wave of reeds and cattails shoots up out of the
+    left water; the cattail heads burst into fluff that drifts off, then the
+    reeds sink back.
   - **Electric:** marsh gas chain. From the island's left edge it watches
     swamp gas bubble up: seven pale pockets of gas swell over the water in a
     curve round the back channel. It sparks the nearest one and the spark jumps
     from pocket to pocket; each pops in a burst of blue flame with a ring on the
     water while the lanterns flare. The last, biggest one goes off with a bang
     (a shake), small blue flames flicker on the water and smoke drifts off.
-  - **Psychic:** lifts the tied-up canoe out of the water; it drips as it
-    turns round on its rope, then settles back with spreading rings.
+  - **Psychic (star mirror):** the water goes still and becomes a mirror of a
+    starry sky, with a pink rune ring glowing over the front channel; then the
+    murk comes back.
+  - **Ghost (phantom canoe and haunted hut):** the lanterns gutter out; a
+    ghostly canoe with a hunched shadow and a green lantern glides along the
+    front channel (on the water all the way) and dissolves, while the hut
+    window flickers green with shadows crossing it, eyes peer from the doorway
+    and wisps seep from the roof. Then the lights come back.
+  - **Dark:** the water turns pitch black, spreading out from it until the
+    whole swamp is ink-black; shadowy tendrils curl up out of it and the
+    lanterns dim, then the black draws back.
+  - **Steel (magnet salvage):** magnetic waves ripple over the right water and
+    a rusty anchor, a chain and a kettle rise dripping out of the mud, hang
+    turning in the air, then drop back with splashes.
   - **Ice:** freezes a strip of the back channel into a bridge and walks
     over it, one way only: from the island to the far bank, or back if it's
     already on the far bank. Once across it's free to wander off while the
-    ice cracks into floes that melt.
+    ice cracks into floes that melt. Or a deep freeze: it breathes frost and
+    the whole swamp freezes over from it in a sheet of pale ice; anyone in the
+    water is stuck where it is, cased in ice, while snow drifts down, until
+    the ice cracks and thaws and frees them.
   - **Bug:** weaves a web bridge across the back channel (to the right of
     the Ice one) and crosses it one way, like the Ice type, and is free to
     wander off at once; behind it the web comes apart and its strands scatter
@@ -1096,8 +1120,10 @@ it shows a random team in a random scene; changing one keeps the other.
     splashes and hops across, one way only (island to far bank, or the
     other way if it's on the far bank), then wanders off; the stones sink
     later.
-  - **Fairy:** blows sparkles into the right-hand cypress; its moss glows
-    pink and glowing spores float up, then it fades.
+  - **Fairy (lily lights and fairy bubbles):** a ring of light runs out over
+    the water and the lily pads light up in pastel colours one after another,
+    while iridescent bubbles well up out of the water, bob up a little and pop
+    in sparkles; all of it only on the water.
   - **Fighting:** chops a dead branch off the big cypress in three strikes,
     carries it to the barrel by the hut and leans it there; it fades later.
   - **Flying:** flies low along the front channel; the mist parts, the water
@@ -1226,9 +1252,11 @@ it shows a random team in a random scene; changing one keeps the other.
 - Mystery Dungeon sprites aren't drawn to scale with each other, so each one
   is scaled by its Pokémon's real height (from PokeAPI's Pokémon list, which
   the pipeline passes on as `height` in decimetres): towards 31 px at 1.2 m,
-  growing with the square root of the height (at most 60 px), but never below
-  0.8x or above 1.5x of the sprite's own size (`sizeK`). So Tyranitar (2 m)
-  now stands about 41 px tall and Lycanroc (0.8 m) about 28 px. Anything placed
+  growing a little slower than the height (15 px at 0.4 m, 43 px at 2 m, at
+  most 66 px), between 0.6x and 1.8x of the sprite's own size (`sizeK`). A
+  long, wide sprite (Revavroom, Onix) is held to 1.35x that height across, so
+  it isn't drawn bulkier than a tall Pokémon of the same height. So Tyranitar
+  (2 m) stands about 43 px tall and Pikachu (0.4 m) about 16 px. Anything placed
   from its height (head, mouth, carried things, sinking in water) follows.
 - It only moves while the tab is showing, and stays still with "reduce
   motion" on.
