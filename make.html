@@ -3828,11 +3828,6 @@ function discP(c, col, cx, cy, r, ry = r){
   c.fillStyle = col;
   for(let y = -ry; y <= ry; y++){ const w = Math.round(r * Math.sqrt(Math.max(0, 1 - (y / ry) ** 2))); c.fillRect(Math.round(cx - w), Math.round(cy + y), 2 * w, 1); }
 }
-function triP(c, col, x, yBase, w, h){
-  c.fillStyle = col;
-  const n = Math.abs(h);
-  for(let i = 0; i < n; i++){ const ww = Math.round(w * (1 - i / n)); c.fillRect(Math.round(x - ww / 2), Math.round(yBase - i), ww, 1); }
-}
 // a soft light, added on top ('lighter'), in canvas pixels
 function light(c, x, y, r, rgb, a){
   const g = c.createRadialGradient(x, y, 0, x, y, r);
@@ -4074,10 +4069,6 @@ const AR_STICKS = ['#b89060', '#7a5a3a', '#b89060', '#906840'];
 const arStick = (x, y, i) => { const len = 30 - (i % 2) * 3; return {x: x - 9 + i * 5 + .8, y: y - 30 + (i % 2) * 3 + len / 2, len}; };
 function arRack(c, x, y, empty, al = null){ c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(x + 1, y + 1, 14, 3, 0, 0, 7); c.fill(); c.fillStyle = '#4a2e1a'; c.fillRect(x - 13, y - 22, 2, 22); c.fillRect(x + 11, y - 22, 2, 22); c.fillRect(x - 13, y - 20, 26, 2); c.fillRect(x - 13, y - 6, 26, 2);
   if(!empty) AR_STICKS.forEach((col, i) => { const a = al ? al(i) : 1; if(a <= 0) return; c.globalAlpha = a; c.fillStyle = col; c.fillRect(x - 9 + i * 5, y - 30 + (i % 2) * 3, 1.6, 30 - (i % 2) * 3); c.globalAlpha = 1; }); }
-function arPlant(c, x, y, t){ c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(x + 1, y + 1, 8, 2, 0, 0, 7); c.fill(); const g = c.createLinearGradient(x - 6, 0, x + 6, 0); g.addColorStop(0, '#4a5a6a'); g.addColorStop(1, '#222a34'); c.fillStyle = g;
-  c.beginPath(); c.moveTo(x - 6, y - 9); c.lineTo(x + 6, y - 9); c.lineTo(x + 4.5, y); c.lineTo(x - 4.5, y); c.closePath(); c.fill();
-  [[-4, 22, -.3], [0, 28, 0], [4, 20, .35], [-1, 16, -.6], [2, 24, .2]].forEach(([dx, h, l], i) => { const sw = Math.sin(t * .8 + i) * .8; c.strokeStyle = '#3e6a32'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x + dx, y - 9); c.quadraticCurveTo(x + dx + l * 6, y - 9 - h * .6, x + dx + l * 10 + sw, y - 9 - h); c.stroke();
-    c.fillStyle = '#5a8e40'; c.beginPath(); c.ellipse(x + dx + l * 10 + sw, y - 9 - h, 3, 1.2, l, 0, 7); c.fill(); }); }
 function pixZ(c, x, y, a){ c.globalAlpha = a; ['111', '001', '010', '100', '111'].forEach((row, j) => [...row].forEach((v, i) => v === '1' && R(c, x + i, y + j, 1, 1, '#ffffff'))); c.globalAlpha = 1; }
 
 // ----- camp kit (the Camp scene) -----
@@ -4526,7 +4517,6 @@ const goesOf = m => (m.goes && m.goes[SCENE.bg]) || 0;
 const tyGoes = (m, k) => (m.goes && m.goes[SCENE.bg + '|' + k]) || 0;
 const tookGo = (m, k) => { const g = m.goes || (m.goes = {}); g[SCENE.bg] = goesOf(m) + 1; if(k) g[SCENE.bg + '|' + k] = tyGoes(m, k) + 1; };
 const fairOne = list => { const lo = Math.min(...list.map(goesOf)); return pickOne(list.filter(m => goesOf(m) === lo)); };
-const fairPick = list => { const m = fairOne(list); tookGo(m); return m; };
 const taskFree = m => m.ready && m.act && ['idle', 'walk'].includes(m.act.kind) && !m.z && !m.task && !m.bout && !inWater(m);
 const wetFree = m => m.ready && m.act && ['idle', 'walk'].includes(m.act.kind) && !m.z && !m.task && !m.bout;   // free, in the water or out (activities with wet set)
 const parkedAt = m => m.act.kind === 'idle' && m.act.ms === Infinity;
@@ -6228,7 +6218,6 @@ function cvAtCrystal(S, m, t, d, dy, keep){ const C = S.crystals, X = m.x * 1.5;
     for(const sd of cx < X ? [1, -1] : [-1, 1]){ const x = cx + sd * d, y = cy + dy; if(!cvIn(x) || !S.ok(x / 1.5, y / 1.5, m) || (keep && !keep(i, x, y, sd))) continue;
       const st = qaStart(m, x, y, t); if(st){ st.i = i; st.sd = sd; return st; } } }
   return null; }
-const cvCry = (S, i, t, M) => (M && M.col[i]) || S.cryCol(i, t);
 const cvTip = (S, i) => [S.crystals[i][0] + 1.3, S.crystals[i][1] - 26];
 const cvShard = (c, x, y, h, col) => { if(h <= .3) return; [[-2.5, .75, -.25], [0, 1, .05], [2.5, .65, .3]].forEach(([dx, k, lean]) => { const hh = h * k, bx = x + dx, g = c.createLinearGradient(bx - 2, 0, bx + 2, 0);
   g.addColorStop(0, shadeHex(col, 1.3)); g.addColorStop(1, shadeHex(col, .6)); c.fillStyle = g; c.beginPath(); c.moveTo(bx - 2, y); c.lineTo(bx + lean * hh, y - hh); c.lineTo(bx + 2, y); c.closePath(); c.fill(); }); };
@@ -8812,8 +8801,6 @@ function skyRainPx(c, x, yC, yG, t, cl, rn, w = 22){ const H = ART.hash;
     softBlob(c, x, yC + 1, w * 1.1 * sc, w * .3 * sc, '40,44,66', .5 * cl); } }
 const ringPx = (c, x, y, r, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.stroke(); };
 const fillAll = (c, col) => { c.fillStyle = col; c.fillRect(-OX - 2, -OY - 2, CW + 4, CH + 4); };
-const tPath = (pts, u) => { const seg = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1])); let s = Math.max(0, Math.min(1, u)) * seg.reduce((a, b) => a + b, 0);
-  for(let i = 0; i < seg.length; i++){ if(s <= seg[i]){ const k = seg[i] ? s / seg[i] : 0; return [tLerp(pts[i][0], pts[i + 1][0], k), tLerp(pts[i][1], pts[i + 1][1], k)]; } s -= seg[i]; } return pts[pts.length - 1]; };
 const hillSun = () => [270 + SX, 75];
 // ----- the Beach's type activities: shared bits (canvas px). Their state is in the scene's tobj: part (the tide
 // out), rogue (the big wave), castle, pool and poolWash, nuts and shake (the palm), detect, sun, glass, prank -----
