@@ -978,10 +978,13 @@ it shows a random team in a random scene; changing one keeps the other.
   dragon pillar) into a great orb that crackles and pulses while every flame leans
   in towards it; then the orb bursts with a shockwave across the summit (the
   ground shakes, the others hop) and the flames are thrown outward and flare
-  up orange-red. A Flying type spins up a twister: a tornado rises out of the
-  pit round the dais and towers into the sky with grit whirling in it, every
-  flame is pulled in towards it and stretches tall, then it lifts off and
-  spins away out of view. A Poison type makes green sludge fill the pit, then
+  up orange-red. A Flying type calls a hurricane: wind ribbons spin up off the
+  pit floor into a funnel whose base fills the pit almost to the rim and
+  which widens as it climbs into the sky, with feathers and grit whirling in
+  it and dust blown round the rim; every flame is dragged in towards it and
+  stretches tall and pale blue; then the cyclone bursts outward with a gust
+  ring across the summit (a hard shake, the others hop), the flames are
+  thrown outward and feathers drift down over everyone. A Poison type makes green sludge fill the pit, then
   five green toxic geysers erupt from it one after another round the dais,
   raining drops over the summit, and every flame turns toxic green. A Ground
   type calls up earth power: glowing cracks run up the pit walls all the way
@@ -989,10 +992,12 @@ it shows a random team in a random scene; changing one keeps the other.
   jolts with each) and the flames flare ember red. A Ghost type raises a
   spirit vortex: a towering column of pale spirits spirals up out of the pit
   round the dais and spins away into the sky, and the flames stretch up after
-  them, burning ghost green. A Steel type calls a magnet storm: iron shards
-  whirl up out of the pit, crackling with blue-white sparks, every flame is
-  pulled hard towards the pit and turns steel silver, then the shards snap
-  into a spinning ring and drop back in. Steel's other activity rallies the
+  them, burning ghost green. A Steel type fires up a molten forge: glowing molten
+  steel wells up and fills the pit round the dais and the flames glow orange;
+  then a ring of steel blades thrusts up out of the pool in two clanging
+  waves (the ground shakes, the others hop), only in the gap between the dais
+  and the rim and leaning outward, with sparks fountaining and the flames
+  flaring silver; the steel cools to grey, the blades sink and the pool drains. Steel's other activity rallies the
   arms (never from the dais): the
   nearest spears and shields lift, fly to it and land upright in a ring
   with a clang. They stay there until another Steel type moves

@@ -5465,6 +5465,10 @@ const ART = (() => {
       ember: ['#a8200c', '#e8501a', '#ffa040', '#fff0c8', '#ffc890'], ghost: ['#167a50', '#2cc080', '#90ffc8', '#f0fff8', '#c0ffe0'], silver: ['#6a7090', '#a0a8c0', '#dfe4f0', '#ffffff', '#eef0f8'],
       orange: ['#c8321a', '#ff7a1e', '#ffc04a', '#fff4d0', '#ffe0a0'], green: ['#2a8a2a', '#5ad03a', '#b0ff80', '#f4ffe6', '#d0ffb0'], yellow: ['#c89a10', '#ffd030', '#fff080', '#ffffff', '#fff6b8'],
       dragon: ['#3a2ab0', '#6a5af0', '#a898ff', '#f4f0ff', '#c8c0ff'], psy: ['#b8286c', '#f0508a', '#ffa0c8', '#fff4f8', '#ffc8dc'], aurora: ['#108a6a', '#30e0a0', '#a0ffd8', '#f0fff8', '#c8ffe8']};
+    const feather = (c, x, y, rot, a, col = '#f4f6ff', s = 1) => { if(a <= .02) return; c.save(); c.translate(x, y); c.rotate(rot); c.globalAlpha = cl(a); c.fillStyle = col; c.fillRect(-3 * s, -1 * s, 6 * s, 2 * s); c.fillStyle = '#ffffff'; c.fillRect(-3 * s, 0, 7 * s, Math.max(.5, s * .6)); c.fillStyle = 'rgba(150,160,190,.8)'; c.fillRect(-3 * s, -.3, 1.5 * s, .8); c.restore(); };
+    // drag physics: shot up fast, slowed by the air, then drifting down (feathers, sparks with drag)
+    const drift = (p, e, V, Vx, fall) => [p.x0 + Vx * (1 - Math.exp(-e * 1.3)) / 1.3 + Math.sin(e * 3 + p.r * 9) * 6 * Math.min(1, e), p.y0 - V * (1 - Math.exp(-e * 1.6)) / 1.6 + fall * e];
+    const PALX = {sky: ['#4a7ab8', '#8cc0ee', '#dcf0ff', '#ffffff', '#c0e0ff'], steel: ['#5a6280', '#9aa4c0', '#e4e8f4', '#ffffff', '#f0f2fa'], hot: ['#a03a10', '#ff8a30', '#ffe0a0', '#ffffff', '#ffd090']};
     const D = {};
 
     // Normal, echo boom: it roars into the pit; five rings of sound burst up out of the whole pit one after another, widening as they
@@ -5520,37 +5524,35 @@ const ART = (() => {
         tint: T => tint(PAL.dragon, tri(T, .1, .3, 4, 1.2)), surge: T => 1.4 * E(T / .2) * (1 - E((T - .3) / 1.2)) + .7 * tri(T, .1, .3, 4, 1.2),
         glows(t, T){ return [[200, 130, 150, '150,120,255', .3 * tri(T, .1, .3, 2.6, 1.2)]]; }}; }
 
-    // Flying, twister: a tornado spins up out of the pit round the dais and towers into the sky, grit whirling in it; every flame on the
-    // summit is pulled in towards it and stretches tall; then it lifts off the pit and spins away up out of view
-    { const o = {w: 5, grow: .16, flat: .16}, DB = perK(() => swirl(170, 31, {T0: 1.6, T1: 6.2, v: 40, rmin: .45, rr: .15, life: 4.4, cols: ['200,190,220', '150,140,170', '255,255,255']}));
-      const base = T => lerp(176, -40, E((T - 6.8) / 1.6)), top = T => lerp(170, -30, E((T - 1.4) / 1.4));
-      D.twister = {len: 8.8, anims: anim(1.3, ['Charge', 'Shoot', 'Pose'], [[2.6, ['Idle']]]), hop: [2.8], jolts: [[1.6, 1.2, 400]], rumble: [2, 6.8, .5],
-        pit(c, t, T){ deepGlow(c, '220,220,255', .4 * tri(T, 1, .6, 7.2, 1)); },
-        rise(c, t, T){ const y0 = base(T), y1 = top(T); if(y1 >= y0) return;
-          const rr = yy => { const u = (176 - yy) / 206; return Math.max(32 * K ** .5, (36 + u * u * 96) * K ** .6) + Math.sin(yy * .05 + t * 3) * 4; };
-          c.beginPath(); for(let j = 0; j <= 40; j++){ const yy = lerp(y0, y1, j / 40); c.lineTo(200 - rr(yy), yy); } for(let j = 40; j >= 0; j--){ const yy = lerp(y0, y1, j / 40); c.lineTo(200 + rr(yy), yy); }
-          const gb = c.createLinearGradient(0, y0, 0, y1); gb.addColorStop(0, 'rgba(170,165,195,.6)'); gb.addColorStop(1, 'rgba(215,215,235,.4)'); c.fillStyle = gb; c.fill();
-          for(let j = 0; j < 110; j++){ const yy = lerp(y0, y1, (j + .5) / 110), r = rr(yy);
-            for(let k = 0; k < 4; k++){ const ph = t * 7 - yy * .06 + k * 1.57 + j * .2, x = 200 + Math.cos(ph) * r, a = (Math.sin(ph) > 0 ? .85 : .3) * Math.min(1, (y0 - yy) / 20);
-              c.fillStyle = rgba(k % 2 ? '120,115,145' : '255,255,255', a); c.fillRect(Math.round(x - 6), Math.round(yy), 12, 2); } }
-          drawSwirl(c, DB(), T, t, o, (c, x, y, p, a) => { if(y < y1 || y > y0) return; dot(c, x, y, rgba(p.col, a), p.r < .3 ? 4 : 2, 2); }); },
-        lean: (x, T) => toward(x, 1.4 * tri(T, 2, 1, 6.8, 1)), surge: T => .45 * tri(T, 2, 1, 6.8, 1)}; }
-
-    // Poison, toxic geysers: green sludge bubbles up and fills the pit, then five geysers of poison erupt from it one after another
-    // round the dais, raining toxic drops over the summit; every flame turns toxic green and flares as they burst
-    { const J = [.82, 1.18, 1.5, 1.82, .18].map((g, i) => ({g: g * PI, at: 2.8 + i * .45})), lev = T => .62 * E((T - .8) / 1.8) * (1 - E((T - 7.2) / 1.6));
-      const base = j => ringPt(j.g, .72, .62);
-      const DR = perK(() => { const L = parts(280, 51, {T0: 2.9, T1: 6.2, from: (i, s) => base(J[i % 5]), spread: 0, vxr: 70, v0: 120, vr: 120, life: 2.2, cols: ['110,200,60', '170,240,110', '70,150,40'], big: .4}); L.forEach((p, i) => { p.at = Math.max(p.at, J[i % 5].at); }); return L; });
-      D.toxic = {len: 9.4, anims: anim(2.6, ['Shoot', 'Attack', 'Pose']), hop: [3.3], jolts: J.map(j => [j.at, 1.4, 300]),
-        pit(c, t, T){ const R = fill(c, lev(T), '58,128,34', '110,200,60', .95); if(!R) return; lite(c, 200, R.y - R.ry * .4, R.rx * .9, '120,230,60', .3);
-          for(let i = 0, n = Math.round(16 * K); i < n; i++){ const p = (t * .8 + H(i, 52)) % 1, x = 200 + (H(i, 53) - .5) * R.rx * 1.5, y = R.y + (H(53, i) - .5) * R.ry; c.strokeStyle = rgba('180,250,120', .8 * (1 - p)); c.lineWidth = 1; c.beginPath(); c.ellipse(x, y, 1 + p * 4, .5 + p * 1.6, 0, 0, TAU); c.stroke(); } },
-        rise(c, t, T){ J.forEach(j => { const h = 120 * pulse(T, j.at, .2, 1.6); if(h < 2) return; const [x, y] = base(j), w = 8 * K ** .3, g = c.createLinearGradient(x - w, 0, x + w, 0);
-            g.addColorStop(0, 'rgba(70,150,40,0)'); g.addColorStop(.5, rgba('190,255,130', .9)); g.addColorStop(1, 'rgba(70,150,40,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(x - w, y); c.lineTo(x - w * .5, y - h); c.lineTo(x + w * .5, y - h); c.lineTo(x + w, y); c.fill(); blob(c, x, y - h, 12, 7, '130,220,70', .7); });
-          drawParts(c, DR(), T, 110, false, (c, x, y, p, a) => dot(c, x, y, rgba(p.col, a), p.sz, p.sz + 1)); },
-        rim(c, t, T){ const k = tri(T, 2, 1, 7, 1.6); if(k > 0) for(let i = 0, n = Math.round(9 * K); i < n; i++){ const p = (t * (.12 + H(i, 70) * .06) + H(70, i)) % 1, [x0, y0] = ringPt(H(i, 71) * TAU, .9, .62); blob(c, x0 + Math.sin(t * .7 + i) * 5, y0 - p * 44, 12 + p * 12, 4 + p * 3, '120,200,70', .2 * k * Math.sin(p * PI)); } },
-        over(c, t, T){ drawParts(c, DR(), T, 110, true, (c, x, y, p, a) => dot(c, x, y, rgba(p.col, a), p.sz, p.sz + 1)); },
-        tint: T => tint(PAL.toxic, tri(T, 2.9, .5, 7.6, 1.4)), surge: T => Math.max(pulses(T, J.map(j => j.at), .6), .25 * tri(T, 3, .5, 7.2, 1.2)),
-        glows(t, T){ return [[200, 130, 140, '110,220,60', .35 * tri(T, 1, 1, 7.4, 1.4)]]; }}; }
+    // Flying, hurricane: the air at the bottom of the pit starts to turn; a cyclone of wind ribbons spins up out of the floor all round the dais, a funnel
+    // widening as it climbs into the sky, feathers and grit whirling up in it and dust blown round the rim; every flame is dragged in
+    // towards it and stretches tall and pale; then the cyclone bursts outward: a gust ring across the summit, the flames are thrown
+    // outward, and feathers scatter over everyone and drift down
+    { const BT = 6.4, FY = 166, TOP = -40;
+      const rr = (y, T) => { const u = cl((FY - y) / (FY - TOP)); return (84 + 96 * u ** 1.2) * K * (1 + .9 * E((T - BT) / .5)) + Math.sin(y * .06 + T * 4) * 3; };   // the bottom nearly fills the pit to the rim
+      const SW = perK(() => swirl(Math.round(170 * K ** .5), 51, {T0: 1, T1: BT - .6, v: 46, rmin: .72, rr: .3, life: 4.2, cols: ['246,248,255', '220,228,245', '200,190,170']}));
+      const FE = perK(() => Array.from({length: Math.round(110 * K ** .5)}, (_, i) => { const a = H(i, 61) * TAU, r = (.7 + .7 * H(61, i)) * 96 * K; return {x0: 200 + Math.cos(a) * r * .9, y0: 80 + Math.sin(a) * 40 - H(i, 62) * 60, vx: Math.cos(a) * (90 + H(i, 63) * 120) * K ** .5, V: 40 + H(i, 64) * 120, r: H(i, 65), col: ['#f8faff', '#e0e6f4', '#d0e4ff'][i % 3]}; }));
+      D.hurricane = {len: 9.6, anims: anim(.9, ['Charge', 'Shoot', 'Pose'], [[BT - .3, ['Shoot', 'Attack', 'Pose']], [BT + 1, ['Idle']]]), hop: [BT + .1, BT + .9], jolts: [[1, 1, 300], [BT, 3.5, 800]], rumble: [1.6, BT, .7],
+        pit(c, t, T){ const k = tri(T, .3, .8, BT, .6); deepGlow(c, '200,220,255', .55 * k); cup(c, '170,190,230', .12 * k);
+          for(let i = 0; i < 26; i++){ const a = H(i, 50) * TAU + t * (3 + H(50, i) * 2), r = (.35 + .5 * H(i, 52)) * 82 * K, x = 200 + Math.cos(a) * r, y = 163 + Math.sin(a) * r * .18; dot(c, x, y, rgba('230,236,255', .6 * k), 3, 1); } },
+        rise(c, t, T){ const g = tri(T, .8, 1.6, BT, .5); if(g <= 0) return; const Y1 = lerp(FY, TOP, E((T - .8) / 1.8));
+          // the funnel body: a soft, pale wall of moving air
+          c.save(); const gr = c.createLinearGradient(200 - rr(TOP, T), 0, 200 + rr(TOP, T), 0); gr.addColorStop(0, rgba('190,205,235', 0)); gr.addColorStop(.18, rgba('205,218,245', .34 * g)); gr.addColorStop(.5, rgba('225,232,250', .12 * g)); gr.addColorStop(.82, rgba('205,218,245', .34 * g)); gr.addColorStop(1, rgba('190,205,235', 0));
+          c.fillStyle = gr; c.beginPath(); for(let y = FY; y >= Y1; y -= 6) c.lineTo(200 - rr(y, T), y); for(let y = Y1; y <= FY; y += 6) c.lineTo(200 + rr(y, T), y); c.closePath(); c.fill(); c.restore();
+          // the ribbons of wind wheeling round and up
+          for(let i = 0, n = Math.round(130 * K ** .4); i < n; i++){ const p = (H(i, 53) + t * (.22 + .12 * H(53, i))) % 1, y = lerp(FY, TOP, p); if(y < Y1) continue; const R = rr(y, T), a0 = H(i, 54) * TAU + t * (6.5 - 3 * p), L = .7 + H(i, 55) * 1.1;
+            for(let s = 0; s < 2; s++){ const front = s === 1; c.strokeStyle = rgba(i % 4 ? '240,244,255' : '190,200,230', g * (front ? .7 : .3) * Math.min(1, p * 8) * Math.min(1, (1 - p) * 5)); c.lineWidth = (1 + p * 2.2) * (front ? 1 : .7); c.beginPath(); let on = false;
+              for(let q = 0; q <= 10; q++){ const a = a0 + L * q / 10, f = Math.sin(a) > 0; if(f !== front){ on = false; continue; } const x = 200 + Math.cos(a) * R, yy = y + Math.sin(a) * R * .2; on ? c.lineTo(x, yy) : c.moveTo(x, yy); on = true; } c.stroke(); } }
+          drawSwirl(c, SW(), T, t, {w: 4.6, grow: .3, flat: .2}, (c, x, y, p, a, e, ang, i) => i % 3 ? feather(c, x, y, t * 6 + i, a * g) : dot(c, x, y, rgba(p.col, a * g), 2, 2));
+          // the burst: the air thrown outward
+          const e = T - BT; if(e > 0 && e < .7){ c.strokeStyle = rgba('255,255,255', .8 * (1 - e / .7)); c.lineWidth = 3; c.beginPath(); c.ellipse(200, 120, 150 * K + e * 420, 30 + e * 120, 0, 0, TAU); c.stroke(); } },
+        rim(c, t, T){ const k = tri(T, 1.2, 1, BT, .3); for(let i = 0, n = Math.round(60 * K ** .5); i < n; i++){ const a = H(i, 56) * TAU + t * (1.6 + H(56, i)), [x, y] = rimPt(a, 1.05 + H(i, 57) * .2); blob(c, x, y, 7, 2.4, '200,195,215', .28 * k); }
+          wave(c, T - BT, 1.3, '235,242,255', .95, 3, 2); wave(c, T - BT - .2, 1.3, '200,215,245', .7, 2, 1.8); },
+        over(c, t, T){ const e = T - BT; if(e < 0) return; FE().forEach((p, i) => { const ee = e - p.r * .25; if(ee < 0 || ee > 3.6) return; const [x, y] = drift(p, ee, p.V, p.vx, 26); feather(c, x, y, t * (2 + p.r * 3) + i, Math.min(1, (3.6 - ee) * 1.2), p.col); });
+          if(e < .4) lite(c, 200, 110, 200, '230,240,255', .22 * (1 - e / .4)); },
+        lean: (x, T) => toward(x, 1.3 * tri(T, 1, 1.2, BT, .08)) - toward(x, 2.2 * pulse(T, BT, .05, 1.6)),
+        tint: T => tint(PALX.sky, tri(T, 1, 1, 8.6, 1)), surge: T => .5 * tri(T, 1.4, 1.5, BT, .2) + flare(T, BT, 8.4, .3),
+        glows(t, T){ return [[200, 110, 170 * K ** .5, '210,228,255', .32 * tri(T, 1, 1.5, BT, .6)], [200, 120, 220, '240,246,255', .25 * pulse(T, BT, .05, .8)]]; }}; }
 
     // Ground, earth power: glowing cracks run up the pit walls all the way round, then eight bursts of molten earth blast up out of the pit
     // one after another round the dais; the ground jolts with each and every flame flares up ember red
@@ -5576,18 +5578,34 @@ const ART = (() => {
         tint: T => tint(PAL.ghost, tri(T, 2, 1, 7.4, 1.2)), surge: T => .55 * tri(T, 2, 1, 7, 1.2),
         glows(t, T){ return [[200, 90, 170, '140,255,200', .3 * tri(T, 1.6, .8, 6.6, 1)]]; }}; }
 
-    // Steel, magnet storm: a storm of iron shards whirls up out of the pit round the dais, crackling with blue-white sparks, and every flame
-    // is pulled hard towards the pit and turns steel silver; then the shards snap together into a spinning ring and drop back in
-    { const o = {w: 3, grow: .03, flat: .22}, SN = 6.2, DROP = 7.4, SW = perK(() => swirl(480, 161, {T0: 1.4, T1: 5.4, v: 30, rmin: .45, rr: .3, life: 6, cols: ['170,175,200', '120,124,150', '220,224,240']}));
-      const shardAt = (p, i, n, T) => { const e = T - p.at; if(e < 0) return null; let [x, y] = swAt(p, Math.min(e, SN - p.at), o); if(T > SN){ const k = E((T - SN) / .6), a = i / n * TAU + T * 6; x = lerp(x, 200 + Math.cos(a) * 60 * K, k); y = lerp(y, 70 + Math.sin(a) * 12, k); }
-        if(T > DROP){ const k = E((T - DROP) / .5) ** 2; y = lerp(y, 176, k); } return [x, Math.max(y, 0)]; };
-      D.magnet = {len: 9.2, anims: anim(1.2, ['Charge', 'Shoot', 'Pose'], [[SN - .2, ['Attack', 'Idle']]]), hop: [DROP + .5], jolts: [[DROP + .5, 2, 500]], rumble: [1.6, SN, .5],
-        pit(c, t, T){ deepGlow(c, '180,210,255', .5 * tri(T, 1, .8, 8, 1)); },
-        rise(c, t, T){ const L = SW(); L.forEach((p, i) => { const q = shardAt(p, i, L.length, T); if(!q || (q[1] > 136 && !inPit(q[0], q[1])) || T > DROP + .6) return; c.save(); c.translate(q[0], q[1]); c.rotate(t * 5 + i); c.fillStyle = rgba(p.col, .95); c.fillRect(-4, -1, 8, 2); c.fillStyle = 'rgba(60,60,80,.9)'; c.fillRect(-4, .6, 8, 1); c.restore(); });
-          lite(c, 200, 110, 80 * K ** .5, '170,210,255', .25 * tri(T, 1.6, .6, DROP, .4));
-          if(T > 1.8 && T < DROP) for(let j = 0; j < 3; j++){ const a = L[(Math.floor(t * 9) * 7 + j * 31) % L.length], b = L[(Math.floor(t * 9) * 13 + j * 17) % L.length], qa = shardAt(a, 0, L.length, T), qb = shardAt(b, 0, L.length, T); if(qa && qb && Math.hypot(qa[0] - qb[0], qa[1] - qb[1]) < 60) bolt(c, qa[0], qa[1], qb[0], qb[1], Math.floor(t * 20) + j, '170,210,255', .8, 1, 5, 3); } },
-        lean: (x, T) => toward(x, 1.6 * tri(T, 2, 1, DROP, .4)), tint: T => tint(PAL.silver, tri(T, 2, 1, 8.4, 1.2)), surge: T => Math.max(.3 * tri(T, 2, 1, DROP, .4), pulses(T, [DROP + .5], .7)),
-        glows(t, T){ return [[200, 100, 150, '180,210,255', .25 * tri(T, 1.6, .6, DROP, .4)]]; }}; }
+    // Steel, molten forge: white-hot molten steel wells up from the bottom of the pit and fills it round the dais, glowing and bubbling; then a ring of great
+    // steel blades thrusts up out of the molten pool one after another with a clang (the ground shakes, the others hop), sparks fountaining
+    // from each; the flames flare silver-white; the steel cools to dark grey, the blades sink back and the pool drains away
+    { const BT = 3.2, COOL = 6.8, SINK = 7.6;
+      const BL = perK(() => { const n = Math.round(16 + 6 * (K - 1)), L = []; for(let i = 0; i < n; i++){ const g = i / n * TAU + .2, [x, y] = ringPt(g, .8, .55); if(Math.abs(x - 200) < 36) continue; L.push({g, x, y, h: 44 + H(i, 91) * 30, w: 5 + H(i, 92) * 2, at: BT + (i % 2 ? .55 : 0) + H(i, 93) * .3, lean: (H(i, 94) - .5) * .12 + Math.sign(x - 200) * .12 + (x - 200) / (96 * K) * .14}); } return L.sort((a, b) => a.y - b.y); });
+      const SP = perK(() => parts(Math.round(220 * K ** .5), 95, {T0: BT, T1: BT + 1, v0: 120, vr: 160, vxr: 90, spread: .4, life: 1.6, cols: ['255,230,150', '255,170,70', '255,255,230'], big: .25}));
+      const hotCol = T => { const k = E((T - COOL) / 1.2); return [lerp(238, 84, k), lerp(96, 86, k), lerp(24, 100, k)].map(Math.round).join(','); };
+      const lvl = T => .55 * E((T - .4) / 2.4) * (1 - E((T - SINK - .6) / 1.6));
+      D.forge = {len: 10.6, anims: anim(.6, ['Charge', 'Pose'], [[BT - .2, ['Attack', 'Shoot', 'Pose']], [BT + 1.2, ['Pose', 'Idle']]]), hop: [BT + .05, BT + .6], jolts: [[BT, 3, 500], [BT + .55, 3, 500]], rumble: [.5, BT, .5],
+        pit(c, t, T){ const L = lvl(T); if(L <= .002) return; const hot = 1 - E((T - COOL) / 1.2), col = hotCol(T);
+          const R = fill(c, L, col, hot > .3 ? '255,170,60' : '130,132,148', .97); if(!R) return; lite(c, 200, R.y, R.rx * .9, '255,120,30', .45 * hot);
+          for(let i = 0; i < 9; i++){ const y = R.y + (i - 4) * R.ry * .2, w = R.rx * Math.sqrt(Math.max(0, 1 - ((i - 4) / 4.6) ** 2)) * .9; c.strokeStyle = rgba(i % 2 ? '255,220,140' : '255,240,200', .35 * hot); c.lineWidth = .8; c.beginPath(); for(let x = -w; x <= w; x += 4) c.lineTo(200 + x, y + Math.sin(x * .08 + t * 2 + i) * 1.2); c.stroke(); }
+          for(let i = 0; i < 40; i++){ const a = H(i, 96) * TAU, r = Math.sqrt(H(96, i)) * .95, x = 200 + Math.cos(a) * R.rx * r, y = R.y + Math.sin(a) * R.ry * r, p = (t * (.6 + H(i, 97)) + H(97, i)) % 1;
+            if(hot > .2){ c.strokeStyle = rgba('255,255,240', .6 * hot * (1 - p)); c.lineWidth = .8; c.beginPath(); c.ellipse(x, y, 1 + p * 4, (1 + p * 4) * .3, 0, 0, TAU); c.stroke(); } dot(c, x - 6, y, rgba('255,255,255', .35 * hot), 12, 1); } },
+        rise(c, t, T){ const L = lvl(T), hot = 1 - E((T - COOL) / 1.2);
+          BL().forEach(b => { const up = E((T - b.at) / .22) * (1 - E((T - SINK - (b.y - 150) * .01) / .8)); if(up <= .01) return; const h = b.h * up, by = lv(L).y + (b.y - lv(.55).y) + 2, x = b.x, tipx = x + b.lean * h, w = b.w;
+            const g = c.createLinearGradient(x - w, 0, x + w, 0); g.addColorStop(0, '#f4f6fc'); g.addColorStop(.48, '#b8c0d4'); g.addColorStop(.52, '#7a8298'); g.addColorStop(1, '#4a5068'); c.fillStyle = g;
+            c.beginPath(); c.moveTo(x - w, by); c.lineTo(tipx - w * .5, by - h + 6); c.lineTo(tipx, by - h); c.lineTo(tipx + w * .5, by - h + 6); c.lineTo(x + w, by); c.closePath(); c.fill();
+            c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = .7; c.beginPath(); c.moveTo(x, by); c.lineTo(tipx, by - h + 1); c.stroke();
+            const hg = c.createLinearGradient(0, by, 0, by - h * .5); hg.addColorStop(0, rgba('255,150,60', .85 * hot)); hg.addColorStop(1, rgba('255,120,40', 0)); c.fillStyle = hg; c.beginPath(); c.moveTo(x - w, by); c.lineTo(lerp(x, tipx, .5) - w * .75, by - h * .5); c.lineTo(lerp(x, tipx, .5) + w * .75, by - h * .5); c.lineTo(x + w, by); c.closePath(); c.fill();
+            const gl = (T - b.at - .25) % 2.2; if(gl > 0 && gl < .5){ const yy = by - h * gl / .5; dot(c, lerp(x, tipx, gl / .5) - w * .4, yy, 'rgba(255,255,255,.95)', 2, 3); }
+            if(T - b.at < .35 && T > b.at) lite(c, x, by - 4, 26, '255,220,150', .8 * (1 - (T - b.at) / .35)); });
+          drawParts(c, SP(), T, 200, false); },
+        over(c, t, T){ drawParts(c, SP(), T, 200, true); },
+        rim(c, t, T){ wave(c, T - BT, 1, '255,220,170', .8, 2.5, 1.6); wave(c, T - BT - .55, 1, '230,235,250', .7, 2, 1.6); },
+        tint: T => tint(T < BT ? PALX.hot : PALX.steel, T < BT ? tri(T, .6, 1, BT, .3) : tri(T, BT, .2, 8.6, 1)), surge: T => .3 * tri(T, .6, 1, BT, .2) + flare(T, BT, 7, .4) + .5 * pulse(T, BT + .55, .1, .8),
+        lean: (x, T) => -toward(x, .9 * pulses(T, [BT, BT + .55], 1, .7)),
+        glows(t, T){ const hot = 1 - E((T - COOL) / 1.2), L = lvl(T); return [[200, 140, 150, '255,160,70', .5 * hot * cl(L * 3)], [200, 110, 200, '255,240,210', .5 * pulse(T, BT, .05, .6)]]; }}; }
 
     // Grass, spore geyser (while its vines are out: pkVines starts it): a burst of glowing green spores fountains up out of the pit and
     // showers over the summit, and small glowing sprouts spring up where they land; every flame flares up and burns leaf green
@@ -6444,8 +6462,8 @@ const ACT = {
       return false; }},
   // Electric (Peak): calls the storm; the sky darkens, lightning strikes each spire beacon and then the dragon pillar's orb,
   // and the last flash lights the pit far deeper than you can normally see. The ground shakes and everyone jumps
-  pkEcho: pkNxAct('pkEcho', 'Normal', 'echo'), pkFocus: pkNxAct('pkFocus', 'Fighting', 'focus'), pkTwister: pkNxAct('pkTwister', 'Flying', 'twister'), pkToxic: pkNxAct('pkToxic', 'Poison', 'toxic'),
-  pkEarth: pkNxAct('pkEarth', 'Ground', 'earth'), pkVortex: pkNxAct('pkVortex', 'Ghost', 'vortex'), pkMagnet: pkNxAct('pkMagnet', 'Steel', 'magnet'),
+  pkEcho: pkNxAct('pkEcho', 'Normal', 'echo'), pkFocus: pkNxAct('pkFocus', 'Fighting', 'focus'), pkHurricane: pkNxAct('pkHurricane', 'Flying', 'hurricane'), pkToxic: pkNxAct('pkToxic', 'Poison', 'toxic'),
+  pkEarth: pkNxAct('pkEarth', 'Ground', 'earth'), pkVortex: pkNxAct('pkVortex', 'Ghost', 'vortex'), pkForge: pkNxAct('pkForge', 'Steel', 'forge'),
   pkThunder: pkNxAct('pkThunder', 'Electric', 'thunder'), pkAurora: pkNxAct('pkAurora', 'Ice', 'aurora'),
   pkStorm: {id: 'pkStorm', type: 'Electric',
     start(S, m, t){ const st = {m}; m.task = st; this.begin(S, st, t); return st; },
@@ -8506,7 +8524,7 @@ const SCENERY = {
     crag: [200, 138], via: [200, 108], get ways(){ return [[sp(60), 112], [sp(340), 112]]; }, get blocks(){ return ART.pkBlocks(); }, walk(x, y){ return ART.islandWalk([200, 136, 96 * K, 20], [200, 138, 22, 6], [194, 106, 206, 136])(x, y); },
     // most happen on the dais in the middle of the pit, 3 times in 4 (pkMid; the Bug's fireflies always if it can get there);
     // the Fire type's braziers and the Bug type's web crossing stay where they are
-    activities: [ACT.roar, ...[ACT.pkEdge, ACT.pkDepths, ACT.pkVoid, ACT.pkVines, ACT.pkFairy, ACT.pkRain, ACT.pkEcho, ACT.pkFocus, ACT.pkTwister, ACT.pkToxic, ACT.pkEarth, ACT.pkVortex, ACT.pkMagnet, ACT.pkThunder, ACT.pkAurora].map(A => pkMid(A)), pkMid(ACT.pkGlow, 1, true), ACT.pkStorm, ACT.pkRally, ACT.pkKindle, ACT.pkWeb, ACT.pkStones], roar: -99, pk: {},
+    activities: [ACT.roar, ...[ACT.pkEdge, ACT.pkDepths, ACT.pkVoid, ACT.pkVines, ACT.pkFairy, ACT.pkRain, ACT.pkEcho, ACT.pkFocus, ACT.pkHurricane, ACT.pkToxic, ACT.pkEarth, ACT.pkVortex, ACT.pkForge, ACT.pkThunder, ACT.pkAurora].map(A => pkMid(A)), pkMid(ACT.pkGlow, 1, true), ACT.pkStorm, ACT.pkRally, ACT.pkKindle, ACT.pkWeb, ACT.pkStones], roar: -99, pk: {},
     okPx(x, y){ return (x < sp(0) || x > sp(20)) && this.walk(x, y) && !this.blocks.some(([bx, by, rx, ry]) => inE(x, y, bx, by, rx, ry)); },
     // the dais and the causeway out to it are only for activities: nobody wanders there, and anyone left standing there walks off
     offDais(X, Y){ return !inE(X, Y, 200, 138, 28, 10) && !(Math.abs(X - 200) < 9 && Y > 110 && Y < 136); },
