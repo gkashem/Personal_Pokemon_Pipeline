@@ -7585,6 +7585,12 @@ function swAct(o){ return {gap: [12, 18], len: 10, anims: ['Charge', 'Pose', 'Id
   stop(S, st){ const m = st.m, path = st.rev ? this.rpath : this.path; if(path && st.stage !== 'go'){ const L = path[path.length - 1]; m.x = sp(L[1]) / 1.5; m.y = L[2] / 1.5; } m.z = 0; if(S.sa && S.sa.st === st) S.sa = null; }}; }
 // is the running Swamp activity crossing from the far bank?
 const swRev = S => !!((S.cur || S.sa || {}).rev);
+// drawing helpers for the Electric gas chain: a colour, a soft glowing blob, a jagged line and a bolt along it
+const swRgba = (rgb, a) => `rgba(${rgb},${swCl(a).toFixed(3)})`;
+const swSoft = (c, x, y, rx, ry, rgb, a) => { if(a <= .003 || rx <= 0) return; c.save(); c.translate(x, y); c.scale(1, ry / rx); const g = c.createRadialGradient(0, 0, 0, 0, 0, rx);
+  g.addColorStop(0, swRgba(rgb, a)); g.addColorStop(.6, swRgba(rgb, a * .5)); g.addColorStop(1, swRgba(rgb, 0)); c.fillStyle = g; c.fillRect(-rx, -rx, 2 * rx, 2 * rx); c.restore(); };
+const swJag = (x0, y0, x1, y1, n, amp, seed) => { const P = [[x0, y0]]; for(let i = 1; i < n; i++){ const u = i / n; P.push([tLerp(x0, x1, u) + (ART.hash(seed, i) - .5) * amp, tLerp(y0, y1, u) + (ART.hash(i, seed) - .5) * amp * .5]); } P.push([x1, y1]); return P; };
+const swZap = (c, P, a) => { if(a <= 0) return; [[3, '170,200,255', .35], [1, '255,255,235', 1]].forEach(([lw, col, k]) => { c.strokeStyle = swRgba(col, a * k); c.lineWidth = lw; c.beginPath(); P.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); }); };
 Object.assign(ACT, {
   // Grass: wades to the island's right edge and wakes the lily pads: new pads unroll on the water and three lotus flowers
   // open on them, then close slowly and the new pads sink back
@@ -7602,23 +7608,40 @@ Object.assign(ACT, {
           for(let k = 0; k < 6; k++){ const a = (k - 2.5) * .45 * op, len = 3.5 + op * 1.5; c.fillStyle = k % 2 ? '#f0a0c8' : '#ffc8e0'; c.save(); c.translate(lx, ly - 1); c.rotate(a); ART.disc(c, 0, -len * .6, 1.4, len * .6); c.restore(); }
           c.fillStyle = '#ffe080'; ART.disc(c, lx, ly - 2, 1.2 * op, .9 * op); }])]; },
     glows(S, T){ return this.LOT.map(([x0, ly, at]) => [sp(x0), ly - 2, 14, '255,170,215', .35 * this.lot(T, at)]); }}),
-  // Electric: zaps the water from the island's front edge; a crackle runs along the front channel, the lanterns flare,
-  // the power cuts out for a moment and they flicker back on
-  swShock: swAct({id: 'swShock', type: 'Electric', go: [205, 150], at: 1.2, face: 196, len: 7, anims: ['Charge', 'Shoot', 'Attack'],
-    lamp(T){ const flare = swEnv(T, 2.6, 2.9, 3.4, 3.8); if(T > 3.8 && T < 5) return 0; return (1 + 1.4 * flare) * (T >= 5 && T < 6 ? (Math.sin(T * 50) > 0 ? 1 : .15) : 1); },
-    over(S, c, T, t, m){ const ch = swEnv(T, 1.4, 2.2, 2.4, 2.5), run = swSeg(T, 2.4, 3.4), fade = 1 - swSeg(T, 3.4, 4.2), h = headOf(m);
-      if(ch > 0) for(let i = 0; i < 5; i++){ const a = t * 20 + i * 1.3; c.fillStyle = `rgba(255,250,170,${ch.toFixed(2)})`; c.fillRect(Math.round(h.x + Math.cos(a) * 10), Math.round(h.y + 4 + Math.sin(a) * 8), 1, 2); }
-      if(T > 3.8 && T < 5){ c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(-OX, -OY, CW, CH); }
-      // zap lines fan out from it across the water both ways round the island, each along its own ring of the water
-      // (some reach round to the back channel)
-      if(run <= 0 || fade <= 0) return; const seed = Math.floor(t * 18), L = ART.swL(), [px0, py0, prx, pry] = L.pool, [ix, iy, irx, iry] = L.isles[0];
-      this.ZAPS.forEach(([sd, f, span, d], z) => { const u = swCl((run - d) / (1 - d)); if(u <= 0) return; const rx = tLerp(irx, prx, f), ry = tLerp(iry, pry, f), pts = [[sp(203), 146], [sp(202), 154]], n = 16;
-        for(let k = 0; k <= n; k++){ if(k / n > u) break; const a = Math.PI / 2 + sd * span * k / n; pts.push([tLerp(ix, px0, f) + Math.cos(a) * rx + (hash2(seed + z, k) - .5) * 5, tLerp(iy, py0, f) + Math.sin(a) * ry + (hash2(k, seed + z) - .5) * 5]); }
-        [[3, '200,230,255', .35], [1, '255,255,230', 1]].forEach(([w, col, a]) => { c.strokeStyle = `rgba(${col},${(a * fade).toFixed(2)})`; c.lineWidth = w; c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); });
-        pts.forEach(([x, y], i) => { if(i > 1 && i % 3 === 0) ART.glow(c, x, y, 14, '220,235,255', .22 * fade); });
-        if(u < 1){ const [x, y] = pts[pts.length - 1]; ART.glow(c, x, y, 18, '255,255,220', .55); } }); },
-    // [which way round (1 to the right, -1 to the left), how far out on the water (0 at the island, 1 at the far edge), how far round it runs, when it sets off]
-    ZAPS: [[-1, .3, 1.5, 0], [1, .35, 1.4, .05], [-1, .6, 1.9, .1], [1, .65, 2, .02], [-1, .85, 1.2, .2], [1, .82, 1.1, .15]]}),
+  // Electric: from the island's left edge (further back if the way there is blocked) it watches swamp gas bubble up: pale pockets of gas swell over the water in a
+  // curve round the back. It sparks the nearest one and the spark jumps pocket to pocket; each pops in a burst of blue
+  // flame with a ring on the water and the lanterns flare. The last, biggest one goes off with a bang (a shake), small
+  // blue flames flicker on the water and smoke drifts off
+  swGas: swAct({id: 'swGas', type: 'Electric', go: [[132, 138], [150, 122]], at: 1, face: 60, len: 9.2, anims: ['Idle'],
+    GAS: [[100, 150], [68, 132], [80, 108], [118, 98], [164, 93], [214, 91], [262, 95]],
+    pts(){ return this.GAS.map(([x, y]) => [sp(x), y]); }, pop: i => 3.45 + i * .34,
+    pose(T, m){ return animOf(m, T < 1.3 ? ['Idle'] : T < 3.2 ? ['Charge', 'Idle'] : T < 4 ? ['Shoot', 'Attack', 'Pose', 'Idle'] : T > 6.9 && T < 7.6 ? ['Hop', 'Idle'] : ['Idle']); },
+    flash(T){ let f = 0; this.GAS.forEach((_, i) => { const e = T - this.pop(i); if(e > 0 && e < .4) f = Math.max(f, (i === this.GAS.length - 1 ? 1 : .6) * (1 - e / .4)); }); return f; },
+    lamp(T){ return 1 + .9 * this.flash(T); },
+    run(S, st, T){ if(!st.bang && T > this.pop(this.GAS.length - 1)){ st.bang = true; pkShake(3, 350); } },
+    under(S, c, T, t){ const N = this.GAS.length; this.pts().forEach(([x, y], i) => { const p = this.pop(i), b = swSeg(T, .6 + i * .15, 1.4 + i * .15) * (T < p ? 1 : 0);
+        for(let k = 0; k < 4 && b > 0; k++){ const ph = (t * 1.3 + ART.hash(i, k)) % 1; c.strokeStyle = swRgba('200,220,150', .8 * b * (1 - ph)); c.lineWidth = 1; c.beginPath(); c.arc(x + (ART.hash(k, i) - .5) * 12, y + (ART.hash(i + k, 3) - .5) * 4, .5 + ph * 2, 0, Math.PI * 2); c.stroke(); }
+        const e = T - p; if(e > 0 && e < 1.4) swRing(c, x, y, 4 + e * (i === N - 1 ? 44 : 30), '170,210,255', .8 * (1 - e / 1.4));
+        if(e > 0 && e < 1.6) swSoft(c, x, y, 26, 8, '120,170,255', .45 * (1 - e / 1.6)); }); },
+    over(S, c, T, t, m){ const P = this.pts(), h = headOf(m), N = P.length, ch = swEnv(T, 1.4, 1.8, 3.3, 3.45);
+      for(let i = 0; i < 6 && ch > 0; i++){ const a = t * 18 + i * 1.1; c.fillStyle = swRgba('255,250,170', ch); c.fillRect(Math.round(h.x + Math.cos(a) * 9), Math.round(h.y + 3 + Math.sin(a) * 7), 1, 2); }
+      P.forEach(([x, y], i) => { const p = this.pop(i), big = i === N - 1 ? 1.5 : 1, g = tSm(swSeg(T, .9 + i * .15, 2.7 + i * .15));
+        // the gas pocket swelling and wobbling over the water
+        if(T < p && g > 0){ const r = (5 + g * 5) * big + Math.sin(t * 3 + i) * .6; swSoft(c, x, y - 4 - g * 3, r, r * .6, '210,225,160', .6 * g); swSoft(c, x + 2, y - 6 - g * 4, r * .6, r * .4, '240,250,210', .45 * g); }
+        // the spark leaping to it from the last one (from the Pokémon for the first)
+        const [fx, fy] = i ? P[i - 1] : [h.x, h.y], e0 = T - (p - .14); if(e0 > 0 && e0 < .2) swZap(c, swJag(fx, fy - (i ? 8 : 0), x, y - 6, 8, 12, i * 17 + Math.floor(t * 30)), 1 - e0 / .25);
+        const e = T - p;
+        // the burst of blue flame and the drops it throws up
+        if(e > 0 && e < .65){ const k = Math.sin(Math.PI * Math.min(1, e / .65)), Hh = 15 * big * k;
+          for(let j = 0; j < 7; j++){ const dx = (j - 3) * 2.6 * big, hh = Hh * (1 - Math.abs(j - 3) * .18) * (.8 + .4 * ART.hash(i, j)), sw = Math.sin(t * 20 + j) * 1.5;
+            [['110,170,255', 1.6, 1], ['230,245,255', .7, .7]].forEach(([col, w, f]) => { c.fillStyle = swRgba(col, .9 * k); c.beginPath(); c.moveTo(x + dx - w * 1.5, y);
+              c.quadraticCurveTo(x + dx - w, y - hh * .6, x + dx + sw, y - hh * f); c.quadraticCurveTo(x + dx + w, y - hh * .5, x + dx + w * 1.5, y); c.fill(); }); }
+          for(let j = 0; j < 10; j++){ const a = -Math.PI * (.15 + .7 * ART.hash(j, i)), v = 30 + ART.hash(i, j + 9) * 40; c.fillStyle = swRgba('190,225,255', 1 - e / .65); c.fillRect(Math.round(x + Math.cos(a) * v * e), Math.round(y + Math.sin(a) * v * e + 90 * e * e), 1, 1); } }
+        // small flames flickering on the water, then smoke
+        if(e > .5 && e < 1.6){ const fk = 1 - (e - .5) / 1.1; for(let j = 0; j < 3; j++){ const fh = (3 + 2 * Math.abs(Math.sin(t * 17 + j * 2))) * fk; c.fillStyle = swRgba(j % 2 ? '120,180,255' : '220,240,255', .85 * fk); c.fillRect(Math.round(x - 3 + j * 3), Math.round(y - fh), 1, Math.round(fh)); } }
+        if(e > .3 && e < 2.6){ const u = (e - .3) / 2.3; swSoft(c, x + u * 10, y - 10 - u * 26, 5 + u * 9, (5 + u * 9) * .6, '70,75,70', .4 * (1 - u)); } });
+      const f = this.flash(T); if(f > .3){ c.fillStyle = swRgba('200,220,255', .18 * f); c.fillRect(-OX, -OY, CW, CH); } },
+    glows(S, T){ const N = this.GAS.length; return this.pts().map(([x, y], i) => { const e = T - this.pop(i); return [x, y - 6, i === N - 1 ? 70 : 44, '130,180,255', e > 0 && e < 1.2 ? .75 * (1 - e / 1.2) : 0]; }); }}),
   // Psychic: lifts the tied-up canoe out of the water with its mind; water drips off it as it turns round on its rope,
   // then it settles back with spreading rings
   swCanoe: swAct({id: 'swCanoe', type: 'Psychic', go: [140, 142], at: 1.3, face: 104, len: 9.4, canoe: true,
@@ -8583,7 +8606,7 @@ const SCENERY = {
   swamp: planScene({key: 'swamp', sky: '#161a12', yMin: 76, yMax: 172, sleep: .1, dim: .08, sa: null, sb: null, lampK: 1, canoeUp: false, bridge: null,
     get water(){ return [sp(340), 140, 36, 14]; }, get blocks(){ return ART.swL().blocks; }, sludge: [], wisps: null, rings: [], swim: [], kick: -9, wader: null,
     get loop(){ return spreadPts([[70, 140], [110, 108], [230, 100], [340, 128], [300, 162], [200, 164], [100, 160]]); },
-    activities: [ACT.marsh, ACT.sludge, ACT.wade, ACT.swLotus, ACT.swShock, ACT.swCanoe, ACT.swIce, ACT.swWeb, ACT.swStones, ACT.swMoss, ACT.swBranch, ACT.swGust], ripple: ['#90ac44', '#4e7020'],
+    activities: [ACT.marsh, ACT.sludge, ACT.wade, ACT.swLotus, ACT.swGas, ACT.swCanoe, ACT.swIce, ACT.swWeb, ACT.swStones, ACT.swMoss, ACT.swBranch, ACT.swGust], ripple: ['#90ac44', '#4e7020'],
     okPx(x, y, m){ if(m.ghost) return true; const free = !this.blocks.some(([bx, by, rx, ry]) => inE(x, y, bx, by, rx, ry));
       if(ART.swWet(x, y, 4, 3) && !ART.swDry(x, y)) return !!(m.water || m.poison) && free;   // Water and Poison types swim in the swamp
       return free && !this.sludge.some(o => !o.gone && inE(x, y, o.x, o.y, this.sr(o) + 3, this.sr(o) * .4 + 2)); },

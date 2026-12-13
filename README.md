@@ -1076,8 +1076,12 @@ it shows a random team in a random scene; changing one keeps the other.
   island over a fallen log first.
   - **Grass:** at the island's right edge it wakes the lily pads: new pads
     unroll and three lotus flowers open, then close and the pads sink back.
-  - **Electric:** zaps the water; six zap lines fan out across the water
-    both ways round the island, the lanterns flare, the power cuts out, then they flicker back on.
+  - **Electric:** marsh gas chain. From the island's left edge it watches
+    swamp gas bubble up: seven pale pockets of gas swell over the water in a
+    curve round the back channel. It sparks the nearest one and the spark jumps
+    from pocket to pocket; each pops in a burst of blue flame with a ring on the
+    water while the lanterns flare. The last, biggest one goes off with a bang
+    (a shake), small blue flames flicker on the water and smoke drifts off.
   - **Psychic:** lifts the tied-up canoe out of the water; it drips as it
     turns round on its rope, then settles back with spreading rings.
   - **Ice:** freezes a strip of the back channel into a bridge and walks
