@@ -801,8 +801,10 @@ it shows a random team in a random scene; changing one keeps the other.
     walks up to a snowman the Pokémon built and breathes fire on it; it melts
     into a steaming puddle that soaks away. A Psychic type pulls on the
     northern lights: they brighten, turn pink and violet (in the lake too) and
-    swirl down towards it. A Fairy type twirls and the snow falling round it
-    turns to pastel sparkles. A Fighting type kicks a pine; it shakes hard and
+    swirl down towards it. A Fairy type catches a drifting snowflake and
+    blows it up into the sky, where it grows into a giant lacy one that glows
+    in pastel colours and turns slowly; then it shatters into dozens of small
+    snowflakes that drift down over the scene, and friends nearby hop. A Fighting type kicks a pine; it shakes hard and
     a clump of snow drops off it into a pile at its foot, beside the friend
     standing on its other side, who jumps. The pile stays for 5 seconds, then
     melts away. A Ghost type drifts into the snowman in the red scarf, whose eyes
