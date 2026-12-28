@@ -120,7 +120,7 @@ PMD_INDEX = "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/master/tra
 PMD_INDEX_FILE = HERE / "pmd_sprites.json"
 # {"Name As In Sheet": "dex/form folder"} to pick a Mystery Dungeon sprite by hand,
 # e.g. {"Pikachu-Partner": "0025/0014"}; None means "use Pixel Art"
-PMD_OVERRIDES = {}
+PMD_OVERRIDES = {"Basculegion-Female": "0902/0000/0000/0002"}
 
 
 def _cached_csv(name):
