@@ -113,6 +113,7 @@ SHOWDOWN_OVERRIDES = {
     "tauros-paldea-blaze-breed": "tauros-paldeablaze",
     "tauros-paldea-aqua-breed": "tauros-paldeaaqua",
     "darmanitan-galar-standard": "darmanitan-galar",
+    "basculegion-female": "basculegion-f",
 }
 
 PMD_INDEX = "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/master/tracker.json"
